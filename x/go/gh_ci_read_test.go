@@ -103,6 +103,11 @@ func TestGhCiIsGreenForAShortListAlone(t *testing.T) {
 		{"a red whose newer run by hand was cancelled", ciRunOf(5, "CI", "push", "failure") + "," + ciRunOf(6, "CI", "workflow_dispatch", "cancelled"), ciJobOf(12, 5, "Test x", "failure"), "", "red", "Test x", ""},
 		{"a run by hand of the lane that landed", ciRunOn("codie/a-b", 5, "CI", "workflow_dispatch", "success"), ciJobOf(1, 5, "lint", "success"), "", "no run", "", ""},
 		{"a run by the clock alone", ciRunOf(5, "renovate", "schedule", "success"), ciJobOf(1, 5, "renovate", "success"), "", "no run", "", ""},
+		{"a deploy after the build that failed", ciRunOf(5, "CI", "push", "success") + "," + ciRunOf(6, "deploy", "workflow_run", "failure"), ciJobOf(12, 6, "ship", "failure"), "", "red", "ship", ""},
+		{"a deploy after the build still going", ciRunOf(5, "CI", "push", "success") + "," + ciRunOf(6, "deploy", "workflow_run", "in_progress"), ciJobOf(3, 6, "ship", "in_progress"), "", "running", "", "ship"},
+		{"a deploy its rule skipped", ciRunOf(5, "CI", "push", "success") + "," + ciRunOf(6, "deploy", "workflow_run", "skipped"), "", "", "green", "", ""},
+		{"a deploy with no build", ciRunOf(6, "deploy", "workflow_run", "success"), ciJobOf(3, 6, "ship", "success"), "", "no run", "", ""},
+		{"a red one another service asked for", ciRunOf(5, "CI", "push", "success") + "," + ciRunOf(6, "smoke", "repository_dispatch", "failure"), "", "", "red", "smoke", ""},
 		{"a job that may fail", ciRunOf(5, "CI", "push", "success"), ciJobOf(12, 5, "trial", "failure"), "", "green", "", ""},
 		{"a workflow file github can't read", ciRunOf(5, "CI", "push", "startup_failure"), "", "", "red", "CI", ""},
 		{"a red deploy", ciRunOf(5, "CI", "push", "success"), "", `{"context":"Vercel","state":"error"}`, "red", "Vercel", ""},
@@ -119,6 +124,16 @@ func TestGhCiIsGreenForAShortListAlone(t *testing.T) {
 				t.Errorf("exit %d, %q, red %v, running %v; want %q, %q, %q", code, got.Data.Word, red, got.Data.Running, c.word, c.red, c.running)
 			}
 		})
+	}
+}
+
+func TestGhCiKeepsTheRedOfEachBranchOnACommit(t *testing.T) {
+	t.Parallel()
+	pages := ciPages(ciRunOn("main", 5, "CI", "push", "failure")+","+ciRunOn("codie/a-b", 6, "CI", "push", "success"), ciJobOf(12, 5, "Test x", "failure"), "")
+	for asked, word := range map[string]string{headSha: "red", "main": "red", "codie/a-b": "green"} {
+		if _, got := runGhCi(t, pages, asked, "--repo", "o/r"); got.Data.Word != word {
+			t.Errorf("%s reads %q, want %q", asked, got.Data.Word, word)
+		}
 	}
 }
 

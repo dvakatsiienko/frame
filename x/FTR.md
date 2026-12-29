@@ -768,7 +768,7 @@
 - ⬜ `x gh ci [ref]` says one commit's build in one word, no pull request needed (FRM-812)
   - given a branch, a commit id or a run id, or none and a folder on a branch, and `--repo` as `x gh pr` has it, then it names the commit it read, its id and its subject; a run id reads its commit, not that run alone
   - then the word is green only when each workflow's newest run and every deploy status passed, was skipped or is neutral, and not all were skipped; else it is red, running, mixed (a red beside one still running), cancelled, skipped or no run
-  - given no actions run, then «no run», a deploy's own green beside it or not; asked by a branch, another branch's run on the same commit is none of its, so a lane that landed reads «no run» on main until main's own run starts; a run by the clock or a comment is none either
+  - given no actions run, then «no run», a deploy's own green beside it or not; asked by a branch, another branch's run on the same commit is none of its, so a lane that landed reads «no run» on main until main's own run starts; a run by the clock or a comment is none either; a run that follows a build (`workflow_run`, `repository_dispatch`: bytes' deploy) reds the word or keeps it running, and its pass with no build reads «no run»
   - given a red run and a later one of the same workflow and branch that said green, by hand too, then the red is past
   - given a red, then each red job holds its failed step and that step's own lines, as `x gh pr` prints them; what still runs is named
   - given a job that failed by its leave in a run that passed, then it reds nothing; given a red in a run still going, then «mixed» at once

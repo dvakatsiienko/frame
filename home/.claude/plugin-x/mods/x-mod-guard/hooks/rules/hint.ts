@@ -288,7 +288,6 @@ export function stashDirs(command: string, cwd: string, ctx: Context) {
     .filter(isStashSet)
     .map((c) => gitDir(c, ctx));
 }
-// the hints a session hears once
 // on 28 Dec 11 commands used the search and 439 opened a thread's file by hand (FRM-812)
 const SEARCH_HINT =
   "x-mod-guard hint: `x thread search <id> '<words>'` finds what a thread said, did or was told, a stopped one too; `--since 2h` reads a time, `--who dima` his words alone";
@@ -336,6 +335,7 @@ function isTranscriptSearch(all: readonly Command[], from: number) {
 
   return true;
 }
+// the hints a session hears once
 export const ONCE_HINTS: readonly string[] = [
   PR_HINT,
   EDIT_HINT,

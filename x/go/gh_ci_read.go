@@ -16,6 +16,9 @@ var runID = regexp.MustCompile(`^\d{10,19}$`)
 // a run by the clock or by a comment builds nothing of the commit it stands on
 var buildEvents = []string{"push", "pull_request", "pull_request_target", "merge_group", "workflow_dispatch"}
 
+// what follows a build, a deploy say: its red and its wait count, its pass alone builds nothing
+var followEvents = []string{"workflow_run", "repository_dispatch"}
+
 type ciRunRow struct {
 	Name  string `json:"name"`
 	State string `json:"state"`
@@ -130,7 +133,7 @@ func readCI(repo, asked string) (ciRead, error) {
 	// a branch's word is its own runs': a lane's run by hand stands on the same commit once the lane landed, before main has built it
 	isBranch := !runID.MatchString(asked) && !strings.HasPrefix(read.Commit, strings.ToLower(asked))
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {
-		return !slices.Contains(buildEvents, run.Event) || isBranch && run.Branch != asked
+		return !slices.Contains(buildEvents, run.Event) && !slices.Contains(followEvents, run.Event) || isBranch && run.Branch != asked
 	})
 	read.judge(runs, checks)
 	nameReds(asCodie, api, read.Red)
@@ -178,7 +181,10 @@ func (read *ciRead) judge(runs []headRun, checks []prCheck) {
 			read.Red = append(read.Red, prCheck{Name: run.Name, State: state, URL: run.URL})
 		}
 	}
-	read.Word = ciWord(states, len(runs), len(newest))
+	hasBuild := func(runs []headRun) bool {
+		return slices.ContainsFunc(runs, func(run headRun) bool { return slices.Contains(buildEvents, run.Event) })
+	}
+	read.Word = ciWord(states, hasBuild(runs), hasBuild(newest))
 }
 
 // standingRuns drops a finished run whose workflow said green or red again later on the same branch, by hand too: its red is past
@@ -192,7 +198,7 @@ func standingRuns(newest []headRun) []headRun {
 }
 
 // ciWord is green for a short list alone: a deploy's own green says nothing while no run of ours has started
-func ciWord(states []string, ran, spoke int) string {
+func ciWord(states []string, ran, spoke bool) string {
 	has := func(isIt func(state string) bool) bool { return slices.ContainsFunc(states, isIt) }
 	isRed := has(func(state string) bool { return isFinished(state) && isRedConclusion(state) })
 	isRunning := has(func(state string) bool { return !isFinished(state) })
@@ -203,9 +209,9 @@ func ciWord(states []string, ran, spoke int) string {
 		return "red"
 	case isRunning:
 		return "running"
-	case ran == 0:
+	case !ran:
 		return "no run"
-	case spoke == 0:
+	case !spoke:
 		return "skipped"
 	case !has(func(state string) bool { return !slices.Contains([]string{"success", "skipped", "neutral"}, state) }):
 		return "green"
@@ -213,14 +219,14 @@ func ciWord(states []string, ran, spoke int) string {
 	return "cancelled"
 }
 
-// newestRuns keeps the newest run of each workflow, its word: a head reopened or run by hand holds two, and the older one's red is past.
+// newestRuns keeps the newest run of each workflow on a branch, its word: a head reopened or run by hand holds two, and the older one's red is past.
 // one its own rule skipped says nothing of either
 func newestRuns(runs []headRun) []headRun {
 	runs = slices.DeleteFunc(slices.Clone(runs), func(run headRun) bool { return run.Conclusion == "skipped" })
 	slices.SortFunc(runs, func(a, b headRun) int { return cmp.Compare(b.ID, a.ID) })
 	seen := map[string]bool{}
 	return slices.DeleteFunc(runs, func(run headRun) bool {
-		workflow := fmt.Sprint(run.Workflow, run.Name)
+		workflow := fmt.Sprintln(run.Workflow, run.Name, run.Branch)
 		of := workflow + run.Event
 		defer func() { seen[workflow], seen[of] = true, true }()
 		// a run started by hand stands in for the workflow until any later one ran
