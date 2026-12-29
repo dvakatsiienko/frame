@@ -86,24 +86,30 @@ describe('gate-queue --status', () => {
 });
 
 describe('a run that ended before its own row', () => {
-  test('a TERM in the wait leaves a row with no run seconds', async () => {
-    const { state, turn } = fixture();
-    plantHolder(turn, me, liveSince());
-    const child = spawn(script, [ '--long', 'echo', 'never' ], {
-      env:   { ...queueEnv(state), CLAUDE_CODE_SESSION_ID: 'abcdefgh-1' },
-      stdio: 'ignore',
-    });
-    const ended = new Promise((done) => child.on('exit', done));
+  test.each([
+    [ 'SIGTERM', 143 ],
+    [ 'SIGHUP', 129 ],
+  ] as const)(
+    'a %s in the wait leaves a row with no run seconds',
+    async (signal, code) => {
+      const { state, turn } = fixture();
+      plantHolder(turn, me, liveSince());
+      const child = spawn(script, [ '--long', 'echo', 'never' ], {
+        env:   { ...queueEnv(state), CLAUDE_CODE_SESSION_ID: 'abcdefgh-1' },
+        stdio: 'ignore',
+      });
+      const ended = new Promise((done) => child.on('exit', done));
 
-    while (!readdirIf(`${ turn }.tickets`).some((name) => /^\d/.test(name)))
-      await sleep(20);
-    child.kill('SIGTERM');
-    expect(await ended).toBe(143);
-    expect(logRows(state).map((row) => row.slice(4))).toEqual([
-      [ '-', '143', 'abcdefgh', 'echo never' ],
-    ]);
-    expect(readdirSync(`${ turn }.tickets`)).toEqual([]);
-  });
+      while (!readdirIf(`${ turn }.tickets`).some((name) => /^\d/.test(name)))
+        await sleep(20);
+      child.kill(signal);
+      expect(await ended).toBe(code);
+      expect(logRows(state).map((row) => row.slice(4))).toEqual([
+        [ '-', String(code), 'abcdefgh', 'echo never' ],
+      ]);
+      expect(readdirSync(`${ turn }.tickets`)).toEqual([]);
+    },
+  );
 
   test('a killed waiter and a killed holder get their rows from the next run', () => {
     const { state, turn } = fixture();

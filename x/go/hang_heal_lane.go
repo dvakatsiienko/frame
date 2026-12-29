@@ -172,17 +172,18 @@ func isWaitOnRunner(wait string) bool {
 
 func isAtWork(r hangRow) bool { return r.State == "working" || r.State == "tool" || r.State == "hang" }
 
-// what an idle member's lane says of it: the minutes its idle may last and the words told past them; no words, no alarm
-func parkOf(r hangRow, rows []hangRow, f laneFacts, k hangKnobs) (int, string) {
+// what an idle member's lane says of it: the minutes its idle may last and the words told past them, no words, no alarm; bare is a park
+// with nothing of its own unanswered
+func parkOf(r hangRow, rows []hangRow, f laneFacts, k hangKnobs) (limit int, words string, isBare bool) {
 	card, isCarded := cardOf(r, f.cards)
 	if ping, isOpen := openPing(r, f); isOpen {
 		if ping.HandedOver {
-			return 0, ""
+			return 0, "", false
 		}
-		return k.ParkedMin, fmt.Sprintf("its [%s] of %s unanswered", ping.Tag, time.UnixMilli(ping.At).Format("15:04"))
+		return k.ParkedMin, fmt.Sprintf("its [%s] of %s unanswered", ping.Tag, time.UnixMilli(ping.At).Format("15:04")), false
 	}
 	if !isCarded {
-		return 0, ""
+		return 0, "", false
 	}
 	role, wait := roleOn(card, r), f.threads[r.SID].Wait
 	other := map[string]string{"codie": "sixth-sense", "sixth-sense": "codie"}[role]
@@ -193,18 +194,18 @@ func parkOf(r hangRow, rows []hangRow, f laneFacts, k hangKnobs) (int, string) {
 	if i >= 0 && role == "sixth-sense" {
 		switch {
 		case card.isFinished() || f.threads[rows[i].SID].Round != r.SID || rows[i].isTorn:
-			return 0, ""
+			return 0, "", false
 		case isAtWork(rows[i]):
-			return k.ReviewerMin, "its codie's round unanswered"
+			return k.ReviewerMin, "its codie's round unanswered", false
 		}
-		return k.ParkedMin, "its codie's round unanswered, the codie idle too"
+		return k.ParkedMin, "its codie's round unanswered, the codie idle too", false
 	}
 	if i >= 0 && !card.isFinished() && f.threads[r.SID].Round == rows[i].SID {
-		return 0, ""
+		return 0, "", false
 	}
-	limit, words := k.ParkedMin, "with its lane «"+card.Title+"» open"
+	limit, words = k.ParkedMin, "with its lane «"+card.Title+"» open"
 	if card.isFinished() {
-		return limit, "«" + card.Title + "» finished, nothing queued for it"
+		return limit, "«" + card.Title + "» finished, nothing queued for it", true
 	}
 	if wait != "" {
 		words += ", " + strings.ReplaceAll(wait, "**", "")
@@ -212,7 +213,7 @@ func parkOf(r hangRow, rows []hangRow, f laneFacts, k hangKnobs) (int, string) {
 			limit = k.ReviewerMin
 		}
 	}
-	return limit, words
+	return limit, words, true
 }
 
 // a line about a thread with no turn for an hour never asks to wake it: dima decides that (his word, 23 Dec 11:49)
@@ -297,7 +298,7 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		return keys
 	}
 	today := "|" + time.UnixMilli(now).Format(time.DateOnly)
-	stand(daysTold(told, today)...)
+	stand(daysTold(told, f.cards)...)
 	hasRow := map[string]bool{}
 	for _, r := range next.Rows {
 		// a torn row holds an earlier tick's facts: they judge nothing, what was told stands below
@@ -320,23 +321,21 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		if _, isAsking := openPing(r, f); !isAsking && r.State == "idle" {
 			from = max(from, f.threads[r.SID].ParkedUntil)
 		}
-		limit, words := 0, ""
+		limit, words, isBare := 0, "", false
 		if r.State == "idle" {
-			limit, words = parkOf(r, next.Rows, f, k)
+			limit, words, isBare = parkOf(r, next.Rows, f, k)
 		}
 		card, isCarded := cardOf(r, f.cards)
 		quietKey := "quiet|" + r.SID
 		isSaid := len(keys) > 0 && isTold(keys[0]) || slices.ContainsFunc(stuck, func(l quietLogLine) bool { return l.SID == r.SID && isTold(heldKey(l)) })
 		switch {
 		case words != "" && isPast(from, limit):
-			// a lane's bare park is told once a local day, whichever member stands; an unanswered ping each time. a muted park is not
-			// kept as told, so it hides no lost ping and is news again the next day
-			if _, isAsking := openPing(r, f); !isAsking && !isSaid {
-				day := "day|" + card.ID + today
-				if slices.Contains(standing, day) {
+			if isBare {
+				isMuted := false
+				if standing, isSaid, isMuted = parkOfDay(standing, card.ID, today, isSaid); isMuted {
+					stand("muted|" + r.SID)
 					break
 				}
-				stand(day)
 			}
 			stand(keys...)
 			if !isSaid {
@@ -373,7 +372,10 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 			}
 			continue
 		}
-		isSaid := isTold(key) || len(standingOf(standing, sender.SID)) > 0
+		// a park told before it said nothing of the ping
+		isSaid := isTold(key) || slices.ContainsFunc(standingOf(standing, sender.SID), func(key string) bool {
+			return !strings.HasPrefix(key, "parked|") && !strings.HasPrefix(key, "muted|")
+		})
 		stand(key)
 		if sender.State == "idle" {
 			stand(keysOf(sender)...)
@@ -385,9 +387,27 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 	next.ToldRules = standing
 }
 
-// daysTold keeps the lanes whose park was told today; an older day's go
-func daysTold(told []string, today string) []string {
-	return slices.DeleteFunc(slices.Clone(told), func(key string) bool { return !strings.HasPrefix(key, "day|") || !strings.HasSuffix(key, today) })
+// parkOfDay tells a lane's bare park once a local day, whichever member stands, one that stands over midnight too; an unanswered ping or
+// round comes each time and never here. a muted park stands under a name of its own: the mod sees who still stands, no lost ping hides
+// behind it, and it is news again the next day
+func parkOfDay(standing []string, card, today string, wasSaid bool) (kept []string, isSaid, isMuted bool) {
+	day := "day|" + card + today
+	isOther := func(key string) bool { return strings.HasPrefix(key, "day|"+card+"|") && key != day }
+	if slices.Contains(standing, day) && !wasSaid {
+		return standing, false, true
+	}
+	if wasSaid && !slices.ContainsFunc(standing, isOther) {
+		return standing, true, false
+	}
+	return append(slices.DeleteFunc(standing, isOther), day), false, false
+}
+
+// daysTold keeps the day each open lane's park was last told on; an ended lane's goes
+func daysTold(told []string, cards []laneCard) []string {
+	return slices.DeleteFunc(slices.Clone(told), func(key string) bool {
+		part := strings.Split(key, "|")
+		return part[0] != "day" || !slices.ContainsFunc(cards, func(c laneCard) bool { return c.EndedAt == 0 && c.ID == part[1] })
+	})
 }
 
 // the keys standing on one member, a held ping's left out

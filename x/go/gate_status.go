@@ -91,9 +91,8 @@ func gateTurns(rows string, nameOf func(sid string) string, now time.Time) []gat
 	of("long")
 	for line := range strings.Lines(rows) {
 		field := strings.SplitN(strings.TrimRight(line, "\n"), "\t", 7)
-		if len(field) < 7 {
-			continue
-		}
+		// the read's end is trimmed, and with it the last row's empty fields
+		field = append(field, make([]string, 7-len(field))...)
 		queued := gateQueued{State: field[2], Thread: nameOf(field[4]), Folder: home(field[5]), Command: clip(field[6], gateWordsShown)}
 		if at, err := strconv.ParseInt(field[3], 10, 64); err == nil {
 			queued.Since, queued.For = time.Unix(at, 0).Format("15:04:05"), now.Sub(time.Unix(at, 0)).Round(time.Second).String()
@@ -127,12 +126,12 @@ func lastGateRuns(path string, nameOf func(sid string) string) []gateRunRow {
 		}
 		state := "failed"
 		switch {
-		case field[5] == "0":
-			state = "passed"
 		case field[5] == strconv.Itoa(gateQueueDeadline) && field[4] == "-":
 			state = "gave up waiting"
 		case field[5] == "died", field[4] == "-":
 			state = "died"
+		case field[5] == "0":
+			state = "passed"
 		}
 		runs = append(runs, gateRunRow{At: field[0], Turn: field[2], State: state, Exit: field[5], Waited: field[3], Ran: field[4], Thread: nameOf(field[6]), Command: clip(field[7], gateWordsShown)})
 		if len(runs) == gateRunsTold {

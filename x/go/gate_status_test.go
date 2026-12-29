@@ -22,12 +22,14 @@ func TestGateStatusReadsTheQueue(t *testing.T) {
 	me, alive := strconv.Itoa(os.Getpid()), strings.TrimSpace(string(since))
 	write(t, filepath.Join(turn, "holder"), me+"\n"+alive+"\nx lane push\n1796000000\nabcdefgh-1\n/w/bytes\n")
 	write(t, turn+".tickets/20."+me, alive+"\nlate\nijklmnop-2\n/w/frame\n")
+	// a lane tree of before its tickets held more
+	write(t, turn+".tickets/7."+me, alive+"\n")
 	write(t, turn+".tickets/5.999999", "Fri Nov  6 10:00:00 2026\ngone\n\n\n")
 	row := func(slot, waited, ran, exit, command string) string {
 		return strings.Join([]string{"2026-12-29T19:00:00+0200", "9.0", slot, waited, ran, exit, "abcdefgh", command}, "\t") + "\n"
 	}
 	write(t, filepath.Join(state, "gate-queue.log"), row("none", "0", "2", "0", "no turn")+row("checkout", "0", "9", "0", "a commit")+row("gate", "3", "20", "1", "a red commit")+
-		row("long", "1500", "-", "75", "a late one")+row("long", "8", "-", "143", "ended in the wait")+row("gate", "-", "-", "died", "killed in the wait"))
+		row("long", "1500", "-", "75", "a late one")+row("long", "8", "-", "143", "ended in the wait")+row("gate", "-", "-", "died", "killed in the wait")+row("long", "4", "-", "0", "hung up in the wait"))
 	write(t, filepath.Join(state, "threads.json"), `{"v":1,"threads":[{"sessionId":"abcdefgh-1","name":"⚡ 🔧 frame"}]}`)
 	got := runAs(t, []string{"X_STATE=" + state, "X_THREADS=" + filepath.Join(state, "threads.json")}, "gate", "status")
 	var answer struct {
@@ -48,14 +50,14 @@ func TestGateStatusReadsTheQueue(t *testing.T) {
 	for _, waiter := range gate.Waiting {
 		states = append(states, waiter.State+" "+waiter.Command+" "+waiter.Thread)
 	}
-	if said := strings.Join(states, "; "); said != "waiting late session ijklmnop; died gone " {
+	if said := strings.Join(states, "; "); said != "waiting late session ijklmnop; died gone ; waiting  " {
 		t.Errorf("in line: %q", said)
 	}
 	last := []string{}
 	for _, ran := range read.Last {
 		last = append(last, ran.State+" "+ran.Exit+" "+ran.Command)
 	}
-	want := "died died killed in the wait; died 143 ended in the wait; gave up waiting 75 a late one; failed 1 a red commit; passed 0 a commit"
+	want := "died 0 hung up in the wait; died died killed in the wait; died 143 ended in the wait; gave up waiting 75 a late one; failed 1 a red commit; passed 0 a commit"
 	if said := strings.Join(last, "; "); said != want {
 		t.Errorf("the last runs:\n%s\nwant\n%s", said, want)
 	}

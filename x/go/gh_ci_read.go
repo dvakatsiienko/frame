@@ -13,6 +13,9 @@ import (
 // github's run ids have ten digits and more; a commit id of ten digits and no letter is one in a hundred, and nobody types that many
 var runID = regexp.MustCompile(`^\d{10,19}$`)
 
+// a run by the clock or by a comment builds nothing of the commit it stands on
+var buildEvents = []string{"push", "pull_request", "pull_request_target", "merge_group", "workflow_dispatch"}
+
 type ciRunRow struct {
 	Name  string `json:"name"`
 	State string `json:"state"`
@@ -124,6 +127,11 @@ func readCI(repo, asked string) (ciRead, error) {
 	if err != nil {
 		return read, err
 	}
+	// a branch's word is its own runs': a lane's run by hand stands on the same commit once the lane landed, before main has built it
+	isBranch := !runID.MatchString(asked) && !strings.HasPrefix(read.Commit, strings.ToLower(asked))
+	runs = slices.DeleteFunc(runs, func(run headRun) bool {
+		return !slices.Contains(buildEvents, run.Event) || isBranch && run.Branch != asked
+	})
 	read.judge(runs, checks)
 	nameReds(asCodie, api, read.Red)
 	return read, nil
@@ -136,7 +144,7 @@ func notOnGithub(what, repo, next string) *Fail {
 // judge gives the commit its word. a finished run speaks for its own jobs, since one of them may fail by its leave; a run still going
 // speaks through the jobs that ended already
 func (read *ciRead) judge(runs []headRun, checks []prCheck) {
-	newest := newestRuns(runs)
+	newest := standingRuns(newestRuns(runs))
 	var states []string
 	for _, check := range checks {
 		if check.job != 0 {
@@ -171,6 +179,16 @@ func (read *ciRead) judge(runs []headRun, checks []prCheck) {
 		}
 	}
 	read.Word = ciWord(states, len(runs), len(newest))
+}
+
+// standingRuns drops a finished run whose workflow said green or red again later on the same branch, by hand too: its red is past
+func standingRuns(newest []headRun) []headRun {
+	return slices.DeleteFunc(slices.Clone(newest), func(run headRun) bool {
+		return run.Status == "completed" && slices.ContainsFunc(newest, func(later headRun) bool {
+			return later.ID > run.ID && later.Workflow == run.Workflow && later.Name == run.Name && later.Branch == run.Branch &&
+				later.Status == "completed" && later.Conclusion != "cancelled"
+		})
+	})
 }
 
 // ciWord is green for a short list alone: a deploy's own green says nothing while no run of ours has started

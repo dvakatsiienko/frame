@@ -310,19 +310,25 @@ function countsOnly(c: Command) {
 }
 // a hand search of a thread's own file: its words read by jq or grep, straight or past a `cat` or `tail`, and not counted after
 function isTranscriptSearch(all: readonly Command[], from: number) {
-  const readsIt = (c: Command | undefined) =>
-    c?.args.some((w) => TRANSCRIPT.test(w.text)) ?? false;
+  const readsIt = (args: Command[ 'args' ]) =>
+    args.some((w) => TRANSCRIPT.test(w.text));
   const c = all[ from ];
   if (!c || !SEARCHERS.has(c.name) || countsOnly(c)) return false;
+  // the first operand is the pattern or the program, which may name such a path in a search of code
+  const pattern = hasFlag(c.args, [ '--regexp', '--file', '--from-file' ], 'ef')
+    ? null
+    : c.args.find((w) => !w.text.startsWith('-'));
   const before = all[ from - 1 ];
   const isFed =
-    before?.sep === '|' && READERS.has(before.name) && readsIt(before);
-  if (!readsIt(c) && !isFed) return false;
+    before?.sep === '|' && READERS.has(before.name) && readsIt(before.args);
+  if (!readsIt(c.args.filter((w) => w !== pattern)) && !isFed) return false;
 
   for (let i = from; all[ i ]?.sep === '|'; i++) {
     const next = all[ i + 1 ];
     if (
       next?.name === 'wc' ||
+      (next?.name === 'jq' && next.args.some((w) => JQ_COUNTS.test(w.text))) ||
+      ((next?.name === 'grep' || next?.name === 'rg') && countsOnly(next)) ||
       (next?.name === 'uniq' && hasFlag(next.args, [ '--count' ], 'c'))
     )
       return false;

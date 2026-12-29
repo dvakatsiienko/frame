@@ -312,6 +312,8 @@ log_died() {
     local at
     at=$(date -r "$1" +%FT%T%z 2>/dev/null || date -d "@$1" +%FT%T%z 2>/dev/null)
     printf '%s\t-\t%s\t-\t-\tdied\t%s\t%s\n' "${at:--}" "$slot" "${2:0:8}" "${3:--}" >>"$log"
+    # the wait goes on after it, and a row a full disk refused would stand in its next look at who lives
+    drop_unwritten
 }
 
 # a second log beside the first, one row a run that took or waited for a turn, the drift read: start, slot, mods suite (1/0),
@@ -393,9 +395,10 @@ leave_unrun() {
     drop_sample
 }
 trap leave_unrun EXIT
+# bash 5 left to die of a signal reads exit 0 in the trap above, bash 3.2 reads 1
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
-# bash 5 left to die of it reads exit 0 in the trap below, bash 3.2 reads 1
 trap 'exit 141' PIPE
 next_say=0
 until first_in_line && mkdir "$turn" 2>/dev/null; do
@@ -470,6 +473,7 @@ end_line() {
     return 0
 }
 trap release EXIT
+trap - HUP
 # pid, its start, the command on one line, when the turn was taken, the session, the folder
 printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$$" "$(started_at $$)" "$cmd_line" "$took" "${CLAUDE_CODE_SESSION_ID:-}" "$PWD" >"$turn/holder"
 [ "$waited" -gt 0 ] && say "took the turn after ${waited}s"

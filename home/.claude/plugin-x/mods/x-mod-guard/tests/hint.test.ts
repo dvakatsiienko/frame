@@ -301,6 +301,8 @@ for (const typed of [
   `grep -oE '.{250}late read.{350}' ${ TOLD } | sort -u | head -8`,
   `rg -i 'snow' ~/.claude/projects/*/a1b2c3d4*.jsonl`,
   `tail -40 ${ TOLD } | jq -r '.message.content[]?.text'`,
+  `grep 'snow' ${ TOLD } | jq -c .`,
+  `rg -e snow ${ TOLD }`,
 ])
   test(`a hand search of a transcript names the thread search: ${ typed }`, async ($, on) => {
     const w = world(on);
@@ -317,6 +319,9 @@ for (const typed of [
   `grep -c 'snow' ${ TOLD }`,
   `grep 'snow' ${ TOLD } | wc -l`,
   `rg -o 'held' ${ TOLD } | sort | uniq -c`,
+  `jq -r '.message.content' ${ TOLD } | grep -c snow`,
+  `grep '"type":"user"' ${ TOLD } | jq -s length`,
+  "rg '/.claude/projects/.*.jsonl' x/go",
   `jq -s 'map(.message.usage.output_tokens)|add' ${ TOLD }`,
   `jq -r '.message.model' ${ TOLD }`,
   `python3 - <<'E'\nfor l in open('/home/.claude/projects/-home-frame/a1b2c3d4-1.jsonl'): print(l)\nE`,
