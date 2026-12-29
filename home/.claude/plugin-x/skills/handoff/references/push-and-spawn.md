@@ -35,8 +35,8 @@ A CST (Continuation State Transfer) of my thread is at <path>. Read it, then ing
    store, tell the user the path.
 5. One line: CST pushed to `<target ref>`.
 
-KNOWN CC BUG (closed unfixed upstream; re-probe with `test -S`, and drop this paragraph and sline's
-`peerSocketAlive`/⚠ segment when a probe shows it gone): a session can register in `~/.claude/sessions/`
+KNOWN CC BUG (closed unfixed upstream; re-probe with `test -S`, and drop this paragraph when a probe
+shows it gone): a session can register in `~/.claude/sessions/`
 with its `/tmp/cc-socks/<pid>.sock` never bound — outgoing sends work, inbound is dead, ListAgents
 omits it, peers get "not reachable". Verify: `test -S /tmp/cc-socks/<pid>.sock`; heal via restart
 or `/exit` + `claude --continue`; the file in the store covers delivery meanwhile. Tracking:

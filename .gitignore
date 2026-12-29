@@ -129,7 +129,6 @@ home/.claude/daemon
 home/.claude/daemon.*
 home/.claude/debug/
 home/.claude/file-history/
-home/.claude/focus
 home/.claude/gh-pr-status-cache.json
 home/.claude/history.jsonl
 home/.claude/ide/

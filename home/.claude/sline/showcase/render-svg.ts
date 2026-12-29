@@ -25,9 +25,6 @@ const sgrMatch = new RegExp(`^${ ESC }\\[([0-9;]*)m$`);
 
 const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// nerd-font private-use glyphs have no font on github's side; a plain hexagon keeps the node icon
-const unNerd = (s: string) =>
-  s.replace(/[\u{E000}-\u{F8FF}\u{F0000}-\u{FFFFD}]/gu, '⬢');
 const cells = (s: string) =>
   [ ...s ].reduce(
     (n, ch) =>
@@ -45,7 +42,7 @@ function parseLine(line: string): Run[] {
   for (const part of clean.split(sgrSplit)) {
     const sgr = part.match(sgrMatch);
     if (!sgr) {
-      if (part) runs.push({ bold, color, text: unNerd(part) });
+      if (part) runs.push({ bold, color, text: part });
       continue;
     }
     const codes = sgr[ 1 ] ? sgr[ 1 ].split(';').map(Number) : [ 0 ];

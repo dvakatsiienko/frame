@@ -180,42 +180,12 @@ func renderGitStatus(st GitStatus) []string {
 		branchSegment += " " + sync
 	}
 
-	hasStagedChanges := st.Staged > 0
-	hasUnstagedChanges := st.Modified > 0 || st.Untracked > 0
-
-	// diffPair reads as one unit: green insertions immediately followed by red
-	// deletions, no space between them.
-	diffPair := func(insertions, deletions int) string {
-		return paintf(AddColor, "+%d", insertions) + paintf(DelColor, "-%d", deletions)
-	}
-	// fileCount is the (n) prefix every non-clean branch opens with.
-	fileCount := func(n int) string {
-		return gitEmoji + " " + paintf(CleanColor, "(%d)", n) + " "
-	}
-	stagedMark := " " + paint(AddColor, "✓")
-
-	var tree string
-	switch {
-	case hasStagedChanges && hasUnstagedChanges:
-		tree = fileCount(st.Entries+st.Untracked) +
-			diffPair(st.StagedInsertions, st.StagedDeletions) + stagedMark + " " +
-			diffPair(st.UnstagedInsertions, st.UnstagedDeletions)
-	case hasStagedChanges:
-		tree = fileCount(st.Staged) +
-			diffPair(st.StagedInsertions, st.StagedDeletions) + stagedMark
-	case hasUnstagedChanges:
-		tree = fileCount(st.Modified+st.Untracked) +
-			diffPair(st.UnstagedInsertions, st.UnstagedDeletions)
-	default:
-		tree = gitEmoji + " " + paint(CleanColor, "clean")
-	}
-
-	// Net diff only earns space when both signs are present — otherwise it just
-	// restates the one number already on screen.
-	totalInsertions := st.StagedInsertions + st.UnstagedInsertions
-	totalDeletions := st.StagedDeletions + st.UnstagedDeletions
-	if totalInsertions > 0 && totalDeletions > 0 {
-		tree += " " + paintf(CleanColor, "%+d", totalInsertions-totalDeletions)
+	tree := gitEmoji + " " + paint(CleanColor, "clean")
+	if changed := st.Entries + st.Untracked; changed > 0 {
+		tree = gitEmoji + " " + paintf(CleanColor, "(%d)", changed)
+		if st.Staged > 0 {
+			tree += " " + paint(AddColor, "✓")
+		}
 	}
 
 	segments := []string{branchSegment, tree}
@@ -230,25 +200,16 @@ func generateStatusline() string {
 
 	state := loadState()
 	emoji, emojiChanged := modelEmoji(&state)
-	pnpmVersion, pnpmChanged := getPnpmVersion(&state)
-	if emojiChanged || pnpmChanged {
+	if emojiChanged {
 		saveState(state)
 	}
 
 	// The line, in order. Anything that renders empty drops out and takes its
 	// separator with it — see segment.go.
 	line1 := joinSegments(flatten(
-		[]string{
-			dirSegment(claudeContext.Workspace.CurrentDir),
-			paint(Bold+NodeIconColor, "󰎙") + " " + paint(NodeColor, getNodeVersion()),
-			paint(PnpmIconColor, "📦") + " " + paint(PnpmColor, pnpmVersion),
-		},
+		[]string{dirSegment(claudeContext.Workspace.CurrentDir)},
 		gitSegments(claudeContext),
-		// Session identity, then the ticket in focus.
-		[]string{
-			sessionSegment(claudeContext),
-			focusSegment(claudeContext.SessionID),
-		},
+		[]string{sessionSegment(claudeContext)},
 		// Alerts close line 1 — one place for every active fault. See alert.go.
 		alertSegments(claudeContext),
 	)...)
