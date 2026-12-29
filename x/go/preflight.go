@@ -695,13 +695,14 @@ func lineOrLast(f finding) int {
 	return f.Line
 }
 
-// stepLinePrefix opens a quick lane's step line: «step 3 of», «step 53a of», «steps 51 to 52g of»; the id and its not-a-digit end follow
-const stepLinePrefix = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
+// stepLinePrefix opens the line that says whose a commit is: «step 3 of», «step 53a of», «steps 51 to 52g of», «slice C of»,
+// «slice E2 of», «slice D rider of»; the id and its not-a-digit end follow
+const stepLinePrefix = `(steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)?|slice [A-Z][0-9]*( rider)?) of `
 
 func ticketLine(id string) string { return `(ticket: |` + stepLinePrefix + `)` + id + `([^0-9]|$)` }
 
 // ticketCommits lists origin/main's commits for id: a squashed pr's body carries «ticket: <id>», a quick lane's
-// body «step 3 of <id>» (x:cmt § 4), an older one its subject's parenthetical, «(FRM-459 step 20)»
+// body «step 3 of <id>» or «slice C of <id>» (x:cmt § 4), an older one its subject's parenthetical, «(FRM-459 step 20)»
 func ticketCommits(repo, id string) []string {
 	var commits []string
 	if got, _ := gitIn(repo, "log", "origin/main", "-E", "--grep="+ticketLine(id), "--format=%h %s"); got.ok && got.out != "" {
