@@ -223,6 +223,13 @@ describe('a title split for its row', () => {
   ])('%s', (_what, title, round, emoji, words) => {
     expect(titleSplit(title, round)).toEqual({ emoji, words });
   });
+
+  test('a test keeps its own beside 🔁 from round two', () => {
+    expect(titleSplit('🧪 a drag', 2, 'test')).toEqual({
+      emoji: '🧪 🔁',
+      words: 'a drag',
+    });
+  });
 });
 
 // T11: a new round marks the words it changed

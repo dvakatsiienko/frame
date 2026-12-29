@@ -172,8 +172,8 @@ describe('rebind', () => {
     const chat = { args: { child: 'chat' }, command: 'layout.select' };
     expect(
       rebind(
-        { global: { 'cmd-alt-n': chat } },
-        { action: actionText(chat), key: 'cmd-alt-n' },
+        { global: { 'cmd-alt-u': chat } },
+        { action: actionText(chat), key: 'cmd-alt-u' },
         'cmd-u',
       ),
     ).toEqual({ keys: { global: { 'cmd-u': chat } } });

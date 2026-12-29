@@ -69,6 +69,7 @@ import { JOINS_DIR, SESSIONS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import { isShownIn, shownThread } from './shown.js';
 import { createTabMember } from './tab-loop.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { createThreadFeed, START_ROW } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
 import { createTypingInto, typerOf } from './typing-into.js';
@@ -524,7 +525,7 @@ export default class Chat extends View {
     cx.timer.every(CODE_PREPARE_MS, (later) => this.codeBlocks.prepare(later));
     // a check draws one frame and must read no thread
     if (checking()) return;
-    cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
+    everyWhileAlive(cx, ASK_READ_MS, (later) => this.blocked.read(later));
     const syncApplied = createAppliedSync((body) =>
       notify({
         body,
@@ -532,13 +533,13 @@ export default class Chat extends View {
         title: 'settings not synced with Claude Code',
       }),
     );
-    cx.timer.every(APPLIED_SYNC_MS, () => {
+    everyWhileAlive(cx, APPLIED_SYNC_MS, () => {
       syncApplied(agents().some((a) => a.app === 'claude-code')).catch((e) =>
         console.log(`applied rows: ${ e?.message ?? e }`),
       );
     });
     this.ageFacts(cx);
-    cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
+    everyWhileAlive(cx, BAND_AGE_MS, (later) => this.ageFacts(later));
     this.feed.start(cx);
     this.handedBack.start(cx);
     cx.timer.after(0, (later) => this.picks.load(later));

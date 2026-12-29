@@ -4,6 +4,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { json, USAGE } from './shelf.js';
+import { isThreadAlive } from './thread-alive.js';
 import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
@@ -132,8 +133,8 @@ export const resetText = (w) =>
 
 /** @param {UsageViewDeps} deps */
 export function createUsageView(deps) {
-  // the popup (x-herdr-fleet-stats opens it from its 5h pill) rereads the shelf's usage file every 5 s, so its
-  // numbers and its "updated … ago" move on
+  // the popup (x-herdr-fleet-stats opens it from its 5h pill) rereads the shelf's usage file every 5 s while a
+  // thread is alive to write it; its "updated … ago" moves on with none too
   /** @param {Context} cx */
   function initUsage(cx) {
     deps.setUsage(null);
@@ -144,7 +145,7 @@ export function createUsageView(deps) {
         cx.notify();
       });
     read(cx);
-    cx.timer.every(5000, read);
+    cx.timer.every(5000, (cx) => (isThreadAlive() ? read(cx) : cx.notify()));
   }
 
   // Each limit: name, % used, a bar, when it resets; then how fresh the numbers are.

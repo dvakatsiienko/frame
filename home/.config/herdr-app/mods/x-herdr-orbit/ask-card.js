@@ -165,14 +165,16 @@ export const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
 
 /**
  * a title's own emoji apart from its words, as T8 draws it: the emoji in its 19 px column, the words wrapping beside it;
- * a round from two on leads with 🔁 in its place (T11) @param {string} title @param {number | null} round
+ * a round from two on leads with 🔁 in its place (T11), a look or a test with its own and 🔁 (FRM-798:W7)
+ * @param {string} title @param {number | null} round @param {'look' | 'test' | null} [kind]
  * @returns {{ emoji: string | null, words: string }}
  */
-export function titleSplit(title, round) {
+export function titleSplit(title, round, kind = null) {
   const lead = leadEmoji(title);
+  const own = lead?.emoji ?? null;
 
   return {
-    emoji: round ? '🔁' : (lead?.emoji ?? null),
+    emoji: round ? (kind && own ? `${ own } 🔁` : '🔁') : own,
     words: lead?.words ?? title,
   };
 }

@@ -21,18 +21,22 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 
 /**
  * a card's paint as T8 and T11 draw it, by theme name: one job a colour (FRM-591 G). its ground and edge say what it
- * is: sky blue for an ask back for another round, whatever its kind; pink-purple a look, green a test, amber a hazard,
- * white glass the rest. its strip says where it stands: orange while it is his move, indigo while his press waits for a
+ * is: pink-purple a look, green a test, amber a hazard, in every round (FRM-798:W7), sky blue a plain ask back for another
+ * round, white glass the rest. its strip says where it stands: orange while it is his move, indigo while his press waits for a
  * turn, grey and the card faded once a turn took it; a look, a test or a round keeps its own strip until taken, a look or
  * test in his own colour once his settings row picks one
  * @param {{ kind: 'look' | 'test' | null, state: PressState, round: number | null, isHazard: boolean, picked?: string | null }} card
  * @returns {{ ground: string, edge: string, strip: string, isFaded: boolean }}
  */
 export function cardPaint({ kind, state, round, isHazard, picked = null }) {
-  const job = round ? 'round' : (kind ?? (isHazard ? 'hazard' : null));
+  const job = kind ?? (isHazard ? 'hazard' : round ? 'round' : null);
   const isTaken = state === 'catch';
   const isWaiting = state === 'pitch' || state === 'push';
-  const own = round ? 'working' : kind ? (picked ?? `ask_${ kind }`) : null;
+  const own = kind
+    ? (picked ?? `ask_${ kind }`)
+    : job === 'round'
+      ? 'working'
+      : null;
 
   return {
     edge:    job ? `ask_${ job }_edge` : 'panel_edge',
@@ -46,6 +50,30 @@ export function cardPaint({ kind, state, round, isHazard, picked = null }) {
  * @param {Pick<Ask, 'text'> & { kind?: Ask['kind'] }} ask @param {CardLooks} [looks] */
 export const cardText = ({ kind, text }, looks = CARD_DEFAULTS) =>
   kind ? `${ looks[ kind ].emoji } ${ wordsOf(text) }` : text;
+
+/**
+ * the sections as drawn, one group a thread: two in a row from one thread stand under the first one's name, its «tick all»
+ * on it though only the plain asks take it (FRM-798:W5)
+ * @template {{ sid: string }} T
+ * @param {import('./orbit-order.js').OrbitSection<T>[]} sections
+ */
+export function orbitGroups(sections) {
+  const groups = sections.flatMap((s) =>
+    s.kind === 'pinned'
+      ? s.groups.map((g) => ({ ...g, isPinned: true }))
+      : [{ asks: s.asks, isPinned: false, row: s.row }],
+  );
+
+  return groups.map((g, i) => {
+    const next = groups[ i + 1 ];
+
+    return {
+      ...g,
+      hasPlain: !g.isPinned || next?.row.sid === g.row.sid,
+      isNamed:  groups[ i - 1 ]?.row.sid !== g.row.sid,
+    };
+  });
+}
 
 // his «orbit › pinned cards» row in x-herdr-settings (x-herdr-chat settings-model.js)
 export const ORBIT_PIN_ROW = 'orbit.pin';

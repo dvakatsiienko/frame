@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
+import { isThreadSession } from '../_shared/session-state.js';
 import {
   isShownIn,
   isThreadOpened,
-  isThreadSession,
   openingKeys,
   pidFor,
   shownThread,
