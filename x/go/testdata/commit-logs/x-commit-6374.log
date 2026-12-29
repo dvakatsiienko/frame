@@ -1,0 +1,110 @@
+› lefthook v2.3.3 · pre-commit
+
+│ mods-boots
+│ cited-docs
+│ crew-contract
+│ mods-test
+│ stash-resets
+│ turbo-proof
+│ git-crypt-rename
+│ surface-mirror
+│ memory-lint › exit status 1
+  ✗ _clio/memory/_reminders.md: it grew 135 B and the staged memory files together grew 135 B — memory stays at net zero: cut as many bytes in this commit, or name his word in its row's reason in recipes/nurture-memory/scripts/memory-budgets.tsv («dima YYYY-MM-DD» or his orbit id)
+  
+│ shelf-ledger
+  🟢 every place has its row
+  
+│ lint
+│ format
+│ code-size
+  test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  bun test v1.5.0 (9749a871a) 14x PARALLEL
+  
+   26 pass
+   0 fail
+   26 expect() calls
+  Ran 26 tests across 1 file. [302.00ms]
+  
+│ typecheck
+
+     • turbo 2.11.17
+     • Packages in scope: //, x-ray
+     • Running typecheck in 2 packages
+     • Remote caching disabled
+  
+    //:typecheck: cache miss, executing 9b9c4de589751094
+  //:typecheck: ✓ No type errors in 410 files [78.65ms]
+  //:typecheck: ✓ No type errors in 167 files [69.18ms]
+  //:typecheck: ✓ No type errors in 9 files [61.53ms]
+  //:typecheck: ✓ No type errors in 8 files [66.23ms]
+  //:typecheck: ✓ No type errors in 26 files [47.63ms]
+  //:typecheck: ✓ No type errors in 31 files [37.42ms]
+  //:typecheck: ✓ No type errors in 65 files [47.21ms]
+  //:typecheck: ✓ No type errors in 40 files [41.76ms]
+  //:typecheck: ✓ No type errors in 20 files [41.08ms]
+  //:typecheck: ✓ No type errors in 19 files [37.94ms]
+  //:typecheck: ✓ No type errors in 6 files [39.51ms]
+  //:typecheck: herdr-mods:typecheck: 10 mods clean, 392 files
+  //:typecheck: x-ray typecheck: ✓ No type errors in 16 files [16.56ms]
+  //:typecheck: x-ray typecheck: Exited with code 0
+  
+   Tasks:    1 successful, 1 total
+  Cached:    0 cached, 1 total
+    Time:    1.13s 
+  
+  
+│ test
+
+     • turbo 2.11.17
+     • Packages in scope: //, x-ray
+     • Running test:commit in 2 packages
+     • Remote caching disabled
+  
+    //:test:commit: cache miss, executing cba59c895b8cafee
+  //:test:commit: test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  //:test:commit: bun test v1.5.0 (9749a871a) 14x PARALLEL
+  //:test:commit: 
+  //:test:commit:  113 pass
+  //:test:commit:  0 fail
+  //:test:commit:  160 expect() calls
+  //:test:commit: Ran 113 tests across 11 files. [1068.00ms]
+  //:test:commit: test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  //:test:commit: bun test v1.5.0 (9749a871a) 14x PARALLEL
+  //:test:commit: 
+  //:test:commit: script/lib/crew-dna-cloud.test.ts:
+  //:test:commit: crew-dna-cloud: cannot read /nonexistent/SKILL.md
+  //:test:commit: 
+  //:test:commit:  209 pass
+  //:test:commit:  1 skip
+  //:test:commit:  0 fail
+  //:test:commit:  867 expect() calls
+  //:test:commit: Ran 210 tests across 10 files. [785.00ms]
+  //:test:commit: test-commit: left out, slower than the 10 s cap: script/lib/memory-load-rule-lazy.test.ts; the commit is owed to the piece's end (bun run test:piece)
+  //#test:commit:  ERROR  command (/private/tmp/index-run.6711.AG9v8b/tree/) /private/tmp/bun-node-501-9749a871a/bun run test:commit exited (124)
+  
+   Tasks:    0 successful, 1 total
+  Cached:    0 cached, 1 total
+    Time:    3.961s 
+  Failed:    //#test:commit
+  
+   ERROR  run failed: command  exited (124)
+  
+[38;2;56;56;56m────────────────────────────────────[m
+✗ 1 failed · 14 passed · 2 skipped · 4.80s
+  ○ fleet-hazards     · no matching staged files
+  ○ mods              · no matching staged files
+  ✓ mods-boots        · 14ms                    
+  ✓ cited-docs        · 16ms                    
+  ✓ crew-contract     · 21ms                    
+  ✓ mods-test         · 22ms                    
+  ✓ stash-resets      · 26ms                    
+  ✓ turbo-proof       · 26ms                    
+  ✓ git-crypt-rename  · 32ms                    
+  ✓ surface-mirror    · 38ms                    
+  ✓ shelf-ledger      · 107ms                   
+  ✓ lint              · 188ms                   
+  ✓ format            · 291ms                   
+  ✓ code-size         · 1.07s                   
+  ✓ typecheck         · 1.63s                   
+  ✓ test              · 4.80s                   
+  ✗ memory-lint       · 99ms

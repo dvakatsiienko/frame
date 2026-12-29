@@ -1,6 +1,6 @@
 #!/bin/zsh
 # 🪼 tilde, the lane coordinator, in its own herdr tab (FRM-368): `tilde-start` opens it with no message, `--dry` prints
-# the two launch lines and runs nothing
+# the two launch lines and runs nothing; a live tilde is focused, never doubled
 # its role is the record x brief summon writes under the session id it mints, behind its caller gate (FRM-579)
 setopt err_return no_unset pipe_fail
 usage='usage: tilde-start [--dry]'
@@ -23,11 +23,22 @@ if (( dry )); then
   print -r -- "${(q-)launch[@]}"
   exit 0
 fi
+tab_of() {
+  bun -e "import('$HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts').then(m => process.exit(m.keepThreadInTab('$1', '$name') ? 0 : 1))" \
+    || { echo "tilde-start: $1 runs in hc but got no herdr tab, retry: bun $HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts $1 '$name'" >&2; return 1; }
+}
+live=$(hc ls --json | jq -r --arg n "$short" 'first(.terminals[] | select(.name == $n and .state == "live") | .address) // empty') \
+  || { echo 'tilde-start: hc did not list its terminals, so a live tilde would be doubled: hc ls --json' >&2; exit 1; }
+if [[ -n $live ]]; then
+  tab_of "$live" || exit 1
+  herdr-app do pane.focus "{\"terminal\":\"$live\"}" >/dev/null || { echo "tilde-start: $live is live, but herdr did not focus it" >&2; exit 1; }
+  echo "$name is already live in herdr as $live, focused"
+  exit 0
+fi
 S=$("${summon[@]}") || { echo "tilde-start: x brief summon refused: $S" >&2; exit 1; }
 sid=$(jq -er .data.sessionId <<<"$S") && name=$(jq -er .data.display <<<"$S") || { echo "tilde-start: no session in: $S" >&2; exit 1; }
 launch[${launch[(i)<minted>]}]=$sid
 J=$("${launch[@]}") || exit 1
 T=$(printf '%s' "$J" | jq -er .address) || { echo "tilde-start: no address in: $J" >&2; exit 1; }
-bun -e "import('$HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts').then(m => process.exit(m.keepThreadInTab('$T', '$name') ? 0 : 1))" \
-  || { echo "tilde-start: $T runs in hc but got no herdr tab, retry: bun $HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts $T '$name'" >&2; exit 1; }
+tab_of "$T" || exit 1
 echo "$name is open in herdr as $T on session $sid: type its first message there"

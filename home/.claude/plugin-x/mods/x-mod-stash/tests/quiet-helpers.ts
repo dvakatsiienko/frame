@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { QUIET_LOG_APPEND } from '../hooks/parse.ts';
+import { storeRead } from './emoji-store.ts';
 import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
@@ -64,6 +65,8 @@ export function world(
     whileSending = async (): Promise<void> => {},
     // files a dir lists beyond the registry's, with their mtime
     listed = {} as Record<string, { mtimeMs: number; name: string }[]>,
+    // the registry's folder refuses its list
+    isRegistryBroken = (): boolean => false,
     // files that are there but refuse a read
     unreadable = [] as string[],
     // a row over hours of mock time asks for a slower poll
@@ -87,7 +90,14 @@ export function world(
   const queued: string[] = [];
   const skipPolls = pollSkip(on, poll);
   const clock = mock.clock(on, { now });
-  const store = new Map<string, unknown>();
+  // each coordinator ended a turn just now, so a member's send to it is no cold one
+  const store = new Map<string, unknown>(
+    peers
+      .filter((p) =>
+        /^(?:coordinator|tilde)$/.test(recordOf(String(p.name)).role ?? ''),
+      )
+      .map((p) => [ `reply:${ String(p.sessionId) }`, { at: now }]),
+  );
   hostStore(on, store, (op, key) =>
     (op === 'set' || op === 'delete') && refuseSet(key)
       ? 'disk full'
@@ -149,7 +159,7 @@ export function world(
         ? { value: JSON.stringify({ name, pid: PID, sessionId: SID }) }
         : e.path in files
           ? { value: files[ e.path ] ?? '' }
-          : { deny: 'no such file' },
+          : storeRead(e.path),
   );
   on('env.get', (_$, e) => ({
     value:
@@ -171,12 +181,18 @@ export function world(
   on('session.repo', () => ({
     value: { internal: false, name: null, remote: null, root: '/tmp' },
   }));
-  on('fs.list', (_$, e) => ({
-    value:
-      e.path === '/home/.claude/sessions' && !listed[ e.path ]
-        ? [ PID, ...peers.map((p) => p.pid) ].map((pid) => fileRow(`${ pid }.json`))
-        : (listed[ e.path ] ?? []).map((f) => fileRow(f.name, f.mtimeMs)),
-  }));
+  on('fs.list', (_$, e) =>
+    isRegistryBroken() && e.path === '/home/.claude/sessions'
+      ? { deny: 'boom' }
+      : {
+          value:
+            e.path === '/home/.claude/sessions' && !listed[ e.path ]
+              ? [ PID, ...peers.map((p) => p.pid) ].map((pid) =>
+                  fileRow(`${ pid }.json`),
+                )
+              : (listed[ e.path ] ?? []).map((f) => fileRow(f.name, f.mtimeMs)),
+        },
+  );
   on('tool.register', (_$, e) => ({
     value: { tool: `mcp__x-mod-stash__${ e.name }` },
   }));
@@ -202,7 +218,11 @@ export function world(
   on('tool.call', async () => {
     await whileSending();
 
-    return { result: sent, text: 'done' };
+    return {
+      result: sent,
+      text:   'done',
+      ...(sent.isError ? { isError: true } : {}),
+    };
   });
   on('turn.complete', () => ({ text: '' }));
   on('classic.Stop', () => ({}));
@@ -325,7 +345,7 @@ export const CLIO = {
 export const MEMBER = '⚡ 🔧 codie: mods';
 
 const ONLY =
-  'send only [ask] (a question for the receiver), [done] (a finished chunk or job), [escalate] (a block that climbs a rung), [answer] (an answer to her question) or [progress] (a status line: where the work stands), the tag first';
+  'send only [ask] (a question for the receiver), [done] (a finished chunk or job), [escalate] (a block that climbs a rung), [hold] (a stop: this lane merges nothing until you answer its sender), [answer] (an answer to her question) or [progress] (a status line: where the work stands), the tag first';
 
 export const slipstreamedTo = (to: string) =>
   `held: joins ${ to }'s next turn, or wakes ${ to } once every member of the lane is parked. ${ ONLY }; if the coordinator must decide, resend it opening [ask]`;
@@ -362,7 +382,7 @@ export const heldLine = (from: string, at: number) => ({
 
 export const DAY = new Date(EVEN).toISOString().slice(0, 10);
 
-// the 🎛️ pane, mounted as the board mounts the pane: one press on the quiet switch
+// the 🎛️ pane, mounted as the deck mounts the pane: one press on the quiet switch
 export const settings = ($: Engine) =>
   $.ui.mount({
     component: 'Pane',
@@ -481,73 +501,6 @@ export const codiePeer = {
   status:    'idle',
 };
 
-export function alarmWorld(
-  on: On,
-  {
-    dropSubmit = (_text: string): boolean => false,
-    files = {} as Record<string, string>,
-    isTestChild = false,
-    lastWrite = (): number | undefined => undefined,
-    // `x linear read <id> --json`'s labels per ticket; a ticket with none fails the read, as a linear outage would
-    labels = {} as Record<string, string[]>,
-    notify = 'no-surface',
-    also = [] as (typeof codiePeer)[],
-    osascript = 0,
-    peer = codiePeer,
-    refuseAppend = false,
-  } = {},
-) {
-  const scripted: string[] = [];
-  const w = world(on, {
-    dropSubmit,
-    files,
-    isTestChild,
-    peers: [ peer, ...also ],
-    refuseAppend,
-    run:   (argv) => {
-      if (argv[ 0 ] === 'osascript') {
-        scripted.push(String(argv[ 3 ]));
-
-        return osascript;
-      }
-      if (argv[ 0 ] === 'x' && argv[ 1 ] === 'linear' && argv[ 2 ] === 'read') {
-        const got = labels[ String(argv[ 3 ]) ];
-
-        return got
-          ? JSON.stringify({
-              data: { tickets: [{ id: argv[ 3 ], labels: got }] },
-              ok:   true,
-            })
-          : 1;
-      }
-      if (
-        argv[ 0 ] === 'sh' &&
-        [ peer, ...also ].some((p) => p.sessionId === argv[ 5 ])
-      )
-        return `${ Math.floor((lastWrite() ?? 0) / 1000) }\n`;
-
-      return undefined;
-    },
-  });
-  const notified: string[] = [];
-  on('ui.notify', (_$, e) => {
-    notified.push(e.text);
-    if (notify === 'deny') return { deny: 'a hook refused it' };
-
-    return {
-      value:
-        notify === 'sent'
-          ? { channel: 'ghostty' as const, isSent: true as const }
-          : {
-              isSent: false as const,
-              reason: notify as 'no-surface',
-            },
-    };
-  });
-
-  return { ...w, notified, scripted };
-}
-
 export const LANES = '/home/.claude/shelf/fleet/lanes.json';
 
 export const laneCard = (over = {}) => ({
@@ -560,59 +513,3 @@ export const laneCard = (over = {}) => ({
   title:   'mods lane',
   ...over,
 });
-
-// a reply that ended on a background task up: it names no 🔭 wait, and the member is no quiet one to the parked wake
-export const busyReply = (at: number) => ({
-  at,
-  tasks: [{ description: 'a build', id: 't', type: 'monitor' }],
-});
-
-// a one-minute wait: three waits are 3 min, so a row's clock stays short of its 5 s budget at load
-export function silentWorld(
-  on: On,
-  {
-    also = [] as (typeof codiePeer)[],
-    card = {} as object,
-    dropSubmit = (_t: string): boolean => false,
-    files = {} as Record<string, string>,
-    labels = {} as Record<string, string[]>,
-    peer = codiePeer,
-    wait = 1,
-  } = {},
-) {
-  const spoke = { at: EVEN };
-  files[ LANES ] = JSON.stringify({ lanes: [ laneCard(card) ] });
-  const w = alarmWorld(on, {
-    also,
-    dropSubmit,
-    files,
-    labels,
-    lastWrite: () => spoke.at,
-    peer,
-  });
-  w.store.set('quiet-wait', wait);
-
-  return { ...w, spoke };
-}
-
-// silentWorld whose codie's last reply ended on a task up, so the parked wake takes it for no quiet builder: a word of its
-// own moves the reply with it
-export function busyWorld(
-  on: On,
-  over: Parameters<typeof silentWorld>[ 1 ] = {},
-) {
-  const w = silentWorld(on, over);
-  const reply = `reply:${ over.peer?.sessionId ?? CODIE_SID }`;
-  w.store.set(reply, busyReply(w.spoke.at));
-  const spoke = {
-    get at() {
-      return w.spoke.at;
-    },
-    set at(at: number) {
-      w.spoke.at = at;
-      w.store.set(reply, busyReply(at));
-    },
-  };
-
-  return { ...w, spoke };
-}

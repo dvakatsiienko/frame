@@ -5,6 +5,7 @@ import type { Args, EngineInterface, Next, RenderInput } from 'claude-code';
 
 import { closeBoot } from './boot.ts';
 import { badge } from './emoji-names.ts';
+import { settleJobStarts } from './job-starts.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { currentOrbit } from './orbit-store.ts';
@@ -24,10 +25,10 @@ import { isBgSelf, sessionName } from './session-identity.ts';
 import { partsShown, SHOWN, shownOf } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { clearWrap, endUserTurn, turn } from './turn.ts';
-import { onOneLine, STALE_MS } from './util.ts';
+import { onOneLine } from './util.ts';
 
 // the Stop's red, once a turn (FRM-427): a wrap_up ask while an orbit ask is open (PK-227, one home for the next move);
-// a --bg session draws no board, so its asks go to its coordinator and it never applies. a grill round's «❓ **Q<n>**»
+// a --bg session draws no deck, so its asks go to its coordinator and it never applies. a grill round's «❓ **Q<n>**»
 // is told at the orbit add instead, before the reply, since a Stop red re-prompts and duplicates it (PK-349:W2941)
 export const WRAP_UP_TOOL = 'mcp__ccd_turn__wrap_up';
 export async function stopRed($: EngineInterface) {
@@ -59,7 +60,7 @@ const watchesOf = (tasks: readonly BackgroundTask[] | undefined) =>
   listedTasks(tasks)
     ?.filter((t) => t.type === 'monitor' && !t.state)
     .map((t) => ({ id: t.id, name: t.name ?? t.description }));
-// a reply's own 🔭 line wins; else its background tasks, the first named for the band and all of them for the board
+// a reply's own 🔭 line wins; else its background tasks, the first named for the band and all of them for the deck
 export function waitsOf(
   said: string | undefined,
   tasks: readonly BackgroundTask[] | undefined,
@@ -112,9 +113,9 @@ export async function settleTask(
 }
 
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
-// what the band and the board draw: renders read it, and a write redraws them, no invalidate
+// what the band and the deck draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
-// a 📄 line's HH:MM — the same shape reply-check.py reads
+// a 📄 line's HH:MM
 const STAMP = /(📄[^\n]*?\b)(\d{1,2}:\d{2})\b/g;
 // the stored reply: its ·-list as bullets, fleet words bold, its 📄 stamp the time it was written
 export async function fixStoredReply(
@@ -132,7 +133,6 @@ export async function fixStoredReply(
   let isChanged = false;
   const content = e.message.content.map((b) => {
     if (b.type !== 'text' || typeof b.text !== 'string') return b;
-    // the stored row is what the Stop hooks read: a ·-list fixed here never trips reply-check
     const dotted = isOn.bullets ? bulletDots(b.text) : b.text;
     const bulleted = isOn.bold ? boldFleetWords(dotted, badge) : dotted;
     if (bulleted !== b.text) isChanged = true;
@@ -198,12 +198,16 @@ export async function settleReply(
   await closeBoot($, e.session_id, e.last_assistant_message ?? '');
   const red = e.stop_hook_active ? undefined : await stopRed($);
   clearWrap();
-  // a keep-hot ping's one-character reply never clears what the session waits on; it only stamps the warm cache
+  // a keep-hot ping's short reply never clears what the session waits on; it only stamps the warm cache
   const was = turn.pinged
     ? ((await $.store.get(REPLY + e.session_id).catch(() => undefined)) as
         | Reply
         | undefined)
     : undefined;
+  if (!turn.pinged)
+    await settleJobStarts($, listedTasks(e.background_tasks)).catch(
+      () => undefined,
+    );
   const reply: Reply | undefined = turn.pinged
     ? was && { ...was, pingedAt: await $.clock.now() }
     : {
@@ -223,7 +227,7 @@ export async function settleReply(
   return red ? { ...r, block: red } : r;
 }
 
-// the end of a turn that is the session's own work: the idle clock of the parked wake, which a mod's reload row moves not
+// the end of a turn that is the session's own work: the thread's idle clock, which a mod's reload row moves not
 export async function stampTurn($: EngineInterface, sid: string, at: number) {
   if (turn.pinged) return;
   const was = (await $.store.get(REPLY + sid)) as Reply | undefined;
@@ -234,27 +238,19 @@ export async function stampTurn($: EngineInterface, sid: string, at: number) {
     } satisfies Reply);
 }
 
-// a /clear drops the conversation's last reply; an exit keeps it, marked ended, dropped a day later by pruneReplies
+// a /clear drops the conversation's last reply; an exit or a /resume keeps it, marked ended: resumed days later, the
+// thread is still as cold as that reply says; session-end.ts drops it once the session is gone
 export async function forgetReply(
   $: EngineInterface,
   sid: string,
-  isExit: boolean,
+  isCleared: boolean,
 ) {
-  const reply = isExit
-    ? ((await $.store.get(REPLY + sid)) as Reply | undefined)
-    : undefined;
+  const reply = isCleared
+    ? undefined
+    : ((await $.store.get(REPLY + sid)) as Reply | undefined);
   if (!reply) return void (await $.store.delete(REPLY + sid));
   await $.store.set(REPLY + sid, {
     ...reply,
     ended: await $.clock.now(),
   } satisfies Reply);
-}
-
-export async function pruneReplies($: EngineInterface, now: number) {
-  for (const key of await $.store.keys()) {
-    if (!key.startsWith(REPLY)) continue;
-    const v = (await $.store.get(key)) as Reply | undefined;
-    if (v?.ended !== undefined && now - v.ended >= STALE_MS)
-      await $.store.delete(key);
-  }
 }

@@ -32,6 +32,8 @@ his standing calls:
 
 ## vectors
 
+papers: no — it picks a desktop driver
+
 ### research
 - worthy alternatives to `agent-desktop` for an agent driving mac apps: cli-first accessibility drivers, computer use, Peekaboo-style tools, mcp servers, and what each costs and blocks
 - the delta: `agent-desktop` releases and its own shipped skills since the last run

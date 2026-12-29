@@ -60,6 +60,10 @@ func claimTree(tree string) (release func(), err error) {
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
 		return nil, err
 	}
+	// a tree handed out again at the same sha changes nothing else, and its age is read from this file (lastWorkedIn)
+	if err := os.Chtimes(path+".lock", time.Now(), time.Now()); err != nil {
+		return nil, err
+	}
 	if err := recoverKilledRun(tree, path); err != nil {
 		return nil, err
 	}

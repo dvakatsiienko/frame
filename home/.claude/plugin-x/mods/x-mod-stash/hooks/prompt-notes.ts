@@ -4,7 +4,6 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
-import { isMobile, setMobile } from './board-state.ts';
 import { emoji } from './emoji-names.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
 import { hangNotesGivenBack, takeHangNotes } from './hang-heal.ts';
@@ -28,7 +27,7 @@ import {
   type AfkOff,
   afkOffByTyping,
   afkOffGivenBack,
-  PING,
+  isPingText,
   prepareTurn,
   shiftBackNote,
   steerTypedAt,
@@ -59,6 +58,7 @@ import {
 import { absorbMarks, currentOrbit, orbitNow } from './orbit-store.ts';
 import { LANE_STALE, ticketNote } from './orbit-tool.ts';
 import { isFresh, ORBIT_TOOL, planText } from './orbit.ts';
+import { endCalledPark } from './pace-park.ts';
 import { quietFlushed } from './quiet-books.ts';
 import { quietHoldPrompt } from './quiet-receive.ts';
 import { quietNote, quietPutBack, quietTake } from './quiet-release.ts';
@@ -74,7 +74,7 @@ import {
   filled,
   howNote,
   LANE_STALE_TEXT,
-  noBoardReminder,
+  noDeckReminder,
   orbitReminder,
   orbitTexts,
   tickSentence,
@@ -104,10 +104,8 @@ import {
   windGivenBack,
 } from './wind-run.ts';
 
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-
 // every thread's one AFK line, a member's included (FRM-747): since when, what is the thread's own to do while he is
-// away and what waits for his return (his o4 tick, 14 Dec); only his own press hands over a real-pointer click;
+// away and what still waits for him (his o4 tick, 14 Dec; FRM-644:W1307); only his own press hands over a real-pointer click;
 // the store's own key decides, so a process whose poll still holds afk on says nothing once he is back
 export async function awayNote($: EngineInterface) {
   const away = await afkInEffect($);
@@ -120,17 +118,16 @@ export async function awayNote($: EngineInterface) {
       : `${ when.toDateString().slice(4, 10) } `;
   const since = `dima is afk since ${ day }${ when.toTimeString().slice(0, 5) }`;
   const waits =
-    'what he must see or decide waits for his return: a look or test card, a design call, anything irreversible. send no ping.';
+    'a look or a design call never holds a merge or a lane: clean, one revert away, breaking nothing he uses → it goes live, you take the next piece, he steers the fixes once back. still waiting for him: anything irreversible (a deletion, money, a public post), his own words, rules and guards, a yes he tied to a condition. send no ping.';
   if (away.by === 'hand')
     return `${ since }: run on your own. anything that waits only on his hands or on him being off the screen (a real-pointer click, a probe, a pick with a clear default) is yours: do it, log it with its undo. ${ waits }`;
 
-  return `${ since }${ away.by === 'clock' ? ', the clock turned it on' : '' }: run on your own. a pick with a clear default is yours: do it, log it with its undo. a real-pointer click still waits for his yes. ${ waits }`;
+  return `${ since }${ away.by === 'clock' ? ', the clock turned it on' : '' }: run on your own. a pick with a clear default is yours: do it, log it with its undo. a real-pointer click and a chat land still wait for his yes. ${ waits }`;
 }
 // dima at the prompt, typing into a background job, on his phone or the web
 const DIMA_ORIGINS = [ 'composer', 'sdk', 'bridge' ] as const;
 // the phases guard, no extra turn and no Stop block: one line at the first prompt, one nudge in a turn's tool results (dima's o14)
 const PHASES_START = `phases are your live plan: set them with ${ ORBIT_TOOL }'s plan op and keep them current as the work moves.`;
-const BACK_AT_MAC = /\bback at the mac\b|\bmobile mode off\b/i;
 // dima asking clio about cost: her context points at the price facts once, so she never answers from recall (o171; 10-13
 // she quoted a cache read at 1/10 of input, the file says 1/20)
 export const COST_WORDS =
@@ -296,7 +293,6 @@ export async function composePrompt(
     !(isAppShaped && isAppPrompt(e.text)) &&
     e.text.trim().length > 0 &&
     (DIMA_ORIGINS as readonly string[]).includes(e.origin?.kind ?? '');
-  if (isUser && BACK_AT_MAC.test(e.text)) await setMobile($, false);
   // his keyboard at the mac ends afk (FRM-751); a phone or web prompt leaves it on, he is away from the mac then
   const typedNow =
     isUser && e.origin?.kind === 'composer' ? await $.clock.now() : undefined;
@@ -311,7 +307,9 @@ export async function composePrompt(
     e.turnId !== undefined,
     e.command?.name,
   );
-  await startTurn($, isUser, e.text === PING, () => prepareTurn($, view));
+  const sid = isUser ? await currentId($) : undefined;
+  if (sid) await endCalledPark($, sid).catch(() => undefined);
+  await startTurn($, isUser, isPingText(e.text), () => prepareTurn($, view));
   // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
   await keepShelf($);
   const clock = await clockLine($);
@@ -332,17 +330,17 @@ export async function composePrompt(
     : [];
   const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
   const texts = await orbitTexts($);
-  // with no board the whole reply shape rides every prompt; the board's return then prints the state once
-  const isNoBoard = (await isMobile($)) || !isOn('stash.orbit');
-  const told = isNoBoard
+  // with no deck the whole reply shape rides every prompt; the deck's return then prints the state once
+  const isNoDeck = !isOn('stash.orbit');
+  const told = isNoDeck
     ? undefined
     : orbitReminder(orbitNow(), isOn, toldOrbit, texts.plan);
-  const reminder = isNoBoard ? noBoardReminder(orbitNow(), isOn) : told?.line;
+  const reminder = isNoDeck ? noDeckReminder(orbitNow(), isOn) : told?.line;
   const how = isOn('stash.orbit') ? howNote(texts) : undefined;
   const isFirst = orbitNow().turns === 0 && !orbitNow().plan && !turn.isPrimed;
   setPrimed(true);
   // a lane speaks only in the thread that runs it: dima's steer on a current step riding its next prompt once, from any
-  // board, and in main a card of her own stale after LANE_STALE of her turns, a count no other thread's moves share
+  // deck, and in main a card of her own stale after LANE_STALE of her turns, a count no other thread's moves share
   const isOwner = await isLaneOwner($);
   const isSeat = Boolean(await laneSeat($)) && isOn('stash.glide');
   const laneMoves = isSeat && !isQueued ? await takeLaneMoves($) : [];
@@ -395,7 +393,7 @@ export async function composePrompt(
     steerTypedAt(marked),
     await typedJoinAt($, joins.fresh),
   );
-  // 🐦‍🔥 a board asked this session for a second wind: the note rides this turn, whatever started it
+  // 🐦‍🔥 a deck asked this session for a second wind: the note rides this turn, whatever started it
   const costHint =
     isUser && isOwner && isOn('stash.cost') && COST_WORDS.test(e.text)
       ? COST_HINT

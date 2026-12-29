@@ -1,3 +1,4 @@
+import { RETURN_TELLS } from '../hooks/keep-warm.ts';
 import { CATCH_UP_HEAD } from '../hooks/prompt-notes.ts';
 import { hostStore } from './fake-host.ts';
 import {
@@ -11,6 +12,7 @@ import {
   TOOL,
 } from './herdr-world.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
+import { THREADS_FILE, threadsFile } from './threads.ts';
 
 const props = {
   bodyColumns: 100,
@@ -130,7 +132,7 @@ test('a prompt carries the away note only while afk is on', async ($, on) => {
   expect(seen[ 0 ] ?? []).not.toContainEqual(expect.stringContaining('afk'));
   expect(seen[ 1 ]).toContainEqual(
     expect.stringMatching(
-      /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a pick with a clear default\) is yours: do it, log it with its undo\. what he must see or decide waits for his return: .* send no ping\.$/,
+      /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a pick with a clear default\) is yours: do it, log it with its undo\. a look or a design call never holds a merge or a lane: .* still waiting for him: .*a deletion.* his own words, rules and guards, .* send no ping\.$/,
     ),
   );
 });
@@ -338,6 +340,22 @@ for (const by of [ 'hand', 'clock' ] as const)
     expect(isAfk(s)).toBe(true);
   });
 
+for (const [ name, row, isAway ] of [
+  [ 'off', false, true ],
+  [ 'on', true, false ],
+] as const)
+  test(`herdr's «turns off by itself» ${ name }: afk after a line he types in effect is ${ isAway ? 'on' : 'off' }`, async ($, on) => {
+    const s = await session($, on);
+    s.files.set(
+      '/home/.claude/shelf/board/herdr-settings/settings.json',
+      JSON.stringify({ rows: { 'stash.afk.clock.off': row } }),
+    );
+    afkOn(s);
+    await s.clock.advance(5 * 60_000);
+    await say($);
+    expect(isAfk(s)).toBe(isAway);
+  });
+
 test('switching afk on again starts a fresh grace', async ($, on) => {
   const s = await session($, on);
   afkOn(s);
@@ -484,7 +502,7 @@ test('a clock press turns afk on in effect at once, and its away line says so an
   await pressed(s, { by: 'clock', on: true });
   const line = await awayLine($, s);
   expect(line).toMatch(
-    /^dima is afk since HH:MM, the clock turned it on: run on your own\. a pick with a clear default is yours: .* a real-pointer click still waits for his yes\. .* send no ping\.$/,
+    /^dima is afk since HH:MM, the clock turned it on: run on your own\. a pick with a clear default is yours: .* a real-pointer click and a chat land still wait for his yes\. .* send no ping\.$/,
   );
 });
 
@@ -493,7 +511,7 @@ test('a press that names nobody counts him away and is no yes of his', async ($,
   await pressed(s, { on: true });
   await s.clock.advance(31_000);
   expect(await awayLine($, s)).toMatch(
-    /^dima is afk since HH:MM: run on your own\. .* a real-pointer click still waits for his yes\./,
+    /^dima is afk since HH:MM: run on your own\. .* a real-pointer click and a chat land still wait for his yes\./,
   );
 });
 
@@ -584,6 +602,59 @@ for (const [ isShift, by ] of [
     ]);
   });
 
+// FRM-786 exit 35: his list opens his return in the seats he talks to, and no member's turn pays for it
+for (const role of [ 'coordinator', 'wing', 'codie' ] as const)
+  test(`his return opens with his list of updates: ${ role }`, async ($, on) => {
+    const s = await session($, on);
+    s.files.set(THREADS_FILE, threadsFile([{ role, sessionId: A }]));
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await step($);
+    await touched(s, 60_000);
+    const back = (await step($)).split('\n').find((l) => l.startsWith(BACK));
+    expect(back).toBe(`${ BACK }${ role === 'codie' ? '' : RETURN_TELLS }`);
+  });
+
+for (const role of [ 'coordinator', 'codie' ] as const)
+  test(`his return to an idle seat is told at its next turn: ${ role }`, async ($, on) => {
+    const s = await session($, on);
+    s.files.set(THREADS_FILE, threadsFile([{ role, sessionId: A }]));
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await endTurn($);
+    await touched(s, 60_000);
+    await say($, 'hi');
+    await say($, 'again');
+    const backs = (at: number) =>
+      (s.contexts[ at ] ?? []).filter((l) => l.startsWith(BACK));
+    expect([ backs(1), backs(2) ]).toEqual([
+      role === 'codie' ? [] : [ `${ BACK }${ RETURN_TELLS }` ],
+      [],
+    ]);
+  });
+
+test('a seat that ran no turn while he was away hears of his return too, once', async ($, on) => {
+  const s = await session($, on);
+  s.files.set(THREADS_FILE, threadsFile([{ role: 'wing', sessionId: A }]));
+  await prompt($, 'peer');
+  await endTurn($);
+  afkOn(s);
+  await s.clock.advance(31_000);
+  await touched(s, 60_000);
+
+  for (let i = 0; i < 2; i++) {
+    await prompt($, 'peer');
+    await endTurn($);
+  }
+  expect(s.contexts.map((c) => c.filter((l) => l.startsWith(BACK)))).toEqual([
+    [],
+    [ `${ BACK }${ RETURN_TELLS }` ],
+    [],
+  ]);
+});
+
 test('a 💨 that passed from his hand to the clock inside one tool call is told once, with no real-pointer yes', async ($, on) => {
   const s = await session($, on);
   shiftOn(s);
@@ -596,7 +667,9 @@ test('a 💨 that passed from his hand to the clock inside one tool call is told
   await touched(s, 60_000, 'clock');
   const back = await step($);
   expect([
-    told.map((t) => t.includes('a real-pointer click still waits')),
+    told.map((t) =>
+      t.includes('a real-pointer click and a chat land still wait'),
+    ),
     back.includes(`${ BACK }${ PARKS }`),
   ]).toEqual([[ true, false ], true ]);
 });
@@ -660,7 +733,7 @@ for (const isHeld of [ false, true ])
     ).toEqual([[ `${ BACK }${ PARKS }` ], []]);
   });
 
-test("a turn the mod starts itself says nothing at its start, so a shift hears «then parks» at that turn's first step", async ($, on) => {
+test("a keep-hot ping's turn never takes his return, so a shift hears «then parks» at the next one, once", async ($, on) => {
   const s = await session($, on);
   pingSoon(s);
   shiftOn(s);
@@ -673,8 +746,18 @@ test("a turn the mod starts itself says nothing at its start, so a shift hears �
   const sent = s.sent.length;
   await s.clock.advance(3 * 60_000);
   const isPinged = s.sent.length > sent;
-  const backs = (await step($)).split('\n').filter((l) => l.startsWith(BACK));
-  expect([ isPinged, backs ]).toEqual([ true, [ `${ BACK }${ PARKS }` ]]);
+  const during = await step($);
+  await endTurn($);
+
+  for (let i = 0; i < 2; i++) {
+    await prompt($, 'peer');
+    await endTurn($);
+  }
+  expect([
+    isPinged,
+    during.includes(BACK),
+    s.contexts.slice(-2).map((c) => c.filter((l) => l.startsWith(BACK))),
+  ]).toEqual([ true, false, [[ `${ BACK }${ PARKS }` ], []]]);
 });
 
 test("the clock pressing 💨 during the first step of a turn the mod started keeps the shift's «then parks» for his real return", async ($, on) => {
@@ -818,9 +901,38 @@ for (const by of [ 'clock', 'hand' ] as const)
       afkOn(s, by);
       await s.clock.advance(31_000);
       s.mac.touchedAt = s.clock.now() - touchedAgo;
-      await say($, text);
+      const said = say($, text);
+      await s.clock.advance(800);
+      await said;
       expect(isAfk(s)).toBe(isKept);
     });
+
+for (const [ what, heardAgo, touchedAgo, after, isKept ] of [
+  [
+    'his Enter not written yet at the first read',
+    1_000,
+    60_000,
+    'touch',
+    false,
+  ],
+  [ 'a listener that stopped 8 s before', 8_000, 11_000, 'nothing', false ],
+  [ 'a listener that stopped 2 s before', 2_000, 13_000, 'nothing', false ],
+  [ 'a proof from after the line and no touch', 3_000, 60_000, 'proof', true ],
+] as const)
+  test(`${ what } ${ isKept ? 'makes it a script’s' : 'leaves the line his' }`, async ($, on) => {
+    const s = await session($, on, { now: 60 * 60_000 });
+    afkOn(s, 'hand');
+    await s.clock.advance(31_000);
+    s.mac.heardAt = s.clock.now() - heardAgo;
+    s.mac.touchedAt = s.clock.now() - touchedAgo;
+    const said = say($, 'back');
+    await s.clock.advance(100);
+    if (after !== 'nothing') s.mac.heardAt = s.clock.now();
+    if (after === 'touch') s.mac.touchedAt = s.clock.now() - 100;
+    await s.clock.advance(6_000);
+    await said;
+    expect(isAfk(s)).toBe(isKept);
+  });
 
 test('a phone line is his with the Mac untouched: it carries his tick', async ($, on) => {
   const s = await session($, on, { now: 60 * 60_000 });
@@ -835,7 +947,9 @@ test('a phone line is his with the Mac untouched: it carries his tick', async ($
     `${ JSON.stringify({ at: s.clock.now(), id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' }) }\n`,
   );
   // a rename a script typed with 💨 off leaves the tick to him
-  await say($, '/rename x');
+  const said = say($, '/rename x');
+  await s.clock.advance(800);
+  await said;
   const script = s.contexts
     .at(-1)
     ?.some((l) => /marked|ticked|good to go/.test(l));

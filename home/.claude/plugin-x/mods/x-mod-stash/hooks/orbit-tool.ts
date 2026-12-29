@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import type { OrbitAsk } from '../types/stash.d.ts';
 import { emoji } from './emoji-names.ts';
 import {
   LANE_MAX,
@@ -30,8 +31,8 @@ import {
   PREFIX,
   saveOrbit,
 } from './orbit-store.ts';
-import { CHANGED_MARK, orbitOp, PLAN_MAX } from './orbit.ts';
-import { registry } from './roster.ts';
+import { CHANGED_MARK, orbitOp, PLAN_MAX, wakeSpans } from './orbit.ts';
+import { registry, rowsOfTo } from './roster.ts';
 import {
   currentId,
   homeDir,
@@ -95,17 +96,18 @@ const TICKET_ID_ALL = /(?<!\[)\b(?:FRM|BYT)-\d+\b(?!\])/g;
 // raise a card to ask me for anything it wants … no parks! it must ask». guard: `x-mod-guard/FTR.md`
 export const orbitAbout = (areas: AskArea[]) =>
   [
-    `orbit: your asks to dima on the fleet board; an ask goes here, never into a reply. ${ emoji('tick') } tick = pick good to go, 🔁 replay = another round, plus his steer; marked asks reach you model-only; an unmarked ask means nothing yet. a --bg session has no board: its asks go to its coordinator.`,
+    `orbit: your asks to dima on the fleet deck; an ask goes here, never into a reply. ${ emoji('tick') } tick = pick good to go, 🔁 replay = another round, plus his steer; marked asks reach you model-only; an unmarked ask means nothing yet. a --bg session has no deck: its asks go here and to its coordinator in its ping.`,
     "when: an ask goes up as soon as it is known, at the turn's start before the work, mid-turn at once: his tick slipstreams into a running turn, and the turn goes on with what does not hang on it; a recommendation, calm, never a rush, but never saved for the turn's end.",
     "who: a pick only dima can make, or his hands, is your own ask here, a lane member's too, never a park; a plan question goes to your coordinator.",
-    'a pick names its whole outcome, so a tick needs no follow-up: a rename carries the new name, a choice its option, never the verb alone. a reply names an ask by its subject in plain words; its oN id stays on the board, never in the reply. another round is a follow, never a second add.',
+    'a pick names its whole outcome, so a tick needs no follow-up: a rename carries the new name, a choice its option, never the verb alone. a reply names an ask by its subject in plain words; its oN id stays on the deck, never in the reply. another round is a follow.',
     'guard: a command x-mod-guard refuses, or would: the first ask names its target in plain words, the pick quotes it whole in one backtick span, any length, never in words, and his one tick runs exactly that once within 2 h.',
     `op add, asks: title: the topic, led by its area's emoji, ≤${ ORBIT_TITLE_WORDS } words, ≤${ ORBIT_TITLE_MAX } chars, no backtick; body ≤${ ORBIT_BODY_MAX } chars, the fact that decides, crew names and deciding words **bold**, readable alone (no «above», «this»), plain: what happens for him, no plan number («(24)») or unexplained label; pick: your recommendation, the action; area, required: ${ areaWords(areas) || 'one word' }; why, required: 2+ words; from: a starter not you, { who: ${ STARTER_WORDS } }, a codie or sixth sense + lane and ticket or topic; kind: look (ready, only his check is left) or test (he probes something), both pinned; an ask for his hands: its link opens the place itself, ≤3 steps in the body, more in a steps file whose every place is a link; a fenced block alone draws 📋 copy: only what he must paste and your doors can't do; a code span none; hiddenNote: yours alone, source and a tick's meaning, never what he must read or pick; a list for him is bullets or numbers in the body, a longer one in a file; a file or page in link (https, localhost, obsidian or path), named in words in body; pictures: each by its full path in body or link, never a bare name. irreversible (trash, push, close, merge) → lead with ⚠️, name the exact target.`,
-    'op resolve, ids, words { id: closing word }: the asks answered this turn; they leave at its end, a worded one dim a turn more. ticked: «as ticked», or «changed: <what>» plus a follow or add.',
+    'op resolve, ids, words { id: closing word }: the asks answered this turn; they leave at its end, a worded one a turn later. ticked: «as ticked», or «changed: <what>» plus a follow or add.',
     'ops [{ op, … }]: several ops in one call, a result line each.',
-    `op follow, id, title, body, pick, area, why, from|null: another round on an answered ask, same id and place, marked ${ CHANGED_MARK }; on a look or test a why opening «fixing» hides it, your next follow shows it.`,
-    `op plan, lines: your next ${ PLAN_MAX } moves, each ≤${ ORBIT_TEXT_MAX } chars and readable alone; set at each turn end; untouched ${ STALE_TURNS } turns reads stale. step: your lane step. a --bg session sets neither.`,
-    `op glide (${ LANE_OWNER }, 🪼 tilde or a wing on a lane it runs): act create, title, items [{ text, ticket, done }] or plan (path to the lane-plan.md: its «- [ ] NN · FRM-N text» lines are the steps, each with its ticket id, any count, a tick there moves the card, a hand step is refused): a lane's scope as 1–${ LANE_MAX } plain steps ≤${ LANE_TEXT_MAX } chars, no paths, op names or pr numbers; ticket optional; the result names the lane id. act link, id, session, role (codie or sixth-sense): a member's session id; a re-link of a role replaces the old one. act edit, id, title?, items?: the card refreshed in place, a kept step text keeps its done flag. act step, id, current: the step we are on, every step before it done; current = the count finishes it. act end, id: at the siesta or the halt after it finished. a running lane's card stays until every plan line is ticked, a parked lane's through the halt. nothing moved for ${ LANE_STALE } of your turns reads stale.`,
+    `op follow, id, title, body, pick, area, why, from|null, link: another round on an answered ask, same place, marked ${ CHANGED_MARK }; on a look or test a why opening «fixing» hides it, your next follow shows it.`,
+    `op plan, lines: next ${ PLAN_MAX } moves, each ≤${ ORBIT_TEXT_MAX } chars, topic emoji first; set when your moves change; untouched ${ STALE_TURNS } turns reads stale. step: your lane step, a whole number from 0. a --bg session sets neither.`,
+    "op second-wind, slug, pending: the handoff you wrote, «none» or what still runs; the turn's end compacts.",
+    `op glide (${ LANE_OWNER }, 🪼 tilde or a wing on its lane): act create, title, items [{ text, ticket, done }] or plan (path to the lane-plan.md: its «- [ ] NN · FRM-N text» lines are the steps, each with its ticket id, any count, a tick there moves the card, a hand step is refused): items 1–${ LANE_MAX } plain steps ≤${ LANE_TEXT_MAX } chars, no paths, op names or pr numbers; its result names the id. act link, id, session (a member's id), role (codie or sixth-sense); a re-link replaces it. act edit, id, title?, items?: in place, a kept step keeps its done flag. act step, id, current: the step we are on, all before it done; the count finishes it. act end, id: at the siesta or halt after it; a running lane's card stays until every plan line is ticked, a parked lane's through the halt. ${ LANE_STALE } of your turns with no move reads stale.`,
   ].join('\n');
 const ASK_FROM = {
   properties: {
@@ -117,7 +119,7 @@ const ASK_FROM = {
   type: [ 'object', 'null' ],
 } as const;
 const RETIRED = {
-  description: 'retired: title and body',
+  description: 'retired: send title and body instead',
   type:        'string',
 } as const;
 // the orbit tool's arguments; an `ops` item takes the same ones, since the engine drops any argument a schema does not name
@@ -166,6 +168,7 @@ export const ORBIT_PROPS = {
     type: 'array',
   },
   lines: { items: { type: 'string' }, type: 'array' },
+  link:  { type: 'string' },
   op:    {
     enum: [ 'add', 'resolve', 'follow', 'plan', 'glide', 'second-wind' ],
     type: 'string',
@@ -336,10 +339,20 @@ async function orbitCall(
           next: current.next,
         };
       }
+      const isFollow = input.op === 'follow';
+      if (asked || isFollow)
+        made.orbit = {
+          ...made.orbit,
+          asks: await withWakes($, made.orbit.asks, (id) =>
+            isFollow
+              ? id === oneLine(input.id)
+              : !current.asks.some((a) => a.id === id),
+          ),
+        };
       await saveOrbit($, made.orbit);
       // a follow asks a new question: his tick on the old one is no longer his word on it (S3); one step with the
       // save, so a press lands wholly before both or after both
-      if (input.op === 'follow') await dropTicks($, oneLine(input.id));
+      if (isFollow) await dropTicks($, oneLine(input.id));
 
       return made;
     };
@@ -386,6 +399,28 @@ async function orbitCall(
   return {
     result: `${ op.result }${ gridQs.length ? `; a grill round: this reply prints each, its own line led by ${ gridQs.join(', ') }, its options on lines below it` : '' }${ isUnread ? `; the area list ${ AREAS_FILE } could not be read, so the area stands as typed` : '' }`,
   };
+}
+
+// the sessions behind the thread names a new «wake» pick quotes, held on the ask, so his tick wakes the thread he read about and never
+// one that took the name since
+async function withWakes(
+  $: EngineInterface,
+  asks: OrbitAsk[],
+  isNew: (id: string) => boolean,
+) {
+  // a follow whose pick wakes nobody drops what the round before it named
+  if (!asks.some((a) => isNew(a.id) && (a.wakes || wakeSpans(a).length)))
+    return asks;
+  const rows = await registry($).catch(() => []);
+
+  return asks.map((a) => {
+    if (!isNew(a.id)) return a;
+    const wakes = wakeSpans(a).flatMap((name) =>
+      rowsOfTo(rows, name).map((r) => r.base.sid),
+    );
+
+    return { ...a, wakes: wakes.length ? wakes : undefined };
+  });
 }
 
 // a hang-heal alarm for dima (FRM-696:W19), raised on this clio's orbit: it stands until his tick

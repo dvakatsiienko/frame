@@ -17,17 +17,25 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ each row is marked by its state strip
   - given threads working, waiting, idle and stopped at a permission prompt
   - when antenna draws
-  - then each row carries a strip at its left edge: working in its own colour, breathing slowly over 2 s (FRM-618, his o1); waiting and blocked still, each in its own colour; idle a thin grey line
-  - and a thread's state is one answer on every panel, antenna, its tab, orbit, phases and the quill: blocked as herdr sees it, else its state file's word, else herdr's own word, with no time; a tab alone also shows herdr's «done», green, for a turn that ended while he looked away (FRM-768)
+  - then each row carries a strip at its left edge: working in its own colour, breathing slowly over 2 s (FRM-618, his o1); waiting and blocked still, each in its own colour; idle, a parked thread, still in moonlight, as on its tab and its chat's ledge (FRM-808)
+  - and a thread's state is one answer on every panel, antenna, its tab, orbit, phases and the quill: blocked as herdr sees it, else its state file's word, else herdr's own word, with no time; a turn that ended while he looked away is told by the tab picker's «finished» and the chat header's dot alone (FRM-768), its strip the same moonlight
   - and once orbit has published nothing for 135 s its facts name no state and no wait on any panel, so herdr's word stands; the model and 🧠 stay as last read
   - and the name is semibold, the corners square, the head's count an ink pill
   - decision: the plain look with a dot after the name and the «Row look» row retired with the new rows (dima's tick, 11 Dec, FRM-591 C)
+- ⬜ ❄️ stands by a cold thread's name (FRM-784:W6)
+  - given a thread at rest whose last turn or keep-hot ping is an hour old, so a message to it reads its whole context anew
+  - when antenna draws, whole, mini or on the narrow rail
+  - then ❄️ stands right after its name within a minute, and is gone on its next turn; a thread in a turn never wears it, nor one with no turn yet
+  - and the hour is x-mod-stash's own, `coldAt` in the thread's state file, the one a cold send is refused by; its 🎛️ row ❄️ off, no thread wears it
 - ⬜ a row's second line says what the thread waits on, and for how long
   - given Wait line and Idle time on (their defaults)
   - when antenna draws
   - then every row is two lines tall: a waiting thread's second line leads with 🔭, then what it waits on, a thread's name in it bold, clipped at the row's end; a working one «🎣 working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one «🌘 idle» (dima's pick, 15 Dec)
-  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none (FRM-618 W22)
+  - and a thread that gave no sign of life for 10 min in the middle of a turn, as `x hang-heal` sees it each minute, reads «⚠️ stuck» with a red strip and since when, «12m»; it moves again and the word goes; the watcher silent for 3 min, no thread reads stuck (FRM-750:W1, W2)
+  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none, a stuck one its last sign of life (FRM-618 W22)
   - and a wait on a background command shows its first words, never the raw command, or «waiting on a background task» when almost nothing is left
+  - and a codie whose «final» or «round N» its living sixth sense has not answered reads «🔭 waiting on 🔎 …», until any word of it comes (FRM-784:W6)
+  - and a cold thread that left no handoff says «no handoff» left of that time, so he knows a fresh one has nothing to start from (FRM-784:W8); a mini row and the rail have no second line, so they wear only ❄️
   - and with Wait line off the row is one line, the time on the name's line
 - ⬜ a pinned thread sits in one group on top
   - given threads in two spaces
@@ -66,7 +74,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given a thread whose context was read and «rows: whole», the default
   - when antenna draws
   - then its row ends with a bar filled to the context in lilac, amber past the second wind's heads-up line, coral past its must line, the percent at its right
-  - and the state strip runs the row's full height, thin and grey while it idles
+  - and the state strip runs the row's full height, one width in every state
   - and the two lines are the pair the stash applies (`~/.claude/shelf/board/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
 - ⬜ «needs you» marks only a permission ask (FRM-591 C)
   - given a thread blocked on claude code's own permission question

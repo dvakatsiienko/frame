@@ -1,10 +1,10 @@
 #!/bin/bash
-# test-vm-go [--index] go test <args…> | --create — runs a go suite in vm-go-test, the persistent lima vm, and on the mac when it is down.
+# test-vm-go [--index] go test <args…> | --create | --tools — runs a go suite in vm-go-test, the persistent lima vm, and on the mac when it is down.
 # test-cpu-budget.sh calls it where it ran go test, so every door keeps its flags and its row (FRM-551).
 # the tree under test becomes a commit of its own, pushed to refs/runs/<id> in ~/runs.git in the vm and checked out for that run alone:
 # --index, a commit door's, holds the index only; without it a by-hand run's adds the whole working tree, as the mac would see it.
 # a down vm runs on the mac and says so; a cut or overdue vm leg re-runs on the mac once, never a red.
-# with CI set it is plain go test. TEST_VM_GO_REPORT names a file that gets «<leg>\t<vm cpu ms>» for the budget row:
+# with CI set it is plain go test. TEST_VM_GO_REPORT names a file that gets «<leg>\t<vm cpu ms>\t<warmth>\t<the tree the vm got>» for the budget row:
 # the VZ process's and the hostagent's cpu across the vm leg, which no rusage on the mac sees.
 set -u
 vm='vm-go-test'
@@ -81,6 +81,19 @@ SETUP
     exit 0
 fi
 
+# --tools: the machine a run would take now, vm or mac, then the versions its tests run there; one unread exits 1
+if [ "${1-}" = --tools ]; then
+    versions='go version && node --version && bun --version && pnpm --version && git --version'
+    if [ "$(limactl list --format '{{.Status}}' "$vm" 2>/dev/null)" = Running ]; then
+        echo vm
+        timeout 10 ssh -F "$lima_home/$vm/ssh.config" -o BatchMode=yes -o ConnectTimeout=5 "lima-$vm" "bash -lc '$versions'" </dev/null
+    else
+        echo mac
+        bash -c "$versions"
+    fi
+    exit
+fi
+
 index_only=
 [ "${1-}" = --index ] && index_only=1 && shift
 [ -z "${CI:-}" ] || exec "$@"
@@ -88,7 +101,7 @@ index_only=
 suite=("$@")
 # on_mac <leg> [vm cpu ms] [warm|cold]: the row's report, then for any leg but the vm's own, the suite as the mac always ran it
 on_mac() {
-    [ -z "${TEST_VM_GO_REPORT:-}" ] || printf '%s\t%s\t%s\n' "$1" "${2:-0}" "${3:--}" >"$TEST_VM_GO_REPORT"
+    [ -z "${TEST_VM_GO_REPORT:-}" ] || printf '%s\t%s\t%s\t%s\n' "$1" "${2:-0}" "${3:--}" "${sent:--}" >"$TEST_VM_GO_REPORT"
     [ "$1" != vm ] && [ "$1" != vm-overlap ] || return 0
     exec "${suite[@]}" -parallel "$mac_parallel"
 }
@@ -157,6 +170,7 @@ sync_tree() {
         rm -f "$index"
         [ "$code" -eq 0 ] || return "$code"
     fi
+    sent=$tree
     parent=$(git rev-parse -q --verify HEAD)
     commit=$(GIT_AUTHOR_NAME=test-vm-go GIT_AUTHOR_EMAIL=test-vm-go@localhost GIT_COMMITTER_NAME=test-vm-go \
         GIT_COMMITTER_EMAIL=test-vm-go@localhost git commit-tree ${parent:+-p "$parent"} -m "test-vm-go $id" "$tree") || return
@@ -251,6 +265,21 @@ ended=$(date +%s)
 echo "end $ended $id" >>"$windows"
 [ -z "${interrupted:-}" ] || exit 130
 used=$(($(vm_cpu_ms) - cpu_before))
+
+# go drops a build only after 5 days unused, and each tree tested adds its own: 17 GB on 23 Dec, then a full disk and every run on the mac.
+# so a run inside the queue's turn clears the cache under 5 GB free, once it holds every slot: no suite loses its builds under it
+case " ${GATE_QUEUE_HELD:-} " in
+*" gate "* | *" long "*)
+    timeout -k 5 90 "${ssh_vm[@]}" 'bash -l -s' <<'CLEAR' || true
+free_gb() { df -Pk "$HOME" | awk 'NR == 2 { print int($4 / 1048576) }'; }
+[ "$(free_gb)" -lt 5 ] || exit 0
+for n in 0 1 2 3 4 5 6 7; do
+    eval "exec 2$n>\"\$HOME/runs/slot-$n.lock\"" && flock -n "2$n" || exit 0
+done
+go clean -cache && echo "vm-go-test was under 5 GB free: its go build cache is cleared, $(free_gb) GB free now, the next run builds cold" >&2
+CLEAR
+    ;;
+esac
 
 # 124 and 137 the deadline, 143 a guest stopped under the run, 126 and 127 a guest with no go, 125 a tree that never checked out,
 # 255 ssh's own death; go test itself exits 0, 1 or 2

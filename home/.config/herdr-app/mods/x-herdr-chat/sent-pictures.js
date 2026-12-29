@@ -44,6 +44,11 @@ export const sentName = (picture) =>
  * @property {string} home the app dir
  */
 
+/**
+ * asks herdr for what one path needs: undefined once the answer is lost for good
+ * @typedef {<T>(path: string, ask: () => Promise<T>) => Promise<T | undefined>} Ask
+ */
+
 /** @param {SentIo} io */
 export function createSentPictures(io) {
   /** @type {Map<string, string>} picture id → its square under the app dir */
@@ -52,49 +57,70 @@ export function createSentPictures(io) {
   const whole = new Map();
   /** @type {Set<string>} */
   const making = new Set();
-  /** @type {Promise<Set<string>> | null} */
+  /** @type {Set<string>} answered with no square (its file is gone, say): left alone until its thread opens again */
+  const failed = new Set();
+  /** @type {Promise<Set<string> | null> | null} */
   let written = null;
 
-  /** @param {import('./row-model.js').Picture} picture @returns {Promise<string | null>} the whole picture's path */
-  async function wholeOf(picture) {
+  /** the names on disk, asked once; a lost answer reads as none, so its picture is written again @param {Ask} ask */
+  async function namesWritten(ask) {
+    written ??= ask(`${ io.home }/${ SENT_DIR }`, io.list).then((names) =>
+      names ? new Set(names) : null,
+    );
+    const names = await written;
+    if (!names) written = null;
+
+    return names ?? new Set();
+  }
+
+  /**
+   * @param {import('./row-model.js').Picture} picture @param {Ask} ask
+   * @returns {Promise<string | null | undefined>} the whole picture's path, null with none, undefined when an answer is lost
+   */
+  async function wholeOf(picture, ask) {
     if (picture.path) return picture.path;
     if (!picture.data) return null;
     const name = sentName(picture);
     const rel = `${ SENT_DIR }/${ name }`;
-    written ??= io.list().then((names) => new Set(names));
+    const path = `${ io.home }/${ rel }`;
+    const { data } = picture;
     const isThere =
-      (await written).has(name) ||
-      (await io.write(rel, decodeBase64(picture.data)));
+      (await namesWritten(ask)).has(name) ||
+      (await ask(path, () => io.write(rel, decodeBase64(data))));
 
-    return isThere ? `${ io.home }/${ rel }` : null;
+    if (isThere === undefined) return undefined;
+
+    return isThere ? path : null;
   }
 
   return {
+    /** the failed ones get their next try: a thread was opened */
+    forgetFailed: () => failed.clear(),
     /**
-     * makes each picture's file once
+     * makes each picture's file once; one whose answer is lost is left to the next pass, one that failed to the thread's next opening
      * @param {readonly import('./row-model.js').Picture[]} pictures
-     * @returns {Promise<boolean>} whether one became ready
+     * @param {Ask} ask @param {() => void} onReady told at each one made, so none waits for a slow one after it
      */
-    async make(pictures) {
+    async make(pictures, ask, onReady) {
       const todo = pictures.filter(
-        (p) => !ready.has(p.id) && !making.has(p.id),
+        (p) => !ready.has(p.id) && !making.has(p.id) && !failed.has(p.id),
       );
 
       for (const p of todo) making.add(p.id);
-      let isNew = false;
 
       for (const picture of todo) {
-        const path = await wholeOf(picture).catch(() => null);
+        const path = await wholeOf(picture, ask).catch(() => null);
         if (path && !picture.path) whole.set(picture.id, path);
-        const rel = path && (await io.thumb(path).catch(() => null));
+        const rel =
+          path && (await ask(path, () => io.thumb(path)).catch(() => null));
+        // a look every 5 s runs this pass: asked each time, five pictures gone from disk started 60 programs a minute
+        if (rel === null) failed.add(picture.id);
         making.delete(picture.id);
         if (rel) {
           ready.set(picture.id, rel);
-          isNew = true;
+          onReady();
         }
       }
-
-      return isNew;
     },
     /** the whole picture, for the viewer and the desktop app @param {import('./row-model.js').Picture} picture */
     pathOf: (picture) => picture.path ?? whole.get(picture.id) ?? null,

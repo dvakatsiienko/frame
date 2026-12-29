@@ -9,6 +9,10 @@ describe('his message is shown as he typed it', () => {
     );
   });
 
+  test('dollars are escaped, or herdr reads two as a formula and shows the escapes between them', () => {
+    expect(typedMarkdown('$2 (a) or $3')).toBe('\\$2 \\(a\\) or \\$3');
+  });
+
   test.each([
     [
       'see https://a-b.app/cover.\nNext',

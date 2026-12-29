@@ -70,18 +70,19 @@ export async function topOf($: EngineInterface, cwd: string) {
 
 export async function isClean($: EngineInterface, file: string) {
   const r = await $.process
-    .run([ 'git', 'status', '--porcelain', '--', file ], {
+    // a name with brackets is a glob to git, and would read a peer's file
+    .run([ 'git', 'status', '--porcelain', '--', `:(literal)${ file }` ], {
       cwd: dirname(file),
     })
     .catch(() => null);
-  // the folder is gone, and the file with it
-  if (!r) return true;
+  // git runs in the file's folder: a run that never started means the folder is gone, and the file with it, or git failed
+  if (!r) return !(await $.fs.exists(dirname(file)).catch(() => true));
   if (r.exitCode === 0) return r.stdout.trim() === '';
   // outside a repo nothing can be committed, so nothing is held
-  if (!/not a git repository/i.test(r.stderr))
-    $.ui.log(`x-mod-holds: git status failed on ${ file }, hold released`);
+  if (/not a git repository/i.test(r.stderr)) return true;
+  $.ui.log(`x-mod-holds: git status failed on ${ file }, hold kept`);
 
-  return true;
+  return false;
 }
 
 // twin serial — a copy lives in x-mod-stash; the twins lint keeps them equal

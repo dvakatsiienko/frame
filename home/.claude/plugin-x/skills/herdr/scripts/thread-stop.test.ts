@@ -87,7 +87,14 @@ function leavingThread(onTerm: string) {
     },
     heard:    () => (existsSync(heard) ? readFileSync(heard, 'utf8') : ''),
     isMarked: () => existsSync(join(project, 'b/archived.json')),
-    list:     (at = pid) =>
+    isNoted:  () => {
+      const notes = join(home, '.claude/shelf/logs/hang-heal/stopped.jsonl');
+
+      return (
+        existsSync(notes) && JSON.parse(readFileSync(notes, 'utf8')).sid === 'b'
+      );
+    },
+    list: (at = pid) =>
       writeFileSync(file(at), JSON.stringify({ pid: at, sessionId: 'b' })),
     pid,
     run: (asked = `${ pid }:b`, how = '--leaving') =>
@@ -110,12 +117,34 @@ function leavingThread(onTerm: string) {
 test('a thread Claude Code no longer lists is marked only once its process is gone, never told again', async () => {
   const t = leavingThread('');
   await t.up();
-  const run = t.run();
-  await new Promise((done) => setTimeout(done, 700));
-  const early = t.isMarked();
+  let isOver = false;
+  const run = t.run().finally(() => {
+    isOver = true;
+  });
+
+  // the stop is noted while it still runs, so the watcher never sees it gone with no note (FRM-750); a full mac starts the
+  // program late, so the note is waited for, as long as the program runs
+  while (!t.isNoted() && !isOver)
+    await new Promise((done) => setTimeout(done, 20));
+  const early = [ t.isNoted(), t.isMarked() ];
   t.end();
   const { code } = await run;
-  expect([ early, code, t.isMarked(), t.heard() ]).toEqual([ false, 0, true, '' ]);
+  expect([ ...early, code, t.isMarked(), t.heard() ]).toEqual([
+    true,
+    false,
+    0,
+    true,
+    '',
+  ]);
+});
+
+test('a live thread stopped by its pid is noted for the watcher too', async () => {
+  const t = leavingThread('exit 0');
+  await t.up();
+  t.list();
+  const { code } = await t.run(`${ t.pid }`, `${ t.pid }`);
+  t.end();
+  expect([ code, t.isNoted(), t.isMarked() ]).toEqual([ 0, true, true ]);
 });
 
 test('one still listed two seconds on never heard: it is told, then marked', async () => {

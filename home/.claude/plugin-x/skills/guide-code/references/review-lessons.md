@@ -31,5 +31,5 @@ the mistakes a whole-codebase review found in code written fast, live, by agents
 
 ## mod-only traps
 
-- a helper green in vitest can lack a herdr global (`TextEncoder`): after a landing, shoot a view that ran it (`home/.config/herdr-app/mods/AGENTS.md` § hazards)
+- a helper green in a test can lack a herdr global (`TextEncoder`): after a landing, shoot a view that ran it (`home/.config/herdr-app/mods/AGENTS.md` § hazards)
 - a mod imports nothing outside its folder, so a shared rule is a twin copy: that makes the «twin of» line and its test above mandatory

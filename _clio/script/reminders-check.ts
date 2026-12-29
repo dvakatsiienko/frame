@@ -1,6 +1,6 @@
 // names each reminder whose trigger already fired (FRM-731): a done ticket, a closed github issue or pr, a passed date, a
 // check that exits 0; it only names, a line still leaves by clio:remind's rules
-// usage: node reminders-check.ts [file] — exit 1 when a line fired
+// usage: bun reminders-check.ts [file] — exit 1 when a line fired
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

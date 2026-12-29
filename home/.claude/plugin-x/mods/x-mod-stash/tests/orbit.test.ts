@@ -1,4 +1,4 @@
-import { closedMark } from '../hooks/board-kit.tsx';
+import { closedMark } from '../hooks/deck-kit.tsx';
 import { type OriginRead, STARTER_WORDS } from '../hooks/orbit-ask-origin.ts';
 import { orbitOp } from '../hooks/orbit.ts';
 import {
@@ -7,7 +7,6 @@ import {
   HERDR_FILE,
   herdrPress,
   lines,
-  mobile,
   press,
   savedSteer,
   stateOf,
@@ -18,7 +17,7 @@ import {
 import {
   add,
   asksShown,
-  board,
+  deck,
   endTurn,
   joined,
   orbit,
@@ -33,7 +32,7 @@ import { type ThreadRow, THREADS_FILE, threadsFile } from './threads.ts';
 test('an ask the turn left unanswered gets its controls back when the turn ends', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -44,7 +43,7 @@ test('an ask the turn left unanswered gets its controls back when the turn ends'
 test('a resolved ask leaves orbit when the turn ends', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -59,7 +58,7 @@ test('a resolved ask leaves orbit when the turn ends', async ($, on) => {
 test('a resolve with words and no ids resolves the asks its words name', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await say($, 'go');
   await orbit($, { op: 'resolve', words: { o1: 'done' } });
@@ -82,7 +81,7 @@ test('a words key naming no ask is refused by name', async ($, on) => {
 test('an empty ids list beside words resolves the asks its words name', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await say($, 'go');
   await orbit($, { ids: [], op: 'resolve', words: { o1: 'done' } });
@@ -95,7 +94,7 @@ test('an empty ids list beside words resolves the asks its words name', async ($
 test('a words key naming an ask already resolved is refused, its first word kept', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await say($, 'go');
   await orbit($, { op: 'resolve', words: { o1: 'dropped: superseded' } });
@@ -109,7 +108,7 @@ test('a words key naming an ask already resolved is refused, its first word kept
 test('ids beside words resolve only the ids, as before', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await say($, 'go');
   await orbit($, {
@@ -126,7 +125,7 @@ test('ids beside words resolve only the ids, as before', async ($, on) => {
 test('an ask resolved with a closing word shows dim with it for one more turn, then leaves', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await say($, 'go');
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await orbit($, {
@@ -149,7 +148,7 @@ test('an ask resolved with a closing word shows dim with it for one more turn, t
 test('a remote mark landing while dima types a steer leaves his typed steer in its box', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron' });
   herdrPress(w, 'o1', { at: w.clock.now(), verdict: 'tick' });
@@ -160,7 +159,7 @@ test('a remote mark landing while dima types a steer leaves his typed steer in i
 test("a card steer lands over the member's own unless it typed into that box a moment ago", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron' });
   herdrPress(w, 'o1', {
@@ -172,11 +171,11 @@ test("a card steer lands over the member's own unless it typed into that box a m
   expect(savedSteer(w.store)).toBe('a heron');
 });
 
-test('a steer typed on another board replaces the one the ask already holds', async ($, on) => {
+test('a steer typed on another deck replaces the one the ask already holds', async ($, on) => {
   const w = world(on);
   await start($);
   await add($, [ 'name a bird', 'pelican' ]);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron' });
   await w.clock.advance(5_000);
   await ui.press({ key: 'fold:orbit' });
@@ -192,7 +191,7 @@ test('a steer typed on another board replaces the one the ask already holds', as
 
 /* the orbit note speaks only on a change (FRM-640): the rules sit in the tool's own text, so no sentence rides every prompt */
 
-test("orbit's open asks reach the shared store the board counts from", async ($, on) => {
+test("orbit's open asks reach the shared store the deck counts from", async ($, on) => {
   const w = world(on);
   await start($);
   await say($, 'go');
@@ -252,7 +251,7 @@ test("a follow drops the ask's tick record: his word answered the old question (
   world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -282,7 +281,7 @@ test('a store written by the old build loads untouched, its stale keys ignored',
   w.store.set('undo-delay', 30);
   w.store.set('shown', shown);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   expect([
@@ -327,7 +326,7 @@ test('a herdr replay after a desktop tick takes it back, its tick record with it
   const w = world(on, files);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   files[ HERDR_FILE ] = press({
@@ -343,8 +342,8 @@ test('a herdr replay after a desktop tick takes it back, its tick record with it
 });
 
 // clio's o49 at 19:30: x-herdr-orbit prunes a press once read and the turn that takes the ask clears its mark, so a herdr
-// 🛎 writes the tick record a seat-board 🛎 writes, which x-mod-guard honours for 2 h
-test('a herdr tick writes the tick record a seat-board tick writes', async ($, on) => {
+// 🛎 writes the tick record a seat-deck 🛎 writes, which x-mod-guard honours for 2 h
+test('a herdr tick writes the tick record a seat-deck tick writes', async ($, on) => {
   const files: Record<string, string> = {};
   const w = world(on, files);
   const writes = tickLog(on);
@@ -376,11 +375,11 @@ test('of two herdr presses on one ask read together, the newest wins', async ($,
   expect(joined(w.contexts).join('\n')).toMatch(/o1 🛎️ accepted/);
 });
 
-test('a herdr 🛎 after his ↩️ on the seat board ticks the ask', async ($, on) => {
+test('a herdr 🛎 after his ↩️ on the seat deck ticks the ask', async ($, on) => {
   const files: Record<string, string> = {};
   const w = world(on, files);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:rejected:o1' });
   files[ HERDR_FILE ] = press({ at: w.clock.now(), id: 'o1', verdict: 'tick' });
@@ -496,7 +495,7 @@ test('open asks come back when the session is resumed in a new process', async (
   await quit($);
   state.clear();
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await asksShown(ui)).toEqual([ 'o1', 'o2' ]);
 });
 
@@ -518,7 +517,7 @@ test('open asks come back when the new process ends a turn before its start', as
   });
   await endTurn($);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await asksShown(ui)).toEqual([ 'o1', 'o2' ]);
 });
 
@@ -535,7 +534,7 @@ test('a process that quits before its start leaves the kept asks for the next on
   });
   await quit($);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await asksShown(ui)).toEqual([ 'o1' ]);
 });
 
@@ -565,7 +564,7 @@ test('a /clear starts the next conversation with an empty orbit', async ($, on) 
   });
   state.clear();
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await asksShown(ui)).toEqual([]);
 });
 
@@ -583,7 +582,7 @@ test('a kept state unsaved for a week is dropped at the next start', async ($, o
   ]);
 });
 
-test("a resumed orbit's open asks reach the store again, so every board counts them", async ($, on) => {
+test("a resumed orbit's open asks reach the store again, so every deck counts them", async ($, on) => {
   const w = world(on);
   const state = stateOf(on);
   await start($);
@@ -619,17 +618,31 @@ test('a folded card comes back folded when the session is resumed in a new proce
   expect(state.get('folds')).toEqual({ 'orbit:gone': true });
 });
 
-test('📱 mobile mode comes back on when the session is resumed in a new process', async ($, on) => {
+// mobile mode left on 23 Dec 2026; a record kept before it still holds its field
+test('a kept record with the old mobile field gives back its asks, phases and folds', async ($, on) => {
   const w = world(on);
   const state = stateOf(on);
+  w.store.set(`kept:${ SID }`, {
+    at:     w.clock.now(),
+    folds:  { 'orbit:gone': true },
+    mobile: true,
+    orbit:  {
+      asks:  [{ id: 'o3', pick: 'yes', text: 'kept' }],
+      next:  4,
+      plan:  { at: 0, lines: [ 'now: a' ], turn: 0 },
+      turns: 2,
+    },
+  });
   await start($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await quit($);
-  state.clear();
-  await start($);
+  const ui = await deck($);
+  const asks = await asksShown(ui);
   await say($, 'hi');
-  expect(lines(w)).toMatch(/no board reaches dima/);
+  expect([ asks, state.get('folds'), /plan set/.test(lines(w)) ]).toEqual([
+    [ 'o3' ],
+    { 'orbit:gone': true },
+    true,
+  ]);
+  expect(lines(w)).not.toMatch(/no deck reaches dima/);
 });
 
 // a crash or a power cut ends the process with no session.end: what was saved before it comes back
@@ -640,7 +653,7 @@ test('asks saved before a crash come back, with no clean quit', async ($, on) =>
   await add($, [ 'push FRM-1', 'yes' ]);
   state.clear();
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await asksShown(ui)).toEqual([ 'o1' ]);
 });
 
@@ -668,7 +681,7 @@ test('a poll that finds nothing changed leaves the kept copy as it was', async (
   );
 });
 
-test('an orbit kept with caught pieces loads without them, and the board draws no 🐠', async ($, on) => {
+test('an orbit kept with caught pieces loads without them, and the deck draws no 🐠', async ($, on) => {
   world(on);
   let kept: unknown = {
     asks:   [{ id: 'o1', pick: 'yes', text: 'push FRM-1' }],
@@ -686,7 +699,7 @@ test('an orbit kept with caught pieces loads without them, and the board draws n
     return { value: { isSet: true, version: 2 } };
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect([
     'caught' in (kept as object),
     (await texts(ui)).includes('🐠'),
@@ -694,7 +707,7 @@ test('an orbit kept with caught pieces loads without them, and the board draws n
   ]).toEqual([ false, false, [ 'o1' ]]);
 });
 
-test('an ask that breaks the orbit card blanks the card alone, the board still draws', async ($, on) => {
+test('an ask that breaks the orbit card blanks the card alone, the deck still draws', async ($, on) => {
   world(on);
   const state: Record<string, unknown> = {
     orbit: { asks: [], next: 2, turns: 1 },
@@ -713,7 +726,7 @@ test('an ask that breaks the orbit card blanks the card alone, the board still d
     next:  2,
     turns: 1,
   };
-  const ui = await board($);
+  const ui = await deck($);
   expect([
     (await ui.find({ key: 'broken:orbit', type: 'Box' }))?.text,
     (await ui.find({ text: /failed to draw/, type: 'Text' }))?.text,
@@ -727,7 +740,7 @@ test('✅ on twenty-five asks keeps every record', async ($, on) => {
   world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
 
   for (let i = 0; i < 25; i++) await add($, [ `push \`t${ i }\``, 'yes' ]);
   await ui.press({ key: 'orbit:all' });
@@ -751,7 +764,7 @@ test('a press drops a record past its 2 h, and keeps a live one', async ($, on) 
       : next(e as never),
   );
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   expect((writes.at(-1) as { id: string }[]).map((t) => t.id)).toEqual([
@@ -760,7 +773,7 @@ test('a press drops a record past its 2 h, and keeps a live one', async ($, on) 
   ]);
 });
 
-// the deck's tick is a toggle: his ↩️ there after a 🛎 a turn already took drops the record, as a seat-board ↩️ does,
+// the tick in herdr's deck is a toggle: his ↩️ there after a 🛎 a turn already took drops the record, as a seat-deck ↩️ does,
 // so the guard honours no tick he took back
 test('a herdr ↩️ after a herdr tick a turn took drops its tick record', async ($, on) => {
   const files: Record<string, string> = {};
@@ -822,7 +835,7 @@ test('of a herdr tick and his untick read together, the untick wins', async ($, 
 });
 
 // FRM-618 rider 4d: herdr's phases header writes `id: 'plan'` into the ticks file; the press marks the plan as the
-// board's own tick does, so its steer rides dima's next prompt (dima, 19:08: «it should join same way as orbit asks»)
+// deck's own tick does, so its steer rides dima's next prompt (dima, 19:08: «it should join same way as orbit asks»)
 test("herdr's phases tick and steer ride an idle thread's next prompt", async ($, on) => {
   const files: Record<string, string> = {};
   const w = world(on, files);
@@ -964,9 +977,9 @@ test('an ask with no why, a blank one or a one-word one refuses the whole add, n
   expect(
     added([
       { ...ASK, area: 'nope', link: 'inbox.md', text: 'cut it' },
-      { ...ASK, text: 'y'.repeat(91), why: '' },
+      { ...ASK, text: 'y'.repeat(100), why: '' },
     ]),
-  ).toMatch(/cut it.*link.*off the list.*\n.*no why.*\n.*is 91 chars/);
+  ).toMatch(/cut it.*link.*off the list.*\n.*no why.*\n.*is 100 chars/);
   expect(added([{ ...ASK, why: 'too  slow ' }])).toMatchObject([
     { id: 'o1', why: 'too slow' },
   ]);
@@ -976,9 +989,9 @@ test('a starter off the list, with no which-one, or with a lane it cannot have i
   const refused: [unknown, RegExp][] = [
     [
       { who: 'gardener' },
-      new RegExp(`use ${ STARTER_WORDS } \\(researcher, .*fresh-eyes\\)$`),
+      new RegExp(`use ${ STARTER_WORDS } \\(researcher, .*uxhunter\\)$`),
     ],
-    [ 'crow', /from is an object.*a card \(researcher, .*fresh-eyes\)$/ ],
+    [ 'crow', /from is an object.*a card \(researcher, .*uxhunter\)$/ ],
     [{ who: 'codie' }, /lane and ticket, or a topic/ ],
     [{ lane: 'mods', who: 'codie' }, /lane and ticket, or a topic/ ],
     [{ ticket: 'FRM-1', topic: 'x', who: 'sixth sense' }, /never both/ ],
@@ -1087,7 +1100,7 @@ test("an ask's origin rides its store item, and a follow keeps each field it lea
   await follow({});
   await follow({ why: 'ci is green' });
   await follow({ why: 'green' });
-  await follow({ why: 'so '.repeat(31) });
+  await follow({ why: 'so '.repeat(34) });
   await follow({ area: 'speak', from: { who: 'designer' } });
   await follow({ area: 'nope' });
   await follow({ from: null });
@@ -1105,7 +1118,7 @@ test("an ask's origin rides its store item, and a follow keeps each field it lea
     [ 'mods', 'crow', 'it rang twice' ],
     [ 'mods', 'crow', 'ci is green' ],
     expect.stringMatching(/o1: why «green» is one word/),
-    expect.stringMatching(/o1: its why is 92 chars/),
+    expect.stringMatching(/o1: its why is 101 chars/),
     [ 'speak', 'designer', 'ci is green' ],
     expect.stringMatching(/area «nope» is off the list/),
     [ 'speak', undefined, 'ci is green' ],
@@ -1128,7 +1141,7 @@ for (const [ text, kind, kept ] of [
   [ 'x', true, /«x»: kind «true» is neither look nor test/ ],
   [ 'test: x', 'look', /its text opens «test:» while its kind is look/ ],
   [ 'look:', undefined, /its text says nothing past «look:»/ ],
-  [ 'a'.repeat(85), 'look', /is 91 chars; keep it ≤90/ ],
+  [ 'a'.repeat(94), 'look', /is 100 chars; keep it ≤90/ ],
 ] as const)
   test(`an ask «${ text.slice(0, 24) }» with kind ${ kind } is kept by its lead or refused`, () => {
     const got = added([{ ...ASK, kind, text }]);
@@ -1155,7 +1168,7 @@ test('a kind rides the store item, and a follow keeps it or takes the new lead',
   const long = (await orbit($, {
     id:   'o1',
     op:   'follow',
-    text: 'a'.repeat(85),
+    text: 'a'.repeat(94),
   })) as { deny?: string };
   expect([ seen.map((a) => [ a?.kind, a?.text ]), long.deny ]).toEqual([
     [
@@ -1163,7 +1176,7 @@ test('a kind rides the store item, and a follow keeps it or takes the new lead',
       [ 'look', 'look: the card, fixed' ],
       [ 'test', 'test: press it' ],
     ],
-    expect.stringMatching(/is 91 chars; keep it ≤90/),
+    expect.stringMatching(/is 100 chars; keep it ≤90/),
   ]);
 });
 

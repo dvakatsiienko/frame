@@ -30,7 +30,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ an ask reads as a card in three parts (FRM-620 slice 7, W64–W76; T8's rows, FRM-591 G)
   - given a thread's ask sent with a title and a body
   - then its title row draws its emoji apart (a look's 👀, a test's 🧪), then the title bold, then its pills; then its body a step smaller in grey, then its pick in ink behind one ➡️
-  - and the body draws `**bold**`, backticks, `- ` and `1.` lists, each number as typed, and a line per line; a heading, a link, an image, a table or an unclosed `**` reads as typed
+  - and the body draws `**bold**`, backticks, links, `- ` and `1.` lists, each number as typed, and a line per line; a heading, an image, a table or an unclosed `**` reads as typed
+  - and a markdown link in the body or the pick, `[words](url)` or `[words](<url>)`, draws its words alone; a click opens its page, note or file by the chat's rule below; a link to anything else reads as typed (FRM-729:W32)
   - and a long title wraps beside its emoji, never cut; the title, the body and the pick can be selected
   - and an ask sent the old way draws its text as the title, a `**bold**` in it bold with no signs
 - ⬜ an ask's id is the title row's last pill (FRM-620 slice 7, W73; FRM-591 G)
@@ -105,7 +106,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given an ask in orbit, with or without his steer typed or his tick on it
   - when its thread follows it up: a new text or pick under the same id
   - then its card turns sky blue, 🔁 stands for its emoji and a «🔁 2» pill before its area, the words that changed wear a highlighter, yellow in the light theme and a deep one in the dark (theme key `ask_changed`), the words keeping their own ink and no code-span box around them, and «🔁 you asked: «…»» quotes his steer under the pick; its steer box is empty and it reads open, his old tick gone (W1, W2, W13) (FRM-753)
-  - decision: herdr shows the round, cc's own board keeps its 🆕 (spec G)
+  - decision: herdr shows the round, cc's own deck keeps its 🆕 (spec G)
 - ⬜ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
   - given asks in orbit from clio main and wing 1: plain asks, a look card and a 🧪 test card by the `kind` x-mod-stash writes on the ask, never by how its text opens, and a ⚠️ ask
   - then the pinned group leads, every thread's look and test cards in antenna's order, under its thread's one heading, the same as a section's (W63); then clio main's section, its ⚠️ asks first, then its plain asks; then wing 1's (W16, W17, W18)
@@ -153,7 +154,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: no text for a push, the emoji and the taken card's dim are enough (dima, 21 Dec 11:25, after he saw «pushed: …» live)
   - and a push whose thread stands idle 20 s after its line went, the queued line lost to an Esc or a ✕, is a 🍕 again, «could not wake codie: no turn took it» and «try again» under it, every key answering
   - and a push waits for his words from the quill on their way into the same terminal, and they for it, so two lines never type into one prompt; one held past 45 s says so and goes again on «try again», his words back in the quill
-  - and a press from an empty steer box leaves a steer he typed on the cc board as it is; it clears only the one his own last press here brought, a reload or a stopped turn between them included
+  - and a press from an empty steer box leaves a steer he typed on the cc deck as it is; it clears only the one his own last press here brought, a reload or a stopped turn between them included
   - and a thread mid-turn gets it as a quill's push: the running turn's next step reads the tick, the line waits in its queue
   - and a send his next press replaced, or whose ask a turn took meanwhile, goes no more; two pushes into one thread go one after the other
   - and a hold ends when he lets go anywhere in the window; an ask that left or got a new round under his hold takes nothing

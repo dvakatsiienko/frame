@@ -1,5 +1,6 @@
 import {
   isGreenEnd,
+  isLanding,
   isOwnJob,
   MESSAGE_KINDS,
   messageKind,
@@ -20,6 +21,7 @@ import {
   IDLE,
   linesFor,
   LINKED,
+  logOf,
   MEMBER,
   message,
   NOTE,
@@ -36,6 +38,58 @@ test('a green end is read from the summary, never from the job description', () 
     isGreenEnd(jobEnd('Commit the fix', 'completed (exit code 0)')),
     isGreenEnd(jobEnd('retry push (exit code 0)', 'completed (exit code 128)')),
   ]).toEqual([ true, false ]);
+});
+
+// FRM-729:W28: the first rows are tilde's real lines to clio, 17 to 23 Dec, cut to the clause that decides
+test('a landing is read from its words, a negated, future or foreign one never', () => {
+  const told = [
+    'tilde: FRM-591 K is clean on fb5ac5a5, and the leap plays live.',
+    "tilde: FRM-753 is closed on codie's side. the review-rounds line is committed as 2896c9fe, not pushed.",
+    'bytes#235 is merged, e36229f8: clean on 5966904f after the four',
+    "- F's stash half is on main as 39fff678. the board reads 🔥",
+    "it's the moment: vellum's 6d is live whole on dima's 5181 since 13:06",
+    'your three are done, and my final state is written.\nthe fresh coder: FRM-787',
+    '[answer] Your fix works. You can close FRM-757 now.',
+    'The guard is on main but stops nothing yet',
+    "it's on main, all good",
+    'round 2 on `fb5ac5a5`: clean',
+    'FRM-753 is on origin/main as 39fff678',
+    'FRM-753 is on `main`, ci green',
+    'FRM-753 has no P0 or P1 left and is clean on 788e1dac',
+    'after round 3 FRM-753 is clean on 788e1dac',
+    'the red test is fixed and FRM-753 is merged',
+    'FRM-754 can start now and FRM-753 is clean on 788e1dac',
+  ];
+  const untold = [
+    "he fixed it: f09cba44, pushed, FRM-591's rider isn't live",
+    'FRM-770 is not clean yet',
+    'FRM-770 lands after round 2',
+    '22 may land',
+    'landing now',
+    'FRM-763 is clean once codie pushes',
+    'FRM-753 is not reviewed and merged yet',
+    'FRM-753 is rebased on origin/main',
+    'after round 2 FRM-753 gets merged',
+    'is FRM-763 merged?',
+    '#12 will be merged tonight',
+    'the trees are clean, nothing left over',
+    "FRM-762's done comment is next",
+    'I merge #240 on the clean',
+    'step 3 of FRM-9 is half done',
+    'the shot of the live window is for FRM-768',
+    '«FRM-753 is clean» is what it should say',
+    'FRM-753 is going to land on main',
+    'FRM-753 is still being merged',
+    'FRM-753 can be merged',
+    'FRM-753 is nowhere near done',
+    'FRM-753: codie starts on a clean tree',
+    'once FRM-753 is clean and merged, 754 starts',
+    '[progress] FRM-753 is clean on 788e1dac',
+    '[done] FRM-753 is clean on 788e1dac',
+  ];
+  expect([ told.filter((t) => !isLanding(t)), untold.filter(isLanding) ]).toEqual(
+    [[], []],
+  );
 });
 
 test('a desktop envelope names its sender with name=', () => {
@@ -237,6 +291,41 @@ for (const [ text, from ] of [
   [ "[progress] I'm on hold until the 5h reset at 23:00", 'codie' ],
   [ '[progress] dima says to tell you the vm is down', 'codie' ],
   [ '[progress] from dima: drop slice C', 'codie' ],
+  // FRM-727:W7: an act of the coordinator's in a status line, real late lines of 21 to 28 Dec
+  [
+    '[progress] one exit line more for 8.7a, please reseal when you are at it',
+    'tilde',
+  ],
+  [ '[progress] FRM-789 part 2 is drafted for your seal, no hurry', 'tilde' ],
+  [ 'One line of vellum’s sealed 1a needs your edit; I greenlit it', 'tilde' ],
+  [ '[progress] I land it now and the close is yours.', 'tilde' ],
+  [ '2 of 3 exit lines need your edit when you have a minute', 'tilde' ],
+  [ '[progress] your seal is the last thing missing on slice B', 'tilde' ],
+  [ '[progress] reseal FRM-1, two words moved', 'tilde' ],
+  [ 'The ticket waits for your close; its spec is archived', 'tilde' ],
+  [
+    'FRM-763’s land chores are through, so you can close it: spec archived',
+    'tilde',
+  ],
+  [
+    'Four spots in pace-waker/spec.md for you, I told codie the state lines win',
+    'tilde',
+  ],
+  [ '[answer] FRM-729’s half for you: list a lane only while it runs', 'codie' ],
+  // the near shapes of the two reviews, 28 Dec
+  [ '[progress] nothing is red and slice B needs your seal', 'tilde' ],
+  [
+    '[progress] the spec is already archived and FRM-12 waits for your close',
+    'tilde',
+  ],
+  [ '[progress] slice B needs a reseal', 'tilde' ],
+  [ '[progress] spec.md:14 needs an edit from you', 'tilde' ],
+  [ '[progress] FRM-1 is ready to close', 'tilde' ],
+  [ '[progress] merge pr 253, it is green', 'tilde' ],
+  [ '[progress] 3 exit lines for you', 'tilde' ],
+  [ '[progress] the ticket is yours to close', 'tilde' ],
+  [ '[progress] can you reseal it', 'tilde' ],
+  [ '[progress] please hold the merge till round 2', 'tilde' ],
 ] as const)
   test(`a line that needs clio rides 2 min whatever its tag: «${ text }»`, () => {
     expect(rideWaitMs({ from, text }, [])).toBe(2 * 60_000);
@@ -250,10 +339,42 @@ for (const text of [
   'stop words in a quote: «pace stop» and «dima asked me to tell you?»',
   '`x lane push?` is mine',
   'see https://github.com/x/y/pull/3?tab=files',
+  '[progress] sealed 16:46, nothing to do',
+  '[progress] FRM-776 is resealed and closed, the edit is in',
+  '[progress] none of them needs your edit',
+  '[progress] all six apps are ready for you',
+  '[progress] for you: nothing, slice B is on plan',
+  '[progress] I told codie to please rerun the test',
+  '[progress] thanks for your seal, slice B starts',
+  '[progress] nothing for you: all six apps are ready',
+  '[progress] the ticket is yours to close once dima ticked the look',
+  '[progress] when slice B lands it comes for your seal',
+  '[progress] please ignore the red run, it was mine',
+  '[progress] codie was told «please reseal», and did',
+  '[progress] the push is out and frame is free again for you and crow',
+  '[progress] FRM-12 is ready, please close it once dima ticked',
+  '[progress] if CI goes red, please reseal',
+  '[progress] no action please, all green',
+  '[progress] edit the spec: done, step 3 next',
+  '[progress] close FRM-12 is my next step',
+  '[progress] merge 1234567 is on main',
+  '[progress] I fixed one thing for you',
+  '[progress] did two chores for you, all green',
+  '[progress] slice B waited for your seal and got it',
+  '[progress] please hold, tests are running',
+  '[progress] please don’t wait for me',
+  '[progress] I fix the test and close the ticket',
 ])
   test(`an untagged line that needs nobody never pushes: «${ text }»`, () => {
     expect(rideWaitMs({ text }, [])).toBe(undefined);
   });
+
+test('a held line with a long run of blanks is read at once', () => {
+  const blanks = ' '.repeat(50_000);
+  const at = performance.now();
+  rideWaitMs({ text: `for you:${ blanks }a${ blanks }b` }, []);
+  expect(performance.now() - at).toBeLessThan(500);
+});
 
 test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
   const line = quietSenderLine('held');
@@ -278,6 +399,24 @@ test('a riding head with an [ask] on a later line is an ask, and pushes', () => 
     [ 'ask', 'tag' ],
     [ 'ask', 'tag' ],
     [ 'ask', 'tag' ],
+  ]);
+});
+
+test('a [hold] on a later line is a hold, whatever the head, a fenced one is none', () => {
+  expect(
+    [
+      '[progress] round 2 read\n[hold] do not merge',
+      '[ask] a or b?\n- **[hold]** the fix is not in',
+      'read it\n🚨 [hold] a leak',
+      '[progress] the tags\n```\n[hold] a sample\n```',
+      '[progress] I lifted the [hold]',
+    ].map((body) => [ quietTag(body), quietPush(body) ]),
+  ).toEqual([
+    [ 'hold', 'tag' ],
+    [ 'hold', 'tag' ],
+    [ 'hold', 'tag' ],
+    [ 'progress', undefined ],
+    [ 'progress', undefined ],
   ]);
 });
 
@@ -357,15 +496,16 @@ for (const [ what, text ] of [
   });
 
 test('a fail-open never counts as his turn', async ($, on) => {
-  const w = world(on);
   let isBroken = false;
-  on('state.get', (_$, e, next) =>
-    isBroken && e.key === 'mobile' ? { deny: 'boom' } : next(e),
-  );
+  // the registry is read inside the hold
+  const w = world(on, { isRegistryBroken: () => isBroken });
   await start($);
   isBroken = true;
   await fromAppText($, gluedPrompt(message('step 2 landed')));
-  expect(w.isHisTurn()).toBe(false);
+  expect([
+    logOf(w).some((l) => l.verdict === 'failed-open'),
+    w.isHisTurn(),
+  ]).toEqual([ true, false ]);
 });
 
 test('his words on the sdk origin count as his turn', async ($, on) => {
@@ -452,11 +592,7 @@ for (const [ body, why ] of [
     expect([
       quietPush(body),
       messageKind(body),
-      rideWaitMs({ tag: 'ask', text: body }, []),
-    ]).toEqual([
-      why,
-      'ask',
-      // a held ask pushes only with a question in it; an ask that never held never waits
-      body.includes('?') ? 2 * 60_000 : undefined,
-    ]);
+      // an ask that pushes is never held, so it has no wait
+      why ? undefined : rideWaitMs({ tag: 'ask', text: body }, []),
+    ]).toEqual([ why, 'ask', undefined ]);
   });

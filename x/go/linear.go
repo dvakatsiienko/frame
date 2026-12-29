@@ -31,14 +31,14 @@ func actorOf(flags Flags) (string, error) {
 		}
 		return named, nil
 	}
-	// only dima's own terminal acts as dima: a launchd job, a hook or cloud-chat's Desktop Commander has no tty; a session
+	// only dima's own terminal acts as dima: a launchd job, a hook or Duet's Desktop Commander has no tty; a session
 	// acts by its record, read from the registry file on x's nearest ancestor pid, never by its name (FRM-579), and no
 	// session found fails closed to codie
-	table, err := readProcessTable()
+	chain, err := callers()
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "x: acting as codie, since who asks is not known: "+err.Error())
 		return "codie", nil
 	}
-	chain := callerChain(table, powerSessionsDir())
 	if isOwnTerminal(chain) {
 		return "dima", nil
 	}
@@ -99,7 +99,7 @@ func gql(actor, query string, vars map[string]any) (map[string]json.RawMessage, 
 func post(actor, query string, vars map[string]any) ([]byte, int, error) {
 	token, err := tokenFor(actor, "linear")
 	if err != nil {
-		return nil, 0, &Fail{Msg: "no linear token for " + actor + ": " + err.Error(), Next: "x schema as"}
+		return nil, 0, tokenFail(actor, "linear", err)
 	}
 	traced.Actor = actor
 	body, _ := json.Marshal(map[string]any{"query": query, "variables": vars})
@@ -139,7 +139,8 @@ const relationFields = `relations(first: 50) { nodes { type relatedIssue { ident
 type connection[T any] struct {
 	Nodes    []T `json:"nodes"`
 	PageInfo struct {
-		HasNextPage bool `json:"hasNextPage"`
+		HasNextPage bool   `json:"hasNextPage"`
+		EndCursor   string `json:"endCursor"`
 	} `json:"pageInfo"`
 }
 
@@ -375,10 +376,21 @@ func linearRead(r *Run, args []string, flags Flags) (any, error) {
 	for i, issue := range issues {
 		read[i] = issue.ticket()
 	}
+	noteReads(read)
+	data := ordered{{"actor", actor}, {"tickets", read}}
+	if name, _ := flags["part"].(string); name != "" {
+		parts, err := readParts(read, name)
+		if err != nil {
+			return nil, err
+		}
+		for i, row := range parts {
+			read[i].Description = cmp.Or(deref(row.Part), row.Why)
+		}
+		data = ordered{{"actor", actor}, {"tickets", parts}}
+	}
 	if r.human {
 		r.Page(cards(read, actor))
 	}
-	data := ordered{{"actor", actor}, {"tickets", read}}
 	if dir != "" {
 		data = append(data, kv{"saved", saved})
 	}
@@ -437,7 +449,7 @@ func saveUploads(actor string, issues []rawIssue, dir string) ([]savedFile, erro
 	}
 	token, err := tokenFor(actor, "linear")
 	if err != nil {
-		return nil, &Fail{Msg: "no linear token for " + actor + ": " + err.Error(), Next: "x schema as"}
+		return nil, tokenFail(actor, "linear", err)
 	}
 	saved := []savedFile{}
 	for _, issue := range issues {

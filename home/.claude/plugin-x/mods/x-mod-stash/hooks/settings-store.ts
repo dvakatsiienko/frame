@@ -1,5 +1,11 @@
 import type { EngineInterface } from 'claude-code';
 
+import {
+  DECK_COLOUR,
+  OLD_COLOUR,
+  partsRead,
+  partsWritten,
+} from './deck-old-names.ts';
 import { emoji } from './emoji-names.ts';
 import { PLAN_MAX } from './orbit.ts';
 import { isBgSelf } from './session-identity.ts';
@@ -10,8 +16,6 @@ import { WAKER_SETTINGS, windPairRefusal } from './waker.ts';
 // the 🎛️ settings: every switch, knob and part in one table each, their store keys, and the one reader and writer of each;
 // a leaf: it imports no feature, so any module reads a switch; herdr's rows reach it through herdr-settings.ts
 
-// the board's colour MVP: one fleet-wide 🎛️ switch, off by default (FRM-329)
-const COLOUR = 'board-colour';
 // the row's ctx meter as a ring (C) or the % with a thin bar under it (B): dima keeps both, a 🎛️ switch picks (10-13 17:00)
 const CTX_RING_KEY = 'ctx-ring';
 // the 🎛️ «bars breathe all the time»: the bars breathe idle too, while dima refines the look (2026-10-11 12:20); off by default
@@ -54,7 +58,8 @@ const AFK_GRACE = 'afk-grace';
 export const SWITCHES = {
   always:        { key: BREATH_PREVIEW, of: false },
   breathe:       { key: BREATHE, of: true },
-  colour:        { key: COLOUR, of: false },
+  // the deck's colour MVP: one fleet-wide 🎛️ switch, off by default (FRM-329)
+  colour:        { key: DECK_COLOUR, of: false },
   quiet:         { key: QUIET_ON, of: true },
   quietAsk:      { key: 'quiet-ask', of: true },
   quietDone:     { key: 'quiet-done', of: true },
@@ -116,7 +121,7 @@ export const PARTS = [
       return `${ emoji('afk') } afk`;
     },
   },
-  { group: 'stash · band', key: 'stash.board', label: '🚦 board button' },
+  { group: 'stash · band', key: 'stash.deck', label: '🚦 deck button' },
   {
     group: 'stash · band',
     key:   'stash.5h',
@@ -125,48 +130,55 @@ export const PARTS = [
     },
   },
   { group: 'stash · band', key: 'stash.ctx', label: '🧠 ctx bar (desktop)' },
-  { group: 'stash · board', key: 'stash.orbit', label: '🪐 orbit asks' },
+  { group: 'stash · deck', key: 'stash.orbit', label: '🪐 orbit asks' },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.joins',
     get label() {
       return `${ emoji('pitcher-pitch') } herdr joins`;
     },
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.reactions',
     label: '🫟 reactions: react and unreact',
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.rounds',
     label: "a lane's round count and its stop line",
   },
-  { group: 'stash · board', key: 'stash.phases', label: '🌔 phases' },
-  { group: 'stash · board', key: 'stash.glide', label: '🛼 glide' },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
+    key:   'stash.cold',
+    get label() {
+      return `${ emoji('cold-cache') } a message to a cold thread comes back`;
+    },
+  },
+  { group: 'stash · deck', key: 'stash.phases', label: '🌔 phases' },
+  { group: 'stash · deck', key: 'stash.glide', label: '🛼 glide' },
+  {
+    group: 'stash · deck',
     key:   'stash.seat',
     label: '🪑 a seat switch: its line mid-turn, the thread renamed',
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.speak',
     label: '🔊 ⏯️ ⏹️ speak buttons',
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.rowmeta',
     label: 'session rows: model, effort and wait',
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.boot',
     label: '🥾 boot keeps going after a spawn',
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.second-wind',
     get label() {
       return `${ emoji('second-wind') } second wind`;
@@ -208,7 +220,7 @@ export const PARTS = [
     label: '💵 cost questions read model-cards.md',
   },
   {
-    group: 'stash · board',
+    group: 'stash · deck',
     key:   'stash.events',
     label: '📊 turn log: one row per turn, for x fleet stats',
   },
@@ -263,9 +275,11 @@ const RETIRED_PART = 'stash.assumed';
 export function shownOf(v: unknown): Record<string, boolean> {
   if (!v || typeof v !== 'object') return {};
 
-  return Object.fromEntries(
-    Object.entries(v).filter(
-      ([ key, on ]) => typeof on === 'boolean' && key !== RETIRED_PART,
+  return partsRead(
+    Object.fromEntries(
+      Object.entries(v).filter(
+        ([ key, on ]) => typeof on === 'boolean' && key !== RETIRED_PART,
+      ),
     ),
   );
 }
@@ -278,7 +292,7 @@ export async function partsShown($: EngineInterface): Promise<IsPartOn> {
   return (key) => now[ key ] !== false;
 }
 
-// the parts whose notes this session's own turns carry: a --bg session draws no board, so 🌔 phases is off in it (FRM-540)
+// the parts whose notes this session's own turns carry: a --bg session draws no deck, so 🌔 phases is off in it (FRM-540)
 export async function turnParts($: EngineInterface): Promise<IsPartOn> {
   const isOn = await partsShown($);
   const isPhasesOff =
@@ -295,7 +309,7 @@ export async function flipPart(
 ) {
   const now = shownOf(await $.store.get(SHOWN).catch(() => undefined));
   state.shown = { ...now, [ key ]: now[ key ] === false };
-  await $.store.set(SHOWN, state.shown);
+  await $.store.set(SHOWN, partsWritten(state.shown));
   tickForget(SHOWN);
   await redraw();
 }
@@ -315,7 +329,9 @@ function numberOf(
 }
 
 export async function readSwitch($: EngineInterface, name: SwitchName) {
-  const v = await $.store.get(SWITCHES[ name ].key).catch(() => undefined);
+  const kept = (key: string) => $.store.get(key).catch(() => undefined);
+  const old = name === 'colour' ? await kept(OLD_COLOUR) : undefined;
+  const v = typeof old === 'boolean' ? old : await kept(SWITCHES[ name ].key);
 
   return typeof v === 'boolean' ? v : SWITCHES[ name ].of;
 }
@@ -344,11 +360,12 @@ export async function writeSwitch(
   name: SwitchName,
   isOn: boolean,
 ) {
+  if (name === 'colour') await $.store.set(OLD_COLOUR, isOn);
   await $.store.set(SWITCHES[ name ].key, isOn);
   if (name === 'silent') await mirrorGuardSilent($);
 }
 
-// the one door for every switch: a 🎛️ press and its slash command alike; the board's colour rides the view, so it
+// the one door for every switch: a 🎛️ press and its slash command alike; the deck's colour rides the view, so it
 // republishes at once instead of at the next poll
 export async function flipKnob(
   $: EngineInterface,
@@ -396,7 +413,7 @@ export async function setPartShown(
   isOn: boolean,
 ) {
   const now = shownOf(await shownRead($));
-  await $.store.set(SHOWN, { ...now, [ part ]: isOn });
+  await $.store.set(SHOWN, partsWritten({ ...now, [ part ]: isOn }));
   tickForget(SHOWN);
 }
 // a number knob's value read from outside 🎛️, inside its range or undefined

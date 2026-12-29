@@ -1,13 +1,13 @@
 import type { On } from 'claude-code';
 
 import {
-  board,
-  NOW as BOARD_NOW,
-  band as boardBand,
+  deck,
+  NOW as DECK_NOW,
+  band as deckBand,
   fleet,
   HERE,
   PEER,
-} from './board-world.ts';
+} from './deck-world.ts';
 import { storeRead, SWAPPED, withStore } from './emoji-store.ts';
 import { hostStore } from './fake-host.ts';
 import { SENT_TEXTS } from './fixtures/sent-texts.ts';
@@ -215,7 +215,7 @@ test('every control in the row carries a hover card that names it', async ($, on
     'keep cache hot',
     'afk',
     'settings',
-    'board',
+    'deck',
   ]);
 });
 
@@ -225,7 +225,7 @@ test('the keys ride the hover cards, never the icons', async ($, on) => {
   const keyed = (await ui.findAll({ type: 'Button' }))
     .filter((n) => n.props.hotkey)
     .map((n) => `${ n.key?.split(':')[ 1 ] } ${ n.props.hotkey }`);
-  expect(keyed).toEqual([ 'board b' ]);
+  expect(keyed).toEqual([ 'deck b' ]);
 });
 
 test("a toggle's hover card reads the same after a press", async ($, on) => {
@@ -235,7 +235,7 @@ test("a toggle's hover card reads the same after a press", async ($, on) => {
   const cards = (await ui.findAll({ type: 'Box' }))
     .filter((n) => n.props.display === 'none')
     .map((n) => n.text);
-  expect(cards.slice(-3)).toEqual([ 'afk', 'settings', 'board' ]);
+  expect(cards.slice(-3)).toEqual([ 'afk', 'settings', 'deck' ]);
 });
 
 // FRM-729 D: a shell step's own words («Wait for idle») never reach the row
@@ -668,7 +668,7 @@ test('afk reads the store, so a flip from another session still wins', async ($,
 
 for (const [ press, field ] of [
   [ 'settings', 'isSettingsOpen' ],
-  [ 'board', 'isBoardOpen' ],
+  [ 'deck', 'isDeckOpen' ],
 ] as const)
   test(`${ press } draws before its pane opens`, async ($, on) => {
     const { events } = pressWorld(on);
@@ -856,7 +856,7 @@ test('a swapped store shows on the band', async ($, on) => {
       isInteractive: true,
       surface:       'desktop',
     });
-    const ui = await boardBand($);
+    const ui = await deckBand($);
     const button = async (key: string) =>
       (await ui.find({ key, type: 'Button' }))?.text;
     const meters = await ui.find({ key: 'meters', type: 'Box' });
@@ -869,9 +869,9 @@ test('a swapped store shows on the band', async ($, on) => {
   });
 });
 
-test('a swapped store shows on the board: a working row, its buttons, a tick and a wind', async ($, on) => {
+test('a swapped store shows on the deck: a working row, its buttons, a tick and a wind', async ($, on) => {
   fleet(on, {
-    [ `wind:${ PEER }` ]: { at: BOARD_NOW, state: 'writing' },
+    [ `wind:${ PEER }` ]: { at: DECK_NOW, state: 'writing' },
   });
   await withStore(SWAPPED, async () => {
     await $.session.start({
@@ -885,7 +885,7 @@ test('a swapped store shows on the board: a working row, its buttons, a tick and
       op:    'add',
       tool:  'mcp__x-mod-stash__orbit',
     } as never);
-    const ui = await board($);
+    const ui = await deck($);
     const texts = (await ui.findAll({})).map((n) => n.text ?? '');
     const has = (text: string) => texts.some((t) => t.includes(text));
     expect([
@@ -910,7 +910,7 @@ test('a swapped store shows on every settings row', async ($, on) => {
       `${ s('usage-5h') } 5h bar (desktop)`,
       `${ s('pitcher-pitch') } herdr joins`,
       `${ s('second-wind') } second wind`,
-      `${ s('board-colour') } board colour`,
+      `${ s('deck-colour') } deck colour`,
       `${ s('usage-5h') } bars`,
       `${ s('usage-5h') } bars breathe while a turn runs`,
       `${ s('usage-5h') } bars breathe all the time`,
@@ -931,7 +931,7 @@ test('with the store as it is, the knobs cards read as before', async ($, on) =>
   await wind.start($);
   const texts = (await (await pane($)).findAll({})).map((n) => n.text ?? '');
   const wanted = [
-    '🎨 board colour',
+    '🎨 deck colour',
     '🔥 bars',
     '🔥 bars breathe while a turn runs',
     '🔥 bars breathe all the time',

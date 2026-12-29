@@ -15,6 +15,7 @@ import path from 'node:path';
 
 // the siesta check blocks the epoch's first stop and again each hour it is ignored (dima's o78, after sixth sense's clean); false makes it a warn
 export const gate = { isBlocking: true };
+const UNREAD_CAP_MS = 2 * 3_600_000;
 const MAIN: Thread = { dir: '', role: 'clio' };
 // a backstop only since FRM-680: a siesta fires on what changed, not how much
 const FILES_DUE = 40;
@@ -24,7 +25,7 @@ const OPEN_GRACE_MS = 30 * 60_000;
 const QUEUE_RUN_TTL_MS = 12 * 60 * 60_000;
 // a run of a pocket door, at the start of a command, after `&&`, `;` or `|`, or a loop's `do`; a read of the script (sed, rg) never counts
 const POCKET_WRITE =
-  /(^|[;&|]\s*|\b(do|then|else)\s+)(node\s+\S*pocket-(add|move)\.ts|(BACKLOG_CWD=\S+\s+)?backlog task (create|edit|archive)\b)/m;
+  /(^|[;&|]\s*|\b(do|then|else)\s+)((?:bun|node)\s+\S*pocket-(add|move)\.ts|(BACKLOG_CWD=\S+\s+)?backlog task (create|edit|archive)\b)/m;
 // a turn whose prompt opens with one of these is the fleet's, never his; the app prepends reminders to his own prompts
 const NOT_DIMA = [
   '<cross-session-message',
@@ -103,7 +104,9 @@ export function stop(home: string, input: StopInput) {
   if (isSiestaNudged) {
     state.nudged_epoch = state.epoch;
     state.nudged_at = new Date().toISOString();
-    checks.push(`🌤️ siesta due: ${ reasons.join(', ') } — load clio:siesta`);
+    checks.push(
+      `🌤️ siesta due: ${ reasons.join(', ') } — load clio:siesta; in this turn print 💤 alone, what needs him goes on his list`,
+    );
   }
   const ticks = deliveredTicks(home, input.session_id);
   const newTicks = (ticks ?? []).filter(
@@ -127,7 +130,7 @@ export function stop(home: string, input: StopInput) {
     ranAheadOfDima(input.transcript_path)
   )
     checks.push(
-      `🙋 this turn began on a member's or a job's event and ${ OPENED_ITEM } (an orbit ask, a grill round): his items wait for his prompt or his tick on the orbit «next:» ask (habit-dima-comms)`,
+      `🙋 this turn began on a member's or a job's event and ${ OPENED_ITEM } (a grill round): a grill waits for his prompt or his tick (habit-dima-comms)`,
     );
   const isCstOwed = stoppedSidecarsWithoutCst(input.transcript_path);
   if (isCstOwed)
@@ -442,17 +445,12 @@ function ranAheadOfDima(transcriptPath?: string) {
   );
   if (isJoinedByDima) return false;
 
-  return toolUses(turn).some(
-    (c) =>
-      (c.name === 'mcp__x-mod-stash__orbit' &&
-        /"op":"add"/.test(JSON.stringify(c.input ?? {}))) ||
-      /grill-\d+-proposal\.md/.test(
-        c.input?.file_path ?? c.input?.command ?? '',
-      ),
+  return toolUses(turn).some((c) =>
+    /grill-\d+-proposal\.md/.test(c.input?.file_path ?? c.input?.command ?? ''),
   );
 }
 
-// a queue run (the lowtide start marks it) is dima's chore line: his items ride every reply, so the hint stays off; reply-check reads the same file
+// a queue run (the lowtide start marks it) is dima's chore line: his items ride every reply, so the hint stays off
 function isQueueRun(home: string, sessionId?: string) {
   if (!sessionId) return false;
   const dir =
@@ -626,6 +624,12 @@ function siestaStamp(home: string, thread: Thread) {
   return kept && !Number.isNaN(kept.getTime()) ? kept : undefined;
 }
 
+function readStamp(home: string, thread: Thread) {
+  return readLines(
+    path.join(threadDir(home, thread), 'siesta-read'),
+  )[ 0 ]?.trim();
+}
+
 function siestaLast(home: string, thread: Thread) {
   const kept = siestaStamp(home, thread);
   if (kept) return kept;
@@ -676,7 +680,7 @@ function readSiesta(home: string, thread: Thread): Siesta {
 }
 
 // the door runs from clio's own shell, so its session's transcript is found by the session id cc exports
-function spawnedWishkeeper(home: string, since: Date) {
+function wishkeepersSince(home: string, since: Date) {
   const sid = process.env.CLAUDE_CODE_SESSION_ID;
   const projects = path.join(home, '.claude/projects');
   const file =
@@ -689,7 +693,14 @@ function spawnedWishkeeper(home: string, since: Date) {
   return transcriptRows(file)
     .filter((r) => new Date(r.timestamp ?? 0).getTime() >= since.getTime())
     .flatMap((r) => toolUses([ r ]))
-    .some((u) => u.name === 'Agent' && u.input?.subagent_type === 'wishkeeper');
+    .filter(
+      (u) => u.name === 'Agent' && u.input?.subagent_type === 'wishkeeper',
+    );
+}
+
+// a handoff check or a read of one chunk covers no window, so neither moves the full-read stamp
+function isFullRead(prompt: unknown) {
+  return /^(mode: )?siesta\b(?! mode, targeted)/i.test(String(prompt ?? ''));
 }
 
 function writeSiesta(home: string, state: Siesta, thread: Thread) {
@@ -712,6 +723,15 @@ function door(home: string, [ verb, ...args ]: string[]) {
       const last = path.join(threadDir(home, thread), 'siesta-last');
       console.log(
         `last siesta: ${ readLines(last)[ 0 ] ?? 'none, count from today' }`,
+      );
+
+      const read = readStamp(home, thread);
+      console.log(
+        `last full read: ${ read ?? 'none kept' }: a wishkeeper's window starts here${
+          read && Date.now() - new Date(read).getTime() > UNREAD_CAP_MS
+            ? '; over 2 h unread'
+            : ''
+        }`,
       );
 
       for (const high of state.highs) {
@@ -742,19 +762,29 @@ function door(home: string, [ verb, ...args ]: string[]) {
       );
       break;
     }
-    case 'card':
-      if (
-        !state.skip &&
-        !spawnedWishkeeper(home, new Date(state.opened_at ?? 0))
-      )
+    case 'card': {
+      const runs = wishkeepersSince(home, new Date(state.opened_at ?? 0));
+      if (!state.skip && !runs.length)
         throw new Error(
           'no wishkeeper ran since this siesta opened: spawn it, or `skip <why>` first',
         );
+      // a skipped read leaves this stamp, so the next one covers its hours too (the 24/7 retro: 17 of 41 h were lost)
+      if (
+        !state.skip &&
+        state.opened_at &&
+        runs.some((u) => isFullRead(u.input?.prompt))
+      ) {
+        writeFileSync(
+          path.join(threadDir(home, thread), 'siesta-read'),
+          `${ new Date(state.opened_at).toLocaleString('sv').replace(' ', 'T') }\n`,
+        );
+      }
       state.card_printed = true;
       state.card_at = new Date().toISOString();
       state.highs = args.map((text) => ({ state: 'open', text }));
       logHighsToFlawlog(home, args);
       break;
+    }
     case 'high': {
       const [ n = '', mark = '', ...why ] = args;
       const high = state.highs[ Number(n) - 1 ];
@@ -833,6 +863,7 @@ type TranscriptRow = {
             file_path?:     string;
             message?:       string;
             skill?:         string;
+            prompt?:        string;
             subagent_type?: string;
             to?:            string;
           };

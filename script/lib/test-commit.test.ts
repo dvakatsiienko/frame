@@ -7,7 +7,6 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -66,10 +65,13 @@ function runGate(
       encoding: 'utf8',
       env:      {
         ...gitEnv(),
-        INDEX_RUN_BRANCH: branch,
-        PATH:             `${ bin }:${ process.env.PATH }`,
-        STUB_EXIT:        stubExit,
-        X_STATE:          join(dir, 'state'),
+        INDEX_RUN_BRANCH:     branch,
+        // a commit's own gate run, which picks this test, would be marked whole by the fixture's
+        INDEX_RUN_WHOLE_MARK: '',
+        PATH:                 `${ bin }:${ process.env.PATH }`,
+        STUB_EXIT:            stubExit,
+        X_STATE:              join(dir, 'state'),
+        X_TEST:               '',
         ...extra,
       },
       timeout: 10_000,
@@ -93,8 +95,8 @@ function runGate(
   };
 }
 
-// the related call as the stub records it, the gate's running reporter beside the default one
-const related = `--bun|x|--no-install|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${ join(dirname(script), 'lib/vitest-running.ts') }`;
+// the related call as the stub records it
+const related = 'run|test|--changed';
 
 const noneLine =
   "test-commit: no related tests, the piece's end and ci run the suite";
@@ -134,7 +136,7 @@ describe('test-commit', () => {
         staged({ 'a b.ts': 'a\n', 'c.tsx': 'c\n', 'e.png': 'e\n' }),
         branch,
       );
-      expect(got.calls).toBe(`${ related }|a b.ts|c.tsx`);
+      expect(got.calls).toBe(related);
       expect(got.fields.slice(0, 3)).toEqual([ branch, 'related', '3' ]);
     },
   );
@@ -146,10 +148,9 @@ describe('test-commit', () => {
   });
 
   test('staged code no test imports runs none, never the whole suite', () => {
-    const got = runGate(staged({ 'script/a.ts': 'a\n' }), 'main', '0', {
-      STUB_OUT: 'No affected test files found, exiting with code 0',
-    });
-    expect(got.calls).toBe(`${ related }|script/a.ts`);
+    const got = runGate(staged({ 'script/a.ts': 'a\n' }), 'main', '4');
+    expect(got.status).toBe(0);
+    expect(got.calls).toBe(related);
     expect(got.stdout.split(noneLine)).toHaveLength(2);
     expect(got.fields[ 1 ]).toBe('none');
     expect(got.fields.at(-1)).toBe('whole');
@@ -181,9 +182,8 @@ describe('test-commit', () => {
       join(copy, 'lib/memory-only.sh'),
       readFileSync(join(dirname(script), 'lib/memory-only.sh')),
     );
-    // the whole suite, the running reporter beside the default one, so a cap names its hung test there too
     expect(runGate(context, 'codie/FRM-1-x', '0', {}, copy).calls).toBe(
-      `run|test|--reporter=default|--reporter=${ join(copy, 'lib/vitest-running.ts') }`,
+      'run|test',
     );
     expect(runGate(context, 'main', '0', {}, copy).fields[ 1 ]).toBe('related');
   });
@@ -225,7 +225,7 @@ describe('test-commit', () => {
     [ 'a config path', 'package.json' ],
   ])('code beside %s still runs its related tests', (_name, path) => {
     const got = runGate(staged({ [ path ]: 'x\n', 'a.ts': 'a\n' }), 'main');
-    expect(got.calls).toBe(`${ related }|a.ts`);
+    expect(got.calls).toBe(related);
     expect(got.fields[ 1 ]).toBe('related');
     expect(got.fields.at(-1)).toBe('whole');
   });
@@ -242,23 +242,22 @@ describe('test-commit', () => {
           staged({ [ memory ]: 'a\n', [ skill ]: 'b\n' }),
           branch,
         );
-        expect(got.calls).toMatch(/vitest\|run\|.*recipe-shape/);
-        expect(got.calls).not.toBe('test');
+        expect(got.calls).toMatch(/^run\|test\|.*recipe-shape/);
         expect(got.status).toBe(0);
       },
     );
 
     test('a plugin bump alone counts as memory', () => {
       const got = runGate(staged({ [ manifest ]: '{}\n' }), 'main');
-      expect(got.calls).toMatch(/vitest\|run/);
+      expect(got.calls).toMatch(/^run\|test\|.*recipe-shape/);
     });
 
     // FRM-572: a skill edit beside code once skipped skill-size.test.ts, which only ci caught
     test('a code file beside it runs its related tests and the memory tests', () => {
       const got = runGate(staged({ [ skill ]: 'a\n', 'a.ts': 'a\n' }), 'main');
       const [ first, second ] = got.calls.split('\n');
-      expect(first).toBe(`${ related }|a.ts`);
-      expect(second).toMatch(/vitest\|run\|.*skill-size\.test\.ts/);
+      expect(first).toBe(related);
+      expect(second).toMatch(/^run\|test\|.*skill-size\.test\.ts/);
       expect(got.fields[ 1 ]).toBe('related');
     });
 
@@ -270,7 +269,7 @@ describe('test-commit', () => {
       context.git('add', '-A');
       const got = runGate(context, 'main');
       expect(got.calls.split('\n')[ 1 ]).toMatch(
-        /vitest\|run\|.*skill-size\.test\.ts/,
+        /^run\|test\|.*skill-size\.test\.ts/,
       );
     });
 
@@ -317,7 +316,7 @@ describe('test-commit', () => {
 
     test('a pocket path beside code adds no test', () => {
       const got = runGate(staged({ [ pocket ]: 'a\n', 'a.ts': 'a\n' }), 'main');
-      expect(got.calls).toBe(`${ related }|a.ts`);
+      expect(got.calls).toBe(related);
     });
 
     test.each([
@@ -350,9 +349,9 @@ describe('test-commit', () => {
     );
   });
 
-  test('a non-ascii path reaches vitest intact', () => {
+  test('a non-ascii code path is code', () => {
     const got = runGate(staged({ 'é.ts': 'a\n' }), 'main');
-    expect(got.calls).toContain('|é.ts');
+    expect(got.calls).toBe(related);
   });
 
   test('a deleted file runs none', () => {
@@ -372,7 +371,6 @@ describe('test-commit', () => {
     'package.json',
     'bun.lock',
     'bunfig.toml',
-    'vitest.config.ts',
     'tsconfig.json',
     'tsconfig.base.json',
     'lefthook.yaml',
@@ -381,47 +379,51 @@ describe('test-commit', () => {
     expectNone(runGate(staged({ [ path ]: 'x\n' }), 'main'));
   });
 
-  // the hook's own door over the real vitest: the inner run ends red, so turbo stores no green for it
-  function realGate(files: Record<string, string>, slow = '') {
-    const context = fixture();
+  // the hook's own door over the real runner, copied into the fixture's repo: the inner run ends red, so turbo stores no green for it
+  function realGate(
+    files: Record<string, string>,
+    {
+      base = {},
+      slow = '',
+    }: { base?: Record<string, string>; slow?: string } = {},
+  ) {
     const frame = join(import.meta.dirname, '../..');
+    const runner = [
+      'bunfig.toml',
+      'script/test-bun.ts',
+      'script/lib/test-bun-preload.ts',
+      'script/lib/test-files.ts',
+      'script/lib/test-temp-dir.ts',
+    ].map((path) => [ path, readFileSync(join(frame, path), 'utf8') ]);
+    const context = fixture({
+      ...Object.fromEntries(runner),
+      ...base,
+      'package.json': '{"scripts":{"test":"bun script/test-bun.ts"}}',
+    });
+    rmSync(join(context.bin, 'bun'));
 
     for (const [ path, body ] of Object.entries(files))
       write(context.repo, path, body);
     context.git('add', '-A');
     write(context.dir, 'state/slow-test-files.tsv', slow);
-    // after the add, so only the test files are staged
-    symlinkSync(
-      join(frame, 'node_modules'),
-      join(context.repo, 'node_modules'),
-    );
-    write(
-      context.repo,
-      'vitest.config.ts',
-      `import { SkipSlowSequencer } from '${ join(dirname(script), 'lib/vitest-skip-slow.ts') }';\nexport default { test: { sequence: { sequencer: SkipSlowSequencer } } };\n`,
-    );
-    writeFileSync(
-      join(context.bin, 'bun'),
-      `#!/bin/sh\nshift 4\nexec "${ Bun.which('bun') }" --bun "${ frame }/node_modules/.bin/vitest" "$@"\n`,
-    );
+    const env = {
+      ...gitEnv(),
+      INDEX_RUN_BRANCH: 'main',
+      // past bun's boot under load, so a hung test has started when the cap fires
+      TEST_COMMIT_CAP:  '5',
+      X_STATE:          join(context.dir, 'state'),
+      X_TEST:           '',
+    };
     const got = spawnSync(script, [ '--turbo', script, 'bun', 'run', 'test' ], {
       cwd:      context.repo,
       encoding: 'utf8',
-      env:      {
-        ...gitEnv(),
-        INDEX_RUN_BRANCH:            'main',
-        PATH:                        `${ context.bin }:${ process.env.PATH }`,
-        // past vitest's boot under load, so a hung test has started when the cap fires
-        TEST_COMMIT_CAP:             '8',
-        // the fixture has no lockfile, and a vitest that finds another lockfile's cache wipes it: this tree's, through the link
-        VITEST_FS_MODULE_CACHE_PATH: join(context.dir, 'vitest-cache'),
-        X_STATE:                     join(context.dir, 'state'),
-      },
-      timeout: 25_000,
+      env,
+      timeout:  25_000,
     });
 
-    return { context, got };
+    return { context, env, got };
   }
+  const now = Math.floor(Date.now() / 1000);
 
   test('a test whose child never ends stops at the cap, named, and the commit passes owed', () => {
     // the call spelled in pieces, so the timeout lint never reads the fixture's own bare spawn as this file's
@@ -434,7 +436,7 @@ describe('test-commit', () => {
     expect(Date.now() - from).toBeLessThan(20_000);
     expect(got.status, got.stdout + got.stderr).toBe(0);
     expect(got.stdout).toContain(
-      'the tests passed the 8 s cap; cut: hang.test.ts',
+      'the tests passed the 5 s cap; cut: hang.test.ts',
     );
     const tree = context.git('write-tree').stdout.trim();
     expect(readdirSync(join(context.dir, 'state/owed-trees'))).toEqual([ tree ]);
@@ -442,18 +444,57 @@ describe('test-commit', () => {
 
   // such a file has no failed test, so beside a slow one the cap once passed its commit; on the slow list, an edited file still starts
   test('a file red outside its tests reds the commit by name, on the slow list too', () => {
-    const now = Math.floor(Date.now() / 1000);
     const { got } = realGate(
       {
         'broken.test.ts': "import './missing.ts';\n",
         'hook.test.ts':
           "import { beforeAll, describe, test } from 'vitest';\ndescribe('d', () => {\n  beforeAll(() => { throw new Error('x'); });\n  test('t', () => {});\n});\n",
       },
-      `broken.test.ts\t${ now }\n`.repeat(2),
+      { slow: `broken.test.ts\t${ now }\n`.repeat(2) },
     );
     expect(got.status).not.toBe(0);
     expect(got.stdout).toMatch(/test-commit: red: .*broken\.test\.ts/);
     expect(got.stdout).toMatch(/test-commit: red: .*hook\.test\.ts/);
+  }, 30_000);
+
+  // bun ends at 0 with no count when the one file it runs calls exit, so its later tests would pass unread
+  test('a lone test file that ends the process reds the commit by its name', () => {
+    const { got } = realGate({
+      'ends.test.ts':
+        "import { expect, test } from 'vitest';\ntest('ends', () => { process.exit(0); });\ntest('is red', () => { expect(1).toBe(2); });\n",
+    });
+    expect(got.status).not.toBe(0);
+    expect(got.stdout).toContain(
+      'a test called process.exit(0) in ends.test.ts',
+    );
+  }, 30_000);
+
+  test('a slow file is left out unread: the commit is owed, never passed, and a whole run still reds it', () => {
+    const { context, env, got } = realGate(
+      { 'limit.ts': 'export const limit = 4;\n' },
+      {
+        base: {
+          'limit.test.ts':
+            "import { expect, test } from 'vitest';\nimport { limit } from './limit.ts';\ntest('is three', () => { expect(limit).toBe(3); });\n",
+          'limit.ts': 'export const limit = 3;\n',
+        },
+        slow: `limit.test.ts\t${ now }\n`.repeat(2),
+      },
+    );
+    expect(got.status, got.stdout + got.stderr).toBe(0);
+    expect(got.stdout).toContain(
+      'left out, slower than the 5 s cap: limit.test.ts; the commit is owed',
+    );
+    const tree = context.git('write-tree').stdout.trim();
+    expect(readdirSync(join(context.dir, 'state/owed-trees'))).toEqual([ tree ]);
+    const whole = spawnSync('bun', [ 'run', 'test' ], {
+      cwd:      context.repo,
+      encoding: 'utf8',
+      env,
+      timeout:  10_000,
+    });
+    expect(whole.status).toBe(1);
+    expect(whole.stderr).toContain('(fail) is three');
   }, 30_000);
 
   test.each([

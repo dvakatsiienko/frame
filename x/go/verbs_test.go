@@ -1,9 +1,15 @@
 package main
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -19,6 +25,16 @@ func TestEveryVerbHasHelpAndSchema(t *testing.T) {
 			if help.code != 0 || help.data["usage"] != verb.Usage {
 				t.Errorf("%s --help: exit %d, usage %v", verb.Name, help.code, help.data["usage"])
 			}
+			args, _ := help.data["args"].([]any)
+			own, _ := help.data["flags"].(map[string]any)
+			if len(args) != len(verb.Args) || len(own) != len(verb.OwnFlags()) {
+				t.Errorf("%s --help holds %d args and flags %v, want %d and %v", verb.Name, len(args), own, len(verb.Args), verb.OwnFlags())
+			}
+			for name, spec := range own {
+				if said := spec.(map[string]any); said["description"] == "" || said["type"] == "string" && said["value"] == nil {
+					t.Errorf("%s --help says too little of --%s: %v", verb.Name, name, said)
+				}
+			}
 			schema := xIn(t, dir, nil, append([]string{"schema"}, strings.Fields(verb.Name)...)...)
 			listed, _ := schema.data["verbs"].([]any)
 			if schema.code != 0 || len(listed) == 0 || listed[0].(map[string]any)["name"] != verb.Name {
@@ -30,6 +46,106 @@ func TestEveryVerbHasHelpAndSchema(t *testing.T) {
 				t.Errorf("schema %s offers --apply: %v, but it publishes: %v", verb.Name, offers, verb.NeedsApply)
 			}
 		})
+	}
+}
+
+func TestACallThatLacksItsArgumentToldOfItsFlagToo(t *testing.T) {
+	t.Parallel()
+	verb, _, _ := findVerb([]string{"linear", "comment"})
+	fail, _ := errors.AsType[*Fail](checkArity(verb, nil, Flags{}))
+	if fail == nil || !strings.Contains(fail.Msg, verb.Usage) || !strings.Contains(fail.Msg, "it also needs --body-file <") {
+		t.Errorf("said %+v, want the usage and --body-file with what it takes", fail)
+	}
+	fail, _ = errors.AsType[*Fail](checkArity(verb, nil, Flags{"body-file": "a.md"}))
+	if fail == nil || strings.Contains(fail.Msg, "also needs") {
+		t.Errorf("said %+v, want no word of a flag that was given", fail)
+	}
+}
+
+func TestAMissingRequiredFlagIsNamedWithWhatItTakes(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ verb, args, flag, takes string }{
+		{"lane takeover", "a-lane", "to", "a coordinator, wing or tilde"},
+		{"handoff ingest", "", "for", "sixth-sense"},
+		{"handoff write", "", "slug", "the topic"},
+		{"linear sign-check", "FRM-1", "body-file", "/dev/stdin"},
+		{"linear comment", "FRM-1", "body-file", "markdown"},
+		{"linear update", "cli", "body-file", "markdown"},
+		{"linear update", "cli", "health", "onTrack|atRisk|offTrack"},
+	} {
+		t.Run(c.verb+" --"+c.flag, func(t *testing.T) {
+			t.Parallel()
+			verb, _, _ := findVerb(strings.Fields(c.verb))
+			err := checkArity(verb, strings.Fields(c.args), Flags{})
+
+			fail, _ := errors.AsType[*Fail](err)
+			if fail == nil || !fail.IsUsage || !strings.Contains(fail.Msg, "--"+c.flag+" <") || !strings.Contains(fail.Msg, c.takes) || !strings.HasPrefix(fail.Next, strings.TrimSpace("x "+c.verb+" "+c.args)+" --") || !strings.Contains(fail.Next, "--"+c.flag+" <") {
+				t.Errorf("said %+v, want --%s named with %q", fail, c.flag, c.takes)
+			}
+			if !strings.Contains(verb.Usage, " --"+c.flag+" <") || !strings.Contains(verbBoard(verb), "required: ") {
+				t.Errorf("usage %q or the help board draws --%s as one that may be left out", verb.Usage, c.flag)
+			}
+		})
+	}
+}
+
+// a flag read into a name and refused when that name alone is empty is one the verb never runs without, so the registry says so
+var (
+	flagRead    = regexp.MustCompile(`(\w+), _ :?= flags\["([\w-]+)"\]\.\(string\)|(\w+) :?= flagString\(flags, "([\w-]+)"\)\n`)
+	flagRefused = regexp.MustCompile(`\n\tif (?:strings\.TrimSpace\()?(?:(\w+)|flagString\(flags, "([\w-]+)"\))\)? == "" \{\n\t\treturn [^\n]*usageFail\(`)
+)
+
+type requiredFlag struct{ function, flag string }
+
+func requiredByCode(source string) []requiredFlag {
+	var found []requiredFlag
+	for body := range strings.SplitSeq(source, "\nfunc ") {
+		function, _, _ := strings.Cut(body, "(")
+		read := map[string]string{}
+		for _, m := range flagRead.FindAllStringSubmatch(body, -1) {
+			read[m[1]+m[3]] = m[2] + m[4]
+		}
+		for _, m := range flagRefused.FindAllStringSubmatch(body, -1) {
+			if flag := cmp.Or(m[2], read[m[1]]); flag != "" {
+				found = append(found, requiredFlag{function, flag})
+			}
+		}
+	}
+	return found
+}
+
+func TestAFlagTheCodeRequiresIsRequiredInTheRegistry(t *testing.T) {
+	t.Parallel()
+	planted := "\nfunc a() {\n\tto := flagString(flags, \"to-planted\")\n\tif to == \"\" {\n\t\treturn nil, usageFail(\"no --to\", \"\")\n"
+	if got := requiredByCode(planted); !slices.Equal(got, []requiredFlag{{"a", "to-planted"}}) {
+		t.Fatalf("a planted refusal reads as %v", got)
+	}
+	// a verb's own function answers for that verb alone; a helper several verbs call, for any that marks the flag
+	verbOf := map[string]string{}
+	for name, impl := range impls {
+		for _, f := range []any{impl.Run, impl.Plan, impl.Apply} {
+			if full := runtime.FuncForPC(reflect.ValueOf(f).Pointer()); full != nil {
+				verbOf[full.Name()[strings.LastIndex(full.Name(), ".")+1:]] = name
+			}
+		}
+	}
+	if verbOf["linearComment"] != "linear comment" {
+		t.Fatalf("no function is tied to its verb: %v", verbOf)
+	}
+	files, _ := filepath.Glob("*.go")
+	for _, file := range files {
+		// the reply's words stay optional: FRM-786 closes a thread without any
+		if strings.HasSuffix(file, "_test.go") || file == "gh_review.go" {
+			continue
+		}
+		for _, need := range requiredByCode(read(t, file)) {
+			own := verbOf[need.function]
+			if !slices.ContainsFunc(verbs, func(verb Verb) bool {
+				return (own == "" || verb.Name == own) && verb.Flags[need.flag].IsRequired
+			}) {
+				t.Errorf("%s in %s refuses a call without --%s, and %s registry entry does not say it is required", need.function, file, need.flag, cmp.Or(own, "every verb")+"'s")
+			}
+		}
 	}
 }
 
@@ -58,20 +174,6 @@ func TestBareHiddenFamilyPrintsItsHelp(t *testing.T) {
 	}
 }
 
-// a repo whose pre-commit hook fails while the untracked wip file exists, and records what it saw
-func gatedRepo(t *testing.T, hook string) (dir, seen string) {
-	dir = repo(t)
-	write(t, filepath.Join(dir, "tracked.txt"), "committed\n")
-	gitT(t, dir, "add", ".")
-	gitT(t, dir, "commit", "-q", "-m", "tracked")
-	write(t, filepath.Join(dir, "tracked.txt"), "wip edit\n")
-	write(t, filepath.Join(dir, "wip/draft.txt"), "wip\n")
-	write(t, filepath.Join(dir, "readme.txt"), "the change\n")
-	seen = filepath.Join(t.TempDir(), "seen")
-	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\ncat tracked.txt > "+seen+"\n"+hook+"\n")
-	return dir, seen
-}
-
 func read(t *testing.T, path string) string {
 	t.Helper()
 	body, err := os.ReadFile(path)
@@ -79,91 +181,6 @@ func read(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(body)
-}
-
-func TestHoldUnstagedHidesOtherWorkFromTheHooks(t *testing.T) {
-	t.Parallel()
-	gate := "test -e wip/draft.txt && exit 1; exit 0"
-	without, _ := gatedRepo(t, gate)
-	if got := xIn(t, without, nil, "lane", "commit", message(t), "--", "readme.txt"); got.code != 1 {
-		t.Fatalf("the gate should refuse while the wip file is in the tree: exit %d", got.code)
-	}
-
-	dir, seen := gatedRepo(t, gate)
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 {
-		t.Fatalf("exit %d", got.code)
-	}
-	if read(t, seen) != "committed\n" {
-		t.Errorf("the hook saw %q, want the index version", read(t, seen))
-	}
-	if read(t, filepath.Join(dir, "tracked.txt")) != "wip edit\n" || read(t, filepath.Join(dir, "wip/draft.txt")) != "wip\n" {
-		t.Error("the held files did not come back")
-	}
-	if status := gitT(t, dir, "status", "--porcelain"); status != " M tracked.txt\n?? wip/" && status != "M tracked.txt\n?? wip/" {
-		t.Errorf("status after: %q", status)
-	}
-}
-
-func TestHoldUnstagedPutsFilesBackWhenTheHookRefuses(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "exit 1")
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 1 {
-		t.Fatalf("exit %d, want the refusal", got.code)
-	}
-	if read(t, filepath.Join(dir, "tracked.txt")) != "wip edit\n" || read(t, filepath.Join(dir, "wip/draft.txt")) != "wip\n" {
-		t.Error("a refused commit left the held files aside")
-	}
-}
-
-// git status lists paths sorted; an unstaged edit that sorts first starts the output with a space
-func TestHoldUnstagedReadsAnEditThatSortsFirst(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "grep -q wip a-first.txt && exit 1; exit 0")
-	write(t, filepath.Join(dir, "a-first.txt"), "committed\n")
-	gitT(t, dir, "add", "a-first.txt")
-	gitT(t, dir, "commit", "-q", "-m", "first")
-	write(t, filepath.Join(dir, "a-first.txt"), "wip edit\n")
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, filepath.Join(dir, "a-first.txt")) != "wip edit\n" {
-		t.Fatalf("exit %d: %s", got.code, got.stdout)
-	}
-}
-
-func TestHoldThatFailsMidwayLeavesUntakenFilesAlone(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "exit 0")
-	// porcelain lists tracked edits first, sorted: tracked.txt is taken, m/locked.txt cannot move (its dir is
-	// read-only), and zz-later.txt is never taken
-	for _, name := range []string{"m/locked.txt", "zz-later.txt"} {
-		write(t, filepath.Join(dir, name), "committed\n")
-	}
-	gitT(t, dir, "add", "m/locked.txt", "zz-later.txt")
-	gitT(t, dir, "commit", "-q", "-m", "two more")
-	write(t, filepath.Join(dir, "zz-later.txt"), "wip that must survive\n")
-	write(t, filepath.Join(dir, "m/locked.txt"), "locked wip\n")
-	if err := os.Chmod(filepath.Join(dir, "m"), 0o555); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "m"), 0o755) })
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code == 0 {
-		t.Fatalf("the hold should fail on an unreadable file: %s", got.stdout)
-	}
-	if body, err := os.ReadFile(filepath.Join(dir, "zz-later.txt")); err != nil || string(body) != "wip that must survive\n" {
-		t.Fatalf("an untaken file was touched: %q, %v", body, err)
-	}
-	if read(t, filepath.Join(dir, "tracked.txt")) != "wip edit\n" {
-		t.Error("a taken file did not come back")
-	}
 }
 
 func TestBriefCheckSkipsAnEmptyCodeSpan(t *testing.T) {
@@ -202,78 +219,6 @@ func TestBriefCheckReadsASlashCommandAsNoPath(t *testing.T) {
 	}
 }
 
-func TestHoldUnstagedHoldsANestedRepo(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "test -e sub && exit 1; exit 0")
-	write(t, filepath.Join(dir, "sub/inner.txt"), "nested\n")
-	gitT(t, filepath.Join(dir, "sub"), "init", "-q")
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, filepath.Join(dir, "sub/inner.txt")) != "nested\n" || !exists(filepath.Join(dir, "sub/.git")) {
-		t.Fatalf("exit %d: %s", got.code, got.stdout)
-	}
-}
-
-// a peer that writes a held path while the hooks run keeps its write; the held version waits in the held dir
-func TestHoldUnstagedKeepsAWriteThatLandedDuringTheHold(t *testing.T) {
-	t.Parallel()
-	for _, path := range []string{"tracked.txt", "wip/draft.txt"} {
-		t.Run(path, func(t *testing.T) {
-			dir, _ := gatedRepo(t, "mkdir -p wip && echo peer > "+path)
-
-			got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-			if body := read(t, filepath.Join(dir, path)); body != "peer\n" {
-				t.Fatalf("the restore wrote %q over the peer's write", body)
-			}
-			if got.code != 1 || !strings.Contains(got.stdout, "committed ") || !strings.Contains(got.stdout, path+" changed during the hold") {
-				t.Errorf("exit %d, want the kept write named: %s", got.code, got.stdout)
-			}
-			held, _ := filepath.Glob(filepath.Join(dir, ".git/x-held/*", path))
-			if len(held) != 1 || read(t, held[0]) == "peer\n" {
-				t.Errorf("held copies %v, want the held version kept in the held dir", held)
-			}
-		})
-	}
-}
-
-// a path a live peer holds in x-mod-holds stays in the tree: its holder may write it at any moment
-func TestHoldUnstagedLeavesAPathALivePeerHolds(t *testing.T) {
-	t.Parallel()
-	dir, seen := gatedRepo(t, "exit 0")
-	holds := plantHoldsOf(t, filepath.Join(dir, "tracked.txt"), false, map[string]any{"idleSince": nil})
-
-	got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, seen) != "wip edit\n" {
-		t.Fatalf("exit %d, the hook saw %q: want the peer's file left in place: %s", got.code, read(t, seen), got.stdout)
-	}
-	if left := fmt.Sprint(got.data["leftForPeers"]); left != "[tracked.txt]" || read(t, filepath.Join(dir, "wip/draft.txt")) != "wip\n" {
-		t.Errorf("left %s: want the peer's path named and the free one held and restored: %s", left, got.stdout)
-	}
-}
-
-func TestHoldUnstagedKeepsADeletionDeleted(t *testing.T) {
-	t.Parallel()
-	dir, seen := gatedRepo(t, "test -e gone.txt || exit 1; exit 0")
-	write(t, filepath.Join(dir, "gone.txt"), "tracked\n")
-	gitT(t, dir, "add", "gone.txt")
-	gitT(t, dir, "commit", "-q", "-m", "gone")
-	if err := os.Remove(filepath.Join(dir, "gone.txt")); err != nil {
-		t.Fatal(err)
-	}
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, seen) == "" {
-		t.Fatalf("the hooks should see gone.txt's index version: exit %d", got.code)
-	}
-	if exists(filepath.Join(dir, "gone.txt")) {
-		t.Error("the deletion came back undone")
-	}
-}
-
 func TestBriefLintRules(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -283,6 +228,8 @@ func TestBriefLintRules(t *testing.T) {
 		{"a rate with no n", "- passes in 95% of runs\n", true},
 		{"a rate with its n", "- passes in 95% of 40 runs\n", false},
 		{"an exit line with no surface", "## exit\n\n- the board looks right\n", true},
+		{"a list item in a tilde fence is no exit line", "## exit\n\n~~~\n- the board looks right\n~~~\n", false},
+		{"an exit line read after the merge", "## exit\n\n2. post-merge: dima sees the band\n", false},
 		{"an exit line naming a file", "## exit\n\n- the board in `x/go/boards.go` looks right\n", false},
 		{"an exit line naming a port", "## exit lines\n\n- localhost:7373 serves the map\n", false},
 		{"an exit line into clio", "## exit\n\n- `_clio/docs/recipes/x.md` holds it\n", true},
@@ -357,17 +304,29 @@ func TestBriefLintRules(t *testing.T) {
 	}
 }
 
-func TestBriefCheckNamesATicketLinearCannotFind(t *testing.T) {
+func TestBriefCheckAsksLinearForItsTicketsItself(t *testing.T) {
 	t.Parallel()
-	bin := t.TempDir()
-	write(t, filepath.Join(bin, "linear"), "#!/bin/sh\necho '{\"errors\":[{\"message\":\"Entity not found: Issue\",\"path\":[\"t1\"]}],\"data\":null}'\n")
 	brief := filepath.Join(t.TempDir(), "brief.md")
 	write(t, brief, "see FRM-1 and FRM-99999\n")
+	for _, c := range []struct {
+		name, answer string
+		code         int
+		says         string
+	}{
+		{"one is not there", `{"errors":[{"message":"Entity not found: Issue","path":["t1"]}],"data":null}`, 1, "ticket FRM-99999"},
+		{"linear refuses for another reason", `{"errors":[{"message":"rate limited","path":["t1"]}],"data":null}`, 0, "ticket ids: linear: rate limited"},
+		{"linear is silent", "", 0, "ticket ids: linear answered 200"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server := newFakeLinear(t, func(gqlCall) string { return c.answer })
+			// no linear binary is on this PATH
+			_, got := runLinear(t, server, []string{"PATH=/usr/bin:/bin", "X_STATE=" + t.TempDir()}, "brief", "check", brief, "--repo", repo(t))
 
-	got := xIn(t, repo(t), []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "X_STATE=" + t.TempDir()}, "brief", "check", brief)
-
-	if got.code != 1 || !strings.Contains(got.stdout, "ticket FRM-99999") || strings.Contains(got.stdout, "ticket FRM-1 ") {
-		t.Fatalf("exit %d: %s", got.code, got.stdout)
+			if got.code != c.code || !strings.Contains(got.stdout, c.says) || strings.Contains(got.stdout, "ticket FRM-1 ") || len(server.requests()) != 1 {
+				t.Errorf("exit %d, want %d saying %q: %s", got.code, c.code, c.says, got.stdout)
+			}
+		})
 	}
 }
 
@@ -413,8 +372,8 @@ func TestIngestThatCannotTrashKeepsTheFile(t *testing.T) {
 
 	got := xIn(t, repo(t), []string{"HANDOFF_STORE_ROOT=" + root}, "handoff", "ingest", "--for", "clio", "probe")
 
-	if got.code != 0 || got.data["kept"] != true || len(listStore(root)) != 1 {
-		t.Fatalf("exit %d, kept %v, files %d", got.code, got.data["kept"], len(listStore(root)))
+	if got.code != 0 || got.data["kept"] != true || len(storeFiles(root)) != 1 {
+		t.Fatalf("exit %d, kept %v, files %d", got.code, got.data["kept"], len(storeFiles(root)))
 	}
 }
 
@@ -482,14 +441,44 @@ func TestKnowledgeUnderXTestNamesNoShelfOfItsOwn(t *testing.T) {
 	}
 }
 
-func TestKnowledgeReadLogsTheRead(t *testing.T) {
+// FRM-785 exit 42
+func TestKnowledgeSeesTheWholeShelf(t *testing.T) {
 	t.Parallel()
-	state := t.TempDir()
-	root, _ := filepath.Abs("../fixtures/knowledge")
+	root, state := t.TempDir(), t.TempDir()
+	for _, path := range []string{"cpu.md", "cpu-load.md", "AGENTS.md", "stories/AGENTS.md", "stories/CLAUDE.md", "stories/cpu-full/story.md", "stories/guard/story.md", "stories/guard/count.py"} {
+		write(t, filepath.Join(root, path), "# "+path+"\n")
+	}
+	// a folder that does not open costs its own files alone
+	if err := os.Mkdir(filepath.Join(root, "closed"), 0); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"X_STATE=" + state, "X_KNOWLEDGE_ROOT=" + root}
 
-	got := xIn(t, repo(t), []string{"X_STATE=" + state, "X_KNOWLEDGE_ROOT=" + root}, "knowledge", "read", "models")
-
-	if got.code != 0 || !strings.Contains(read(t, filepath.Join(state, "knowledge-reads.jsonl")), `"name":"models"`) {
-		t.Fatalf("exit %d, no read logged", got.code)
+	var names []string
+	listed, _ := xIn(t, t.TempDir(), env, "knowledge", "list").data["files"].([]any)
+	for _, file := range listed {
+		names = append(names, file.(map[string]any)["name"].(string))
+	}
+	if want := []string{"cpu-load", "cpu", "stories/cpu-full/story", "stories/guard/story"}; !slices.Equal(names, want) {
+		t.Errorf("the list holds %v, want %v", names, want)
+	}
+	for word, want := range map[string]string{
+		"cpu":                       "cpu",
+		"loa":                       "cpu-load",
+		"cp":                        "",
+		"stories/guard/story":       "stories/guard/story",
+		"stories/guard/story.md":    "stories/guard/story",
+		"cpu-full":                  "stories/cpu-full/story",
+		"story":                     "",
+		"stories/AGENTS":            "",
+		"../" + filepath.Base(root): "",
+	} {
+		got := xIn(t, t.TempDir(), env, "knowledge", "read", word)
+		if name, _ := got.data["name"].(string); name != want || want == "" && got.code != 2 || want != "" && got.data["body"] != "# "+want+".md\n" {
+			t.Errorf("read %s: exit %d, name %q, want %q:\n%s", word, got.code, name, want, got.stdout)
+		}
+	}
+	if left, _ := os.ReadDir(state); len(left) > 0 {
+		t.Errorf("a read wrote %v", left)
 	}
 }

@@ -5,6 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
+import { emoji } from './emoji-names.js';
 import { contextBar } from './meter.js';
 import { cornerStrip, modelPill, needsYouPill, stateStrip } from './parts.js';
 import { sans, SIZE } from './ui-type.js';
@@ -15,10 +16,16 @@ import { sans, SIZE } from './ui-type.js';
 const STATE_WORDS = {
   // dima's pick, 15 Dec: the moon beside working's 🎣
   idle:    '🌘 idle',
+  // no sign of life in the middle of a turn, as `x hang-heal` sees it (FRM-750)
+  stuck:   '⚠️ stuck',
   unread:  'not read yet',
   waiting: '🔭 waiting',
   working: '🎣 working',
 };
+
+/** ❄️ by a cold thread's name: its cache is gone, so a message to it reads everything anew (FRM-784) @param {number} size */
+export const coldMark = (size) =>
+  div().flex_none().text_size(size).child(emoji('cold-cache'));
 
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
  * @param {boolean} hasWaitLine @param {boolean} hasFoot */
@@ -29,6 +36,8 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
  * @param {{
  *   t: Record<string, any>,
  *   name: string,
+ *   isCold?: boolean,
+ *   isHandoffMissing?: boolean,
  *   more: { idle: string | null, wait: string | null },
  *   hasWaitLine: boolean,
  *   state: string,
@@ -44,6 +53,8 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
 export function rowBody({
   t,
   name,
+  isCold = false,
+  isHandoffMissing = false,
   more,
   hasWaitLine,
   state,
@@ -56,13 +67,20 @@ export function rowBody({
   // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C); it sits on the wait
   // line, or on the name line when that is off. T7: an orange pill with ink words
   const needsYou = () => needsYouPill(t);
+  const hasTime = Boolean(more.idle) || isHandoffMissing;
+  // the state is said on the left: the time alone, «idle 25m» → «25m»; a cold thread that left no handoff says so by it
   const time = () =>
-    div()
+    h_flex()
       .flex_none()
+      .gap(8)
       .text_size(SIZE.small)
       .text_color(t.dim)
-      // the state is said on the left: the time alone, «idle 25m» → «25m»
-      .child((more.idle ?? '').replace(/^[a-z]+ /, ''));
+      .when(isHandoffMissing, (el) =>
+        el.child(div().text_color(t.muted).child('no handoff')),
+      )
+      .when(Boolean(more.idle), (el) =>
+        el.child((more.idle ?? '').replace(/^[a-z]+ /, '')),
+      );
   const nameLine = () =>
     tail(
       h_flex()
@@ -70,20 +88,27 @@ export function rowBody({
         .gap(8)
         .items_center()
         .child(
-          div()
+          h_flex()
             // herdr sets a line 1 px higher than the browser T7 is drawn in: the margin centres it 1 px lower
             .mt(2)
             .flex_1()
             .min_w(0)
-            .truncate()
-            .text_size(SIZE.main - 1)
-            .font_family(sans())
-            .font_semibold()
-            .text_color(t.foreground)
-            .child(name),
+            .gap(5)
+            .items_center()
+            .child(
+              div()
+                .min_w(0)
+                .truncate()
+                .text_size(SIZE.main - 1)
+                .font_family(sans())
+                .font_semibold()
+                .text_color(t.foreground)
+                .child(name),
+            )
+            .when(isCold, (el) => el.child(coldMark(SIZE.secondary))),
         )
         .when(!hasWaitLine && state === 'blocked', (el) => el.child(needsYou()))
-        .when(!hasWaitLine && Boolean(more.idle), (el) => el.child(time()))
+        .when(!hasWaitLine && hasTime, (el) => el.child(time()))
         .when(Boolean(model), (el) =>
           el.child(modelPill(t, model ?? '', effort)),
         )
@@ -133,7 +158,7 @@ export function rowBody({
               ),
           ),
       )
-      .when(Boolean(more.idle), (el) => el.child(time()));
+      .when(hasTime, (el) => el.child(time()));
 
   return (el) =>
     el
@@ -182,24 +207,39 @@ export const MINI_HEIGHT = 28;
 
 /**
  * a mini row (FRM-591 C, dima's «rows: mini»): the strip, the name cut, the idle time, a short context bar and its number
- * @param {{ t: Record<string, any>, name: string, state: string, idle: string | null,
+ * @param {{ t: Record<string, any>, name: string, isCold?: boolean, state: string, idle: string | null,
  *   context: number | null, wind: import('./wind-lines.js').Wind }} row
  * @returns {(el: NativeElement) => NativeElement}
  */
-export function miniBody({ t, name, state, idle, context, wind }) {
+export function miniBody({
+  t,
+  name,
+  isCold = false,
+  state,
+  idle,
+  context,
+  wind,
+}) {
   return (el) =>
     el
       .child(stateStrip(t, state, { height: 18 }))
       .child(
-        div()
+        h_flex()
           .flex_1()
           .min_w(0)
-          .truncate()
-          .text_size(SIZE.main)
-          .font_family(sans())
-          .font_semibold()
-          .text_color(t.foreground)
-          .child(name),
+          .gap(5)
+          .items_center()
+          .child(
+            div()
+              .min_w(0)
+              .truncate()
+              .text_size(SIZE.main)
+              .font_family(sans())
+              .font_semibold()
+              .text_color(t.foreground)
+              .child(name),
+          )
+          .when(isCold, (el) => el.child(coldMark(SIZE.label))),
       )
       .when(Boolean(idle), (row) =>
         row.child(

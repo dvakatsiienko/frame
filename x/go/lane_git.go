@@ -12,6 +12,16 @@ import (
 // a merge stopped in cwd's tree, its MERGE_HEAD where git keeps it (a linked worktree keeps its own)
 func midMerge(cwd string) bool { return slices.ContainsFunc(gitPaths(cwd, "MERGE_HEAD"), exists) }
 
+// what git command stands unfinished in cwd's tree and would take a commit made there into itself, "" for none
+func standingIn(cwd string) string {
+	for i, path := range gitPaths(cwd, "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD") {
+		if exists(path) {
+			return []string{"merge", "cherry-pick", "revert"}[i]
+		}
+	}
+	return ""
+}
+
 // worktreeOf answers the repo's common git dir and whether tree is a linked worktree of it
 func worktreeOf(tree string) (common string, linked bool, err error) {
 	both, err := mustGitIn(tree, "rev-parse", "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")

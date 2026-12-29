@@ -33,6 +33,17 @@ local promoRule(sender, words) = [{
       filter: { and: [{ from: 'e.cabinet@tax.gov.ua' }, { subject: 'InfoTax' }] },
       actions: { archive: true, markRead: true },
     }]
+    // npm has no switch for its publish notices. only our release job's go quiet: a publish from anywhere else still
+    // lands in the inbox, the one sign of a stolen account (dima, 2026-12-22)
+    + [{
+      filter: { and: [
+        { from: 'support@npmjs.com' },
+        { subject: 'Successfully published' },
+        { query: '"from GitHub Actions"' },
+        { query: '"dvakatsiienko/bytes"' },
+      ] },
+      actions: { archive: true, markRead: true },
+    }]
     // lanet isp: the autopay nag has no unsubscribe link (dima, 2026-09-28)
     + promoRule('info@lanet.ua', [
       'автоплатіж', 'автоплатежу', 'автоплатежем', 'автоплатежі',

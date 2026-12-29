@@ -1,0 +1,33 @@
+---
+status: live
+until: 2027-01-01
+kill-read: '2026-12-29 not fired: no full read since 24 Dec came back with only lows, each had a medium at least; the later reads sit in pre-merge-siesta.md'
+dies-when: the verdict line below is written
+fits: clio
+---
+
+# wishkeeper-pace — a full wishkeeper read after each topic, about hourly by day
+
+Ticket: none
+
+**test card:** we believe reading my work about hourly while dima is here, and every 2 hours of work while he is away, catches a wrong claim or a lost wish of his before it reaches him · we test it on every siesta from 24 Dec 13:20, main clio and any wing · we measure per read: the hours it covered, tokens, highs real or not, and who saw each high first, wishkeeper or dima · we're right if no stretch over 2 hours of work goes unread, 4 in 5 highs are real, and at most 1 fault a week reaches dima before wishkeeper
+**kill rule:** 6 full reads in a row with nothing worse than a low → the pace goes back to him, not back by itself
+**before it:** 14–35 runs a day in late November; the cheap pass alone from 3 Dec (FRM-680), then 0–5 a day, with no trial and no date to notice it; 17 of 41 hours unread in the 24/7 days (`.scratch/retro-247/page.md`)
+
+## stress list
+- a day of short asks in many areas — hourly reads — highs per read, tokens per day
+- a 24/7 night — a read each 2 hours of work — hours left unread
+- a checkpoint or a one-chunk read — must not count as a full read (`siesta-gate.ts`) — the `last full read` stamp stays
+
+## rounds
+- 2026-12-24 13:20 · main, the retro, the CV links and the seals, 09:30 to 13:20 · 3.8 h covered, ~224k tokens · 2 high, 6 medium, both highs real, found before dima
+- 2026-12-24 14:10 · main, 13:13 to 14:10, the research ticks and the favicon · 1 h covered, ~292k tokens · 2 high, 9 medium, both highs real, found before dima
+- 2026-12-24 16:02 · main, 14:02 to 16:02, two seals, the CLI's second read, the updates list · 2 h covered, ~317k tokens · 2 high, 7 medium, 4 low, both highs real, found before dima
+- 2026-12-24 17:59, main, 2 h since the last read, medium on the plan · ~174k tokens · 2 high, 3 medium, 2 low · both highs real, in claims made to dima (a freeze said to come only under AFK, a wrong «since») · all acted within the hour
+- 2026-12-26 18:32 · main, 15:35 to 18:30, the plan, the vellum lane, the achievements log · 3 h covered, ~165k tokens · 0 high, 3 medium, 2 low, all three real and fixed
+- 2026-12-28 13:03 · main, 11:27 to 13:00, the vellum looks, the touch test, three signs · 1.6 h covered, ~295k tokens · 0 high, 8 medium, 2 low; six fixed the same turn, two under `rules/` asked
+- 2026-12-28 14:26 · main, 13:03 to 14:26, the Cua trial, the CV places, the rules · 1.4 h covered, ~287k tokens · 0 high, 7 medium, 2 low, all real and acted on; one was a possible security gap told to dima late
+- 2026-12-29 02:41 · main, 00:18 to 02:37, the night's landings and news · 2.3 h covered, ~330k tokens · 0 high, 6 medium, 5 low, all six acted on, before dima woke
+- 2026-12-29 08:25 · main, 02:37 to 08:25, vellum's parts, the last spec, the handoff · 5.8 h by the clock, about 2.5 h of work, ~216k tokens · 0 high, 8 medium, 3 low, all eight acted on before dima woke
+
+## verdict

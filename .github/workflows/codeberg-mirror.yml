@@ -1,11 +1,9 @@
 name: codeberg mirror
 
 # pushes every branch and tag to codeberg.org/dvakatsiienko/<this repo>, the backup off github.
-# a push to main mirrors at once; the nightly run mirrors every other branch and catches pushes made by github's own token,
-# which never trigger a workflow. a pr branch push does not run it: two 504s from codeberg turned pr checks red.
+# once a night and by hand, never on a push: a run costs a billed minute, and main lands dozens of times a day. so the backup is
+# about a day behind at most.
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:

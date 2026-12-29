@@ -19,7 +19,7 @@ two sessions, A and B, in one checkout.
 - ✅ a first edit takes the hold
   - given A edited `x.ts`
   - when B edits `x.ts`
-  - then B is refused, and the message names A and when A took the hold
+  - then B is refused, and the message names A, when A took the hold, how long A sits idle or «working now», and every door: wait, ask A or the coordinator to commit, an orbit ask quoting the path
   - decision: no override in v0 — the deny names who to ask; dima's tick is the one door since FRM-544 slice 2d (the pass, below)
   - decision: the holder is named by the first 8 characters of its session id; every session in one checkout shares the repo name
   - decision: the hold keeps the real path in its own case and git runs on it, so a symlinked leaf (`~/.claude/CLAUDE.md`) is held like its target
@@ -54,7 +54,7 @@ two sessions, A and B, in one checkout.
   - then the edit goes through and A's hold is gone
   - decision: clean releases only a hold whose edit landed — while A's permission prompt is open the file is clean and still A's
   - and a commit run through Bash releases at once, `git -C <dir>`, `git -c <k=v>` and `git --no-pager` ahead of `commit` included (H5)
-  - proof: tests/holds.test.ts::a commit releases the holder's file; tests/holds.test.ts::a commit through Bash releases the clean holds before the turn ends; tests/holds.test.ts::a commit behind git's own options releases the clean holds too (H5)
+  - proof: tests/holds.test.ts::a commit releases the holder's file; tests/holds.test.ts::a commit through Bash releases the clean holds before the turn ends; tests/holds.test.ts::a commit behind git's own options releases the clean holds too (H5); a committed file with brackets in its path is free, though a peer edits the file a glob of it names
 - ✅ a commit through Bash releases at once
   - given A holds `x.ts` and commits it through Bash (`x lane commit …`, `git commit …`) mid-turn
   - then A's clean holds drop from A's holds file right after the command, so B's edit goes through; a command that commits nothing keeps them to the turn's end (FRM-337)
@@ -79,7 +79,8 @@ two sessions, A and B, in one checkout.
   - when B edits A's file
   - then the edit goes through
   - decision: the pid is the `$PPID` a mod's child sees (measured: the `claude` process), kept with its start time, so a reused pid reads as dead
-  - proof: tests/holds.test.ts::a dead holder releases
+  - given a `ps` or a `git status` that fails to run, then the hold stands and no holds file or temp file is removed: dead means `ps` ran, exited 1 and said nothing on stderr; a folder gone or outside git still frees its file (FRM-785)
+  - proof: tests/holds.test.ts::a dead holder releases; a ps that fails (exit) frees no file and removes no holds file; a git status that fails (exit) frees no file; a folder that is gone frees its file
 - ✅ an idle holder releases
   - given A's last turn ended over 30 minutes ago
   - when B edits A's file
@@ -113,9 +114,9 @@ two sessions, A and B, in one checkout.
   - when the edit lands
   - then A's holds file names the file, its time, `landed: true` and A's holder; A's commit takes the hold out, a turn that ends idle stamps `idleSince`, and A's end, a `/clear` or a `/resume` removes the file
   - then a peer's released hold stays in the peer's file: a session writes only its own
-  - then a file whose holder is dead or idle 30 min is removed at another session's start, with its keys in this store
+  - then a file whose holder is dead or idle 30 min is removed at another session's start, with its keys in this store; one that stands and does not open stays, its own session's prompt, turn, edit, commit or `/clear` included, one that opens and does not parse goes (FRM-785)
   - given a temp file `.<sid>.json.<pid>.tmp` beside it whose writer pid is dead, then a session's start removes it; a live writer's stays (FRM-729)
   - given this mod's store is cleared, then every hold stands: the store keeps only passes, refusals and spent ticks
   - given a hold key in this store from before FRM-571, then it holds nothing: a hold lives only in its holds file (FRM-729)
   - decision: one file a session, written whole (a temp file, then `mv -f`) and one change at a time inside a session, since subagents fire the hooks under its id
-  - proof: tests/holds.test.ts::a landed edit names the file, its time and the holder in the holds file; a commit takes the hold out of the holds file; a turn that ends idle with a hold left stamps the holder idle; a session's end removes its holds file; a /clear removes the holds file; a /resume removes the holds file; a peer's released hold stays in the peer's file; a dead holder's file is gone after another session's start; a dead writer's temp is gone after a session's start, a live writer's stays; two edits of one session at once both keep their hold in the file; every write of a holds file goes to a temp name, then one move into place; a session's hold outlives a cleared store; an old hold key in the store holds nothing
+  - proof: tests/holds.test.ts::a landed edit names the file, its time and the holder in the holds file; a commit takes the hold out of the holds file; a turn that ends idle with a hold left stamps the holder idle; a session's end removes its holds file; a /clear removes the holds file; a /resume removes the holds file; a peer's released hold stays in the peer's file; a dead holder's file is gone after another session's start; a holds file that does not open outlives another session's start, one that does not parse goes; a session's own holds file that does not open outlives its …; a dead writer's temp is gone after a session's start, a live writer's stays; two edits of one session at once both keep their hold in the file; every write of a holds file goes to a temp name, then one move into place; a session's hold outlives a cleared store; an old hold key in the store holds nothing

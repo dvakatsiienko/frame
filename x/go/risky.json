@@ -34,6 +34,7 @@
     "**/FTR.md",
     "docs/knowledge/**",
     "recipes/**",
+    "docs/research/app-ship-macos.md",
     "docs/research/art-studio-tooling.md",
     "docs/research/lane-size-measure.md",
     "docs/research/npsso-renewal.md",
@@ -46,12 +47,12 @@
     "docs/test-drive/crow-receipts.md",
     "docs/test-drive/crow.md",
     "docs/test-drive/ctx-burn.md",
+    "docs/test-drive/cua-driver.md",
     "docs/test-drive/delve.md",
     "docs/test-drive/design-drift.md",
     "docs/test-drive/design-run.md",
     "docs/test-drive/excalidraw.md",
     "docs/test-drive/figjam.md",
-    "docs/test-drive/fresh-eyes.md",
     "docs/test-drive/gate-speed/empty-wakes.md",
     "docs/test-drive/glados.md",
     "docs/test-drive/jev-compaction.md",
@@ -75,8 +76,10 @@
     "docs/test-drive/ticket-flow.md",
     "docs/test-drive/tilde.md",
     "docs/test-drive/ts-lsp.md",
+    "docs/test-drive/uxhunter.md",
     "docs/test-drive/want-line.md",
     "docs/test-drive/wind-down.md",
+    "docs/test-drive/wishkeeper-pace.md",
     "docs/test-drive/wisphunter.md",
     "docs/test-drive/x-changedetector.md"
   ],
@@ -92,7 +95,10 @@
     "**/.env.*",
     "**/op.env",
     "**/vercel.json",
-    "**/deploy.yml"
+    "**/deploy.yml",
+    "apps/vellum/server/**",
+    "apps/vellum/cli/**",
+    "apps/vellum/wire/**"
   ],
   "self": [
     "home/.claude/plugin-x/mods/x-mod-guard/**",
@@ -142,6 +148,8 @@
     "x/go/merge_wishkeeper.go",
     "x/go/merge_carry.go",
     "x/go/merge_mergeable.go",
+    "x/go/merge_unread.go",
+    "x/go/merge_lane_mail.go",
     "x/go/merge_ci.go",
     "x/go/merge_deploy.go",
     "x/go/merge_round.go",
@@ -166,6 +174,10 @@
     "x/go/lane_commit_stage.go",
     "x/go/lane_commit_unstaged.go",
     "x/go/lane_commit_paths.go",
+    "x/go/lane_commit_push.go",
+    "x/go/land_branch.go",
+    "x/go/land_branch_pulls.go",
+    "x/go/land_on_main.go",
     "x/go/merge_tree_stay.go"
   ]
 }

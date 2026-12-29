@@ -12,12 +12,20 @@ import (
 	"time"
 )
 
+// the least a write takes
+const newCST = "# META\nnew\n\n# limits that bind now\nnone\n\n# doubts and dropped ways\nnone\n"
+
 // x with a CST on stdin, against its own store
 func xStore(t *testing.T, root, stdin string, args ...string) ran {
 	t.Helper()
+	return xStoreEnv(t, []string{"HANDOFF_STORE_ROOT=" + root}, stdin, args...)
+}
+
+func xStoreEnv(t *testing.T, env []string, stdin string, args ...string) ran {
+	t.Helper()
 	c := exec.Command(xbin, args...)
 	c.Dir = t.TempDir()
-	c.Env = append(cleanEnv(), "X_TEST=1", "HANDOFF_STORE_ROOT="+root)
+	c.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
 	c.Stdin = strings.NewReader(stdin)
 	var stdout bytes.Buffer
 	c.Stdout = &stdout
@@ -27,12 +35,13 @@ func xStore(t *testing.T, root, stdin string, args ...string) ran {
 		Next string         `json:"next"`
 	}
 	_ = json.Unmarshal(stdout.Bytes(), &envelope)
-	return ran{code, stdout.String(), envelope.Data, envelope.Next}
+	return ran{code: code, stdout: stdout.String(), data: envelope.Data, next: envelope.Next}
 }
 
 func storeFiles(root string) []string {
 	var files []string
-	for _, e := range listStore(root) {
+	all, _ := listStore(root)
+	for _, e := range all {
 		files = append(files, e.file)
 	}
 	return files
@@ -42,7 +51,7 @@ func TestWriteLandsOnePrivateFileUnderTheGrammarsName(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "store")
 
-	got := xStore(t, root, "# META\n\nbody\n", "handoff", "write", "--audience", "clio", "--slug", "Pm Overhaul!", "--lane", "pm", "--author", "cc")
+	got := xStore(t, root, newCST, "handoff", "write", "--audience", "clio", "--slug", "Pm Overhaul!", "--lane", "pm", "--author", "cc")
 
 	files := storeFiles(root)
 	if got.code != 0 || len(files) != 1 {
@@ -53,7 +62,7 @@ func TestWriteLandsOnePrivateFileUnderTheGrammarsName(t *testing.T) {
 		t.Errorf("name %s parsed as %+v", files[0], parsed)
 	}
 	path := filepath.Join(root, files[0])
-	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 || read(t, path) != "# META\n\nbody\n" {
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 || read(t, path) != markSentence+"\n\n"+newCST {
 		t.Errorf("mode %v, body %q", info.Mode().Perm(), read(t, path))
 	}
 }
@@ -101,13 +110,32 @@ func TestIngestWithNoReaderRefuses(t *testing.T) {
 	}
 }
 
+// cloud chat gave way to Duet: its old file stays its own, never anyone's, and no new one is written to it
+func TestARetiredReaderKeepsItsFilesAndGetsNoNewOne(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	write(t, filepath.Join(root, "cloud-chat--pm--a--by-cc--20261007T100000Z.md"), "# META\n")
+
+	own := xStore(t, root, "", "handoff", "list", "--for", "cloud-chat")
+	other := xStore(t, root, "", "handoff", "list", "--for", "cc")
+	refused := xStore(t, root, "# META\n", "handoff", "write", "--audience", "cloud-chat", "--slug", "b")
+
+	count := func(r ran, key string) int { found, _ := r.data[key].([]any); return len(found) }
+	if own.code != 0 || count(own, "entries") != 1 || count(other, "entries") != 0 || count(other, "others") != 1 {
+		t.Errorf("its own list %s, cc's %s", own.stdout, other.stdout)
+	}
+	if refused.code != 2 || len(storeFiles(root)) != 1 {
+		t.Errorf("a new file for a retired reader: exit %d, %v", refused.code, storeFiles(root))
+	}
+}
+
 func TestWriteReplacesLeavesExactlyOneFile(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "any--code--old-thread--by-cloud-chat--20261001T120000Z-shared.md"), "# META\nold\n")
 	write(t, filepath.Join(root, "any--code--other--by-cloud-chat--20261001T120000Z.md"), "# META\nother\n")
 
-	got := xStore(t, root, "# META\nnew\n", "handoff", "write", "--slug", "new-thread", "--replaces", "old-thread")
+	got := xStore(t, root, newCST, "handoff", "write", "--slug", "new-thread", "--replaces", "old-thread")
 
 	files := storeFiles(root)
 	if got.code != 0 || len(files) != 2 || got.data["replaced"] != "any--code--old-thread--by-cloud-chat--20261001T120000Z-shared.md" {
@@ -129,7 +157,7 @@ func TestWriteNeverOverwritesACSTOfTheSameName(t *testing.T) {
 		write(t, filepath.Join(root, buildName(name{Audience: "any", Slug: "same", TS: utcStamp(now.Add(time.Duration(s) * time.Second))})), "the first CST\n")
 	}
 
-	got := xStore(t, root, "the second CST\n", "handoff", "write", "--slug", "same")
+	got := xStore(t, root, newCST, "handoff", "write", "--slug", "same")
 
 	if got.code != 1 {
 		t.Fatalf("a write onto a pending CST must refuse: exit %d", got.code)
@@ -146,7 +174,7 @@ func TestWriteReplacingNothingWritesNothing(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "any--code--other--by-cloud-chat--20261001T120000Z.md"), "# META\n")
 
-	got := xStore(t, root, "# META\nnew\n", "handoff", "write", "--slug", "new", "--replaces", "missing")
+	got := xStore(t, root, newCST, "handoff", "write", "--slug", "new", "--replaces", "missing")
 
 	if got.code != 2 || len(storeFiles(root)) != 1 {
 		t.Fatalf("a replace that matches nothing must refuse: exit %d, files %v", got.code, storeFiles(root))
@@ -260,14 +288,18 @@ func TestListingKeepsHandoffsOnlyNewestFirst(t *testing.T) {
 	_ = os.Mkdir(filepath.Join(root, "superseded.md"), 0o755)
 
 	var slugs []string
-	for _, e := range listStore(root) {
+	all, err := listStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range all {
 		slugs = append(slugs, e.Slug)
 	}
 	if len(slugs) != 2 || slugs[0] != "second" || slugs[1] != "first" {
 		t.Fatalf("got %v", slugs)
 	}
-	if listStore(filepath.Join(root, "nope")) != nil {
-		t.Error("a missing store lists as empty")
+	if none, err := listStore(filepath.Join(root, "nope")); none != nil || err != nil {
+		t.Errorf("a store not made yet answers %v, %v, want empty", none, err)
 	}
 }
 
@@ -278,11 +310,11 @@ func TestIngestNeverTakesAnotherAgentsHandoffUnnamed(t *testing.T) {
 	env := []string{"HANDOFF_STORE_ROOT=" + root}
 
 	refused := xIn(t, root, env, "handoff", "ingest", "--for", "cloud-chat")
-	if refused.code != 2 || len(listStore(root)) != 1 {
+	if refused.code != 2 || len(storeFiles(root)) != 1 {
 		t.Fatalf("a bare pull took a foreign file: exit %d", refused.code)
 	}
 	forced := xIn(t, root, env, "handoff", "ingest", "--for", "cloud-chat", "theirs")
-	if forced.code != 0 || len(listStore(root)) != 0 {
+	if forced.code != 0 || len(storeFiles(root)) != 0 {
 		t.Fatalf("naming the slug must force it: exit %d", forced.code)
 	}
 }

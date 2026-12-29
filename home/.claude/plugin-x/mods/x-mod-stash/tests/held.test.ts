@@ -2,15 +2,18 @@ import {
   codiePeer,
   endTurn,
   EVEN,
+  fromAppText,
   HELD,
   held,
   laneCard,
   LANES,
   logOf,
   MIN,
+  noteOf,
   PID,
   ping,
   say,
+  send,
   SID,
   start,
   stored,
@@ -271,6 +274,11 @@ test('an [answer] asking back is pushed past 2 min, the [progress] before it rid
     ],
     [],
   ]);
+  expect(
+    logOf(w)
+      .filter((l) => l.verdict === 'held')
+      .map((l) => l.needsHer ?? false),
+  ).toEqual([ false, true ]);
 });
 
 test('a refused late push keeps the push of a riding line not due yet', async ($, on) => {
@@ -287,6 +295,14 @@ test('a refused late push keeps the push of a riding line not due yet', async ($
     [ '[progress]', true ],
     [ '[answer] t', false ],
   ]);
+  // hang-heal reads both marks off the log: which held line waits on her, and which push failed
+  const log = logOf(w);
+  expect(log.map((l) => [ l.verdict, l.needsHer ?? false ])).toEqual([
+    [ 'held', true ],
+    [ 'held', true ],
+    [ 'push-failed', false ],
+  ]);
+  expect(log[ 2 ]?.heldAt).toBe(log[ 0 ]?.at);
 });
 
 /* the middle done (FRM-727): a lane codie's bare [done] waits while its chunk has build steps left; «final», or any other
@@ -397,10 +413,10 @@ for (const [ why, body, from, files, isPushing ] of [
     ]);
   });
 
-// FRM-748: a [done] whose sender already has an ask on dima's board needs nothing of clio: it rides her next prompt and never
+// FRM-748: a [done] whose sender already has an ask on dima's deck needs nothing of clio: it rides her next prompt and never
 // pushes, late or at once; a «final» one still pushes (the comms run's #73, #76, #86, #137, #139)
 // the ask published a minute before the [done], unless `at` says otherwise
-const onBoard = (
+const onDeck = (
   w: ReturnType<typeof world>,
   mark?: string,
   sid = DESIGNER.sessionId,
@@ -419,9 +435,9 @@ const onBoard = (
     label: 'designer',
   });
 
-test("a [done] whose next step sits on dima's board rides, and its late flush pushes nothing", async ($, on) => {
+test("a [done] whose next step sits on dima's deck rides, and its late flush pushes nothing", async ($, on) => {
   const w = world(on, { peers: [ codiePeer, DESIGNER ] });
-  onBoard(w);
+  onDeck(w);
   await start($);
   await ping($, '[done] FRM-591 round four is on the canvas', DESIGNER.name);
   await w.clock.advance(11 * MIN);
@@ -466,8 +482,8 @@ for (const [ why, body, mark ] of [
 ] as const)
   test(why, async ($, on) => {
     const w = world(on, { peers: [ codiePeer, DESIGNER ] });
-    if (mark === 'old') onBoard(w, undefined, undefined, EVEN - 40 * MIN);
-    else onBoard(w, mark);
+    if (mark === 'old') onDeck(w, undefined, undefined, EVEN - 40 * MIN);
+    else onDeck(w, mark);
     await start($);
     await ping($, body, DESIGNER.name);
     expect(w.queued.length).toBe(1);
@@ -478,7 +494,7 @@ test("a lane's sixth sense's [done] pushes beside an open ask of its own", async
     files: laneAt(1),
     peers: [ codiePeer, SENSE, WING, DESIGNER ],
   });
-  onBoard(w, undefined, SENSE.sessionId);
+  onDeck(w, undefined, SENSE.sessionId);
   await start($);
   await ping($, '[done] FRM-591 is clean', SENSE.name);
   expect(w.queued.length).toBe(1);
@@ -536,6 +552,22 @@ test('every member parked: a held [answer] wakes tilde past the quiet wait', asy
   const atOnce = turnsOf(w);
   await w.clock.advance(11 * MIN);
   expect([ atOnce, turnsOf(w), stored(w) ]).toEqual([ 0, 1, []]);
+});
+
+// FRM-727: the short wait only makes a line earlier, so a push it lost leaves the parked lane's net its own
+test('every member parked: a line whose short push was dropped is pushed again past the quiet wait, once', async ($, on) => {
+  const w = world(on, {
+    dropSubmit: (text) => text.includes(NOTE_HEAD),
+    files:      { ...laneFiles },
+    name:       LANE_TILDE,
+    peers:      [ lanePeer(LANE_CODIE, 901), lanePeer(LANE_SENSE, 902) ],
+  });
+  await start($);
+  await ping($, '[progress] slice B needs your seal', LANE_SENSE);
+  await w.clock.advance(5 * MIN);
+  const short = turnsOf(w);
+  await w.clock.advance(20 * MIN);
+  expect([ short, turnsOf(w), stored(w) ]).toEqual([ 1, 2, []]);
 });
 
 test("a sixth sense's verdict tagged [answer] wakes a parked tilde at once", async ($, on) => {
@@ -701,3 +733,116 @@ test("a tilde-run member's verdict reaching main clio waits: tilde moves the lan
   await ping($, '[answer] round 2 on fb5ac5a5: clean', LANE_SENSE);
   expect(w.queued).toHaveLength(0);
 });
+
+// FRM-729:W28, 17 Dec: tilde's «FRM-753 is clean» waited 41 min at an idle clio. a line wakes the clio that leads its
+// teller; a tilde-run member's is a copy, and a thread on no running card tells her nothing she waits for
+const LANDED = 'FRM-753 is on main';
+
+for (const [ who, from, line, coordinator, verdict ] of [
+  [ 'tilde', LANE_TILDE, 'FRM-753 is clean on 788e1dac', undefined, 'wakes' ],
+  [ "clio's own codie", LANE_CODIE, LANDED, undefined, 'wakes' ],
+  // the app's note of a turn end quotes what was told to dima, never her
+  [
+    'a turn-end report',
+    LANE_CODIE,
+    noteOf(LANE_CODIE, LANDED),
+    undefined,
+    'waits',
+  ],
+  [ "tilde's codie", LANE_CODIE, LANDED, 'tilde', 'waits' ],
+  [ 'crow', '🐦‍⬛ crow', LANDED, undefined, 'waits' ],
+  [
+    'tilde, by [progress]',
+    LANE_TILDE,
+    '[progress] FRM-753 is on main',
+    undefined,
+    'waits',
+  ],
+] as const)
+  test(`a landing told by ${ who } ${ verdict } a parked clio`, async ($, on) => {
+    const w = world(on, {
+      files: {
+        ...laneFiles,
+        [ THREADS_FILE ]: threadsFile([
+          { pid: PID, sessionId: SID, ...recordOf('🦉 clio') },
+          {
+            ...(coordinator ? { coordinator } : {}),
+            pid:       901,
+            role:      'codie',
+            sessionId: '901-sid',
+          },
+          { pid: 903, sessionId: '903-sid', ...recordOf(LANE_TILDE) },
+          { pid: 905, sessionId: '905-sid', ...recordOf('🐦‍⬛ crow') },
+        ]),
+      },
+      peers: [
+        lanePeer(LANE_CODIE, 901),
+        lanePeer(LANE_SENSE, 902),
+        lanePeer(LANE_TILDE, 903),
+        lanePeer('🐦‍⬛ crow', 905),
+      ],
+    });
+    await start($);
+    const isReport = line.startsWith('<system-reminder>');
+    const note = isReport ? await fromAppText($, line) : undefined;
+    if (!isReport) await ping($, line, from);
+    const isWaiting = note ? note.drop !== undefined : !w.queued.length;
+    expect(isWaiting ? 'waits' : 'wakes').toBe(verdict);
+  });
+
+// FRM-727:W3: the sender's line is the gate's own rule asked of the receiver's record: a verdict that woke tilde read
+// «held», a question off every running card that waited read «pushed»
+for (const [ line, card, verdict ] of [
+  [ '[answer] round 3 on `c7de955b`: clean', {}, 'pushed' ],
+  [ '[answer] slice C is built; B first, or C?', {}, 'pushed' ],
+  [ '[answer] slice C is built; B first, or C?', { endedAt: EVEN }, 'held' ],
+] as const)
+  test(`a member whose lane ${ 'endedAt' in card ? 'ended' : 'runs' } reads «${ verdict }» of «${ line }»`, async ($, on) => {
+    world(on, {
+      files: {
+        [ LANES ]: JSON.stringify({
+          lanes: [
+            laneCard({
+              ...card,
+              members: { codie: LANE_CODIE, 'sixth-sense': LANE_SENSE },
+            }),
+          ],
+        }),
+        [ THREADS_FILE ]: threadsFile([
+          {
+            coordinator: 'tilde',
+            pid:         PID,
+            sessionId:   SID,
+            ...recordOf(LANE_SENSE),
+          },
+          { pid: 903, sessionId: '903-sid', ...recordOf(LANE_TILDE) },
+        ]),
+      },
+      name:  LANE_SENSE,
+      peers: [ lanePeer(LANE_CODIE, 901), lanePeer(LANE_TILDE, 903) ],
+    });
+    await start($);
+    const r = await send($, LANE_TILDE, line);
+    expect(r.context?.map((c) => c.split(':')[ 0 ])).toContain(verdict);
+  });
+
+for (const [ line, verdict ] of [
+  [ 'FRM-753 is clean on 788e1dac', 'pushed' ],
+  [ 'FRM-753 is not clean yet', 'held' ],
+] as const)
+  test(`tilde reads «${ verdict }» of «${ line }» sent to her clio`, async ($, on) => {
+    world(on, {
+      files: {
+        ...laneFiles,
+        [ THREADS_FILE ]: threadsFile([
+          { pid: PID, sessionId: SID, ...recordOf(LANE_TILDE) },
+          { pid: 904, sessionId: '904-sid', ...recordOf('🦉 clio') },
+        ]),
+      },
+      name:  LANE_TILDE,
+      peers: [ lanePeer(LANE_CODIE, 901), lanePeer('🦉 clio', 904) ],
+    });
+    await start($);
+    const r = await send($, '🦉 clio', line);
+    expect(r.context?.map((c) => c.split(':')[ 0 ])).toContain(verdict);
+  });

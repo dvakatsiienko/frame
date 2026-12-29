@@ -22,6 +22,13 @@ import {
 } from './prompt-raw-save.ts';
 import { threadOf } from './session-registry.ts';
 
+/** the background flyway check finds its lock taken and leaves the real pocket unread */
+const holdFlywayCheck = (home: string, thread = 'main') =>
+  mkdirSync(
+    join(home, '.local/state/clio/flyway-check', `${ thread }.txt.lock`),
+    { recursive: true },
+  );
+
 const notice =
   '<system-reminder>\nThe user\'s fork "🦉 clio (fork)" finished a turn.\n</system-reminder>\n';
 
@@ -29,7 +36,7 @@ describe('groomNudge', () => {
   const day = '2026-10-30';
   const dayText =
     '## 18:00\n\nship the thing\n\n## 18:55\n\nand a newer one\n\n';
-  test('a prompt past 10 minutes with no groom is named', () => {
+  test('a prompt an hour old with no groom is named', () => {
     expect(groomNudge(dayText, day, '19:00', '')).toContain(
       '1 prompt(s) or steer(s) ungroomed: 18:00',
     );
@@ -50,16 +57,22 @@ describe('groomBlock', () => {
   const day = '2026-10-30';
   const prompts = (times: string[]) =>
     times.map((t) => `## ${ t }\n\nwish ${ t }\n\n`).join('');
-  test('one item past 10 minutes blocks the turn end', () => {
-    expect(groomBlock(prompts([ '18:00' ]), day, '19:00', '')).toContain(
-      '1 prompt(s) or steer(s) wait past 10 min',
+  test('one item past 70 minutes blocks the turn end', () => {
+    expect(groomBlock(prompts([ '18:00' ]), day, '19:10', '')).toContain(
+      '1 prompt(s) or steer(s) wait past 70 min',
     );
   });
   test('none waiting does not', () => {
     expect(groomBlock('', day, '19:00', '')).toBeUndefined();
   });
-  test('a prompt younger than 10 minutes is not counted yet', () => {
-    expect(groomBlock(prompts([ '18:55' ]), day, '19:00', '')).toBeUndefined();
+  test('a prompt under 70 minutes old is not counted yet', () => {
+    expect(groomBlock(prompts([ '18:05' ]), day, '19:10', '')).toBeUndefined();
+  });
+  test('a board steer waits the same 70 minutes', () => {
+    const at = (hhmm: string) =>
+      groomBlock('', day, '19:10', '', [{ hhmm, key: 'o1' }]);
+    expect(at('18:01')).toBeUndefined();
+    expect(at('18:00')).toContain('for a groom: o1');
   });
 });
 
@@ -132,8 +145,9 @@ describe('wingNudge', () => {
 
   test('the hook prints the side line for his prompt', () => {
     const home = fixture(process.ppid);
+    holdFlywayCheck(home);
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'prompt-raw-save.ts') ],
       {
         encoding: 'utf8',
@@ -290,7 +304,7 @@ describe('the hook saves herdr-typed joins', () => {
     );
     const run = () =>
       spawnSync(
-        'node',
+        'bun',
         [ join(import.meta.dirname, 'prompt-raw-save.ts'), '--stop' ],
         {
           encoding: 'utf8',
@@ -399,8 +413,9 @@ describe('the hook saves herdr-typed joins', () => {
 describe('the hook in a wing', () => {
   test('a wing prompt lands in the wing folder, never in main log', () => {
     const home = mkdtempSync(join(tmpdir(), 'thread-hook-'));
+    holdFlywayCheck(home, 'wing-3');
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'prompt-raw-save.ts') ],
       {
         encoding: 'utf8',

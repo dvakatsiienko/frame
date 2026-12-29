@@ -44,7 +44,6 @@ home/.claude/shelf/fleet/threads.json
 home/.claude/shelf/fleet/threads.json.lock
 home/.claude/shelf/fleet/threads.json.*.sync
 home/.claude/shelf/logs/hang-heal/
-home/.claude/shelf/board/parked-holds/
 home/.claude/shelf/board/reactions/
 home/.claude/shelf/seen/you-should-know/
 home/.claude/shelf/fleet/lane-rounds.json
@@ -157,7 +156,7 @@ home/.claude/.update.lock
 
 # codie worktrees (embedded checkouts), the same location cc uses
 .claude/worktrees/
-import/raycast/backups/*.rayconfig
+*.rayconfig
 
 # vitest json reporter output
 .vitest/
@@ -174,3 +173,9 @@ recipes/*/last/
 
 # turbo-frame (FRM-740): the cache and run summaries, local only
 .turbo
+
+# his practice drawings in vellum
+vellum/playground.canvas.json
+vellum/test-dima.canvas.json
+vellum/playground.blueprint.json
+vellum/test-dima.blueprint.json

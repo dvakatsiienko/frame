@@ -96,7 +96,7 @@ describe('finding the manifests', () => {
         '  - "!apps/ignored"',
         '',
         'minimumReleaseAgeExclude:',
-        '  - biome-config-polished',
+        '  - oxc-config-polished',
         '',
       ].join('\n'),
     });

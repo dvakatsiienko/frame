@@ -121,7 +121,7 @@ function forgetPasted(paths) {
   for (const path of paths)
     if (ours.some((dir) => path.startsWith(dir))) unlink(path).catch(() => {});
 }
-// how long a press given up by time says so: long enough to be seen when he looks back at the board
+// how long a press given up by time says so: long enough to be seen when he looks back at the deck
 const GIVEN_UP_NOTE_MS = 30 * 1000;
 // the trout's picture is drawn at 272 × 194 (T7), the leap's steps in its 280 × 200 units
 const LEAP_SCALE = 272 / 280;
@@ -213,6 +213,7 @@ export default class Deck extends View {
   orbitView = createOrbitView({
     act:           (cx, s, ask, act) => this.presses.act(cx, s, ask, act),
     addSteerFiles: (cx, key, paths) => this.addSteerFiles(cx, key, paths),
+    audioApp:      () => this.audioApp,
     cards:         () => this.cards,
     chipsOf:       (t, key, isLocked) => this.chipsOf(t, key, isLocked),
     files:         () => this.files,

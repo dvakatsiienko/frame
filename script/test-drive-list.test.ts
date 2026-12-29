@@ -23,7 +23,7 @@ beforeAll(() => {
 });
 
 const gate = (command: string) =>
-  execFileSync('node', [ copy, '--spawn-hook' ], {
+  execFileSync('bun', [ copy, '--spawn-hook' ], {
     encoding: 'utf8',
     input:    JSON.stringify({ tool_input: { command } }),
     timeout:  10_000,
@@ -99,7 +99,7 @@ describe('--check', () => {
       `---\nstatus: live\nuntil: 2099-01-01\n${ head }---\nright if\n`,
     );
 
-    return spawnSync('node', [ copy, '--check' ], {
+    return spawnSync('bun', [ copy, '--check' ], {
       encoding: 'utf8',
       timeout:  10_000,
     }).stdout;
@@ -119,6 +119,9 @@ describe('--check', () => {
     expect(check('kill-read: 2020-01-01 not fired, 1 of 2\n')).not.toContain(
       'fixture-kill',
     );
+    expect(
+      check("kill-read: '2020-01-01 — read: not fired, 1 of 2'\n"),
+    ).not.toContain('fixture-kill');
     expect(check('kill-read: 2098-01-01\n')).not.toContain('fixture-kill');
   });
 });

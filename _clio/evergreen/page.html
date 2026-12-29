@@ -90,28 +90,28 @@ footer{padding-top:16px;font-size:13px;color:var(--muted);border-top:1px solid v
 <section>
   <div class="sec-head"><h2>🤖 Claude Code and the agent tools</h2><p>2.1.334 → 2.1.339</p></div>
   <div class="rows">
-    <div class="row"><div class="name">Claude Code</div><div><p>The status line's context bar now counts against the auto-compact point, like <code>/context</code>, so it reads higher than before. A new hook says who stopped a turn, and skills can run in the background. <a href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
-    <div class="row"><div class="name">🌟 AI SDK 7.1</div><div><p>Correct an agent while it runs, let the model write code that calls tools, and retry a stream that stalls. The retry fits x-com-chat's Groq calls. <a href="https://github.com/vercel/ai/releases/tag/ai%407.1.0">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">parallel-cli 1.1</div><div><p>A 1.0 with nothing broken, plus a <code>usage get</code> that shows what the API billed. <a href="https://github.com/parallel-web/parallel-web-tools/releases/tag/v1.1.0">notes</a></p></div></div>
+    <div class="row"><div class="name">Claude Code</div><div><p>The status line's context bar now counts against the auto-compact point, like <code>/context</code>, so it reads higher than before. A new hook says who stopped a turn, and skills can run in the background. <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 AI SDK 7.1</div><div><p>Correct an agent while it runs, let the model write code that calls tools, and retry a stream that stalls. The retry fits x-com-chat's Groq calls. <a target="_blank" rel="noopener" href="https://github.com/vercel/ai/releases/tag/ai%407.1.0">notes</a> <span class="chip wait">your word</span></p></div></div>
+    <div class="row"><div class="name">parallel-cli 1.1</div><div><p>A 1.0 with nothing broken, plus a <code>usage get</code> that shows what the API billed. <a target="_blank" rel="noopener" href="https://github.com/parallel-web/parallel-web-tools/releases/tag/v1.1.0">notes</a></p></div></div>
   </div>
 </section>
 
 <section>
   <div class="sec-head"><h2>⚡ The frontend stack</h2><p>frame and bytes</p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 biome 2.6.10</div><div><p>About 15 % faster by its own count, and a new set of Convex rules. They would already flag x-com-chat: a query that loads a whole table, and a function with no argument check. <a href="https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.10">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">vite 8.4</div><div><p>Errors name the plugin that threw, and a failed CSS preload is retried. <a href="https://github.com/vitejs/vite/releases/tag/v8.4.1">notes</a></p></div></div>
-    <div class="row"><div class="name">jotai 3.1</div><div><p>A value set while a component is hidden shows when it comes back. Atelier's checks and tests pass on it. <a href="https://github.com/pmndrs/jotai/releases/tag/v3.1.0">notes</a></p></div></div>
-    <div class="row"><div class="name">charm: bubbletea, glamour</div><div><p>x's screens can ask Rex to reopen them after a restart, and markdown links can show only their text. <a href="https://github.com/charmbracelet/glamour/releases/tag/v2.1.0">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 biome 2.6.10</div><div><p>About 15 % faster by its own count, and a new set of Convex rules. They would already flag x-com-chat: a query that loads a whole table, and a function with no argument check. <a target="_blank" rel="noopener" href="https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.10">notes</a> <span class="chip wait">your word</span></p></div></div>
+    <div class="row"><div class="name">vite 8.4</div><div><p>Errors name the plugin that threw, and a failed CSS preload is retried. <a target="_blank" rel="noopener" href="https://github.com/vitejs/vite/releases/tag/v8.4.1">notes</a></p></div></div>
+    <div class="row"><div class="name">jotai 3.1</div><div><p>A value set while a component is hidden shows when it comes back. Atelier's checks and tests pass on it. <a target="_blank" rel="noopener" href="https://github.com/pmndrs/jotai/releases/tag/v3.1.0">notes</a></p></div></div>
+    <div class="row"><div class="name">charm: bubbletea, glamour</div><div><p>x's screens can ask Rex to reopen them after a restart, and markdown links can show only their text. <a target="_blank" rel="noopener" href="https://github.com/charmbracelet/glamour/releases/tag/v2.1.0">notes</a></p></div></div>
   </div>
 </section>
 
 <section>
   <div class="sec-head"><h2>🧰 Brew and the CLIs</h2><p>38 brew rows</p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 vhs 2.0</div><div><p>No more headless Chrome: vhs draws the terminal itself, which should be faster and sharper. x's fixture shots carry a sleep for the old lag, worth one re-shoot. <a href="https://github.com/charmbracelet/vhs/releases/tag/v2.0.0">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">zoxide 0.11</div><div><p>Your jump history is now a plain text file you can edit. It already moved over. <a href="https://github.com/ajeetdsouza/zoxide/releases/tag/v0.11.0">notes</a></p></div></div>
-    <div class="row"><div class="name">n8n 2.50.7</div><div><p>📌 Its npm line gets only security fixes now; n8n 3 is Docker only. Running 2.50.7 since today. <a href="https://github.com/n8n-io/n8n/releases/tag/n8n@2.50.7">notes</a> <span class="chip wait">your word</span></p></div></div>
+    <div class="row"><div class="name">🌟 vhs 2.0</div><div><p>No more headless Chrome: vhs draws the terminal itself, which should be faster and sharper. x's fixture shots carry a sleep for the old lag, worth one re-shoot. <a target="_blank" rel="noopener" href="https://github.com/charmbracelet/vhs/releases/tag/v2.0.0">notes</a> <span class="chip wait">your word</span></p></div></div>
+    <div class="row"><div class="name">zoxide 0.11</div><div><p>Your jump history is now a plain text file you can edit. It already moved over. <a target="_blank" rel="noopener" href="https://github.com/ajeetdsouza/zoxide/releases/tag/v0.11.0">notes</a></p></div></div>
+    <div class="row"><div class="name">n8n 2.50.7</div><div><p>📌 Its npm line gets only security fixes now; n8n 3 is Docker only. Running 2.50.7 since today. <a target="_blank" rel="noopener" href="https://github.com/n8n-io/n8n/releases/tag/n8n@2.50.7">notes</a> <span class="chip wait">your word</span></p></div></div>
     <div class="row"><div class="name">lima, mole, railway</div><div><p>Faster VM restarts, <code>mo uninstall --keep-data</code>, and logs from Railway in the terminal.</p></div></div>
   </div>
 </section>
@@ -119,9 +119,9 @@ footer{padding-top:16px;font-size:13px;color:var(--muted);border-top:1px solid v
 <section>
   <div class="sec-head"><h2>📲 The apps</h2></div>
   <div class="rows">
-    <div class="row"><div class="name">superwhisper 3.6</div><div><p>A new offline voice model by default, and dictation with AirPods no longer loses the first words. <a href="https://superwhisper.com/changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">Linear</div><div><p>Documents for specs and wikis beside projects. Ours stay in the repos. <a href="https://linear.app/changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">Wispr Flow (iPhone)</div><div><p>Start Notetaker from the Action Button or a Lock Screen widget. <a href="https://wisprflow.ai/whats-new">notes</a></p></div></div>
+    <div class="row"><div class="name">superwhisper 3.6</div><div><p>A new offline voice model by default, and dictation with AirPods no longer loses the first words. <a target="_blank" rel="noopener" href="https://superwhisper.com/changelog">notes</a></p></div></div>
+    <div class="row"><div class="name">Linear</div><div><p>Documents for specs and wikis beside projects. Ours stay in the repos. <a target="_blank" rel="noopener" href="https://linear.app/changelog">notes</a></p></div></div>
+    <div class="row"><div class="name">Wispr Flow (iPhone)</div><div><p>Start Notetaker from the Action Button or a Lock Screen widget. <a target="_blank" rel="noopener" href="https://wisprflow.ai/whats-new">notes</a></p></div></div>
   </div>
 </section>
 

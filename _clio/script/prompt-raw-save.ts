@@ -37,7 +37,7 @@ export function dimasText(prompt: string) {
     : undefined;
 }
 
-// the groom gate every prompt, not only at a siesta: the day's prompts older than 10 minutes and its orbit steers with no groom
+// the groom gate every prompt, not only at a siesta: the day's prompts older than an hour and its orbit steers with no groom
 export function groomNudge(
   dayText: string,
   day: string,
@@ -51,7 +51,7 @@ export function groomNudge(
   ];
 
   return late.length > 0
-    ? `🔴 ${ late.length } prompt(s) or steer(s) ungroomed: ${ late.join(' ') } — node script/prompt-groom.ts <HH:MM|oN>, or a no-wish line`
+    ? `🔴 ${ late.length } prompt(s) or steer(s) ungroomed: ${ late.join(' ') } — bun script/prompt-groom.ts <HH:MM|oN>, or a no-wish line`
     : undefined;
 }
 
@@ -80,7 +80,7 @@ export function flywayNudge(check: () => string): string[] {
 // a red shows one prompt late, and no prompt waits for it
 // one run at a time, 20 s at most: a hung check is told, never read as green, and never piles up
 const LEAVE_A_RUN =
-  'find "$2.lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null; mkdir "$2.lock" 2>/dev/null || exit 0; timeout 20 node "$1" --flyway > "$2.$$" 2>/dev/null || echo "🔴 $3 not checked: the last background run failed" >> "$2.$$"; mv "$2.$$" "$2"; rmdir "$2.lock"';
+  'find "$2.lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null; mkdir "$2.lock" 2>/dev/null || exit 0; timeout 20 bun "$1" --flyway > "$2.$$" 2>/dev/null || echo "🔴 $3 not checked: the last background run failed" >> "$2.$$"; mv "$2.$$" "$2"; rmdir "$2.lock"';
 export function lastFlywayCheck(
   file: string,
   own: string,
@@ -271,25 +271,30 @@ function saveHerdrJoins(
   }
 }
 
-// a thread's turn cannot end while a prompt or steer of his waits past 10 minutes for a groom (dima's o76, 2026-11-09; FRM-680, 3 Dec)
+// a thread's turn cannot end while a prompt or steer of his waits past 70 minutes for a groom (dima's o76, 2026-11-09; FRM-680, 3 Dec)
 export const GROOM_BLOCK_AT = 1;
 export function groomBlock(
   dayText: string,
   day: string,
   now: string,
   noWishText: string,
-  steerIds: string[] = [],
+  steers: { hhmm: string; key: string }[] = [],
 ) {
   const [ hh = 0, mm = 0 ] = now.split(':').map(Number);
-  const minutes = Math.max(0, hh * 60 + mm - 10);
-  const cutoff = `${ String(Math.floor(minutes / 60)).padStart(2, '0') }:${ String(minutes % 60).padStart(2, '0') }`;
+  const clockAgo = (ago: number) => {
+    const minutes = Math.max(0, hh * 60 + mm - ago);
+
+    return `${ String(Math.floor(minutes / 60)).padStart(2, '0') }:${ String(minutes % 60).padStart(2, '0') }`;
+  };
   const late = [
-    ...ungroomedPrompts(dayText, day, cutoff, noWishText).map((p) => p.hhmm),
-    ...steerIds,
+    ...ungroomedPrompts(dayText, day, clockAgo(10), noWishText).map(
+      (p) => p.hhmm,
+    ),
+    ...steers.filter((s) => s.hhmm <= clockAgo(70)).map((s) => s.key),
   ];
 
   return late.length >= GROOM_BLOCK_AT
-    ? `🔴 ${ late.length } prompt(s) or steer(s) wait past 10 min for a groom: ${ late.join(' ') }. groom them before the turn ends: node script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
+    ? `🔴 ${ late.length } prompt(s) or steer(s) wait past 70 min for a groom: ${ late.join(' ') }. groom them before the turn ends: bun script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
     : undefined;
 }
 
@@ -310,13 +315,11 @@ function threadDay(thread: string, now: Date, transcriptPath?: string) {
 
   return {
     day,
-    dayText:  existsSync(file) ? readFileSync(file, 'utf8') : '',
+    dayText: existsSync(file) ? readFileSync(file, 'utf8') : '',
     file,
     noWishText,
-    now:      now.toLocaleTimeString('sv').slice(0, 5),
-    steerIds: ungroomedSteersToday(day, noWishText, transcriptPath).map(
-      (s) => s.id,
-    ),
+    now:     now.toLocaleTimeString('sv').slice(0, 5),
+    steers:  ungroomedSteersToday(day, noWishText, transcriptPath),
   };
 }
 
@@ -333,13 +336,7 @@ if (import.meta.main && process.argv[ 2 ] === '--stop') {
   }
   if (!input.stop_hook_active && thread !== undefined) {
     const d = threadDay(thread, new Date(), input.transcript_path);
-    const reason = groomBlock(
-      d.dayText,
-      d.day,
-      d.now,
-      d.noWishText,
-      d.steerIds,
-    );
+    const reason = groomBlock(d.dayText, d.day, d.now, d.noWishText, d.steers);
     if (reason) console.log(JSON.stringify({ decision: 'block', reason }));
   }
 } else if (import.meta.main) {
@@ -369,7 +366,13 @@ if (import.meta.main && process.argv[ 2 ] === '--stop') {
     appendFileSync(file, entryFor(text, now));
     console.log(`raw saved · ${ file }:${ line }`);
     const d = threadDay(thread, now, transcript_path);
-    const nudge = groomNudge(d.dayText, d.day, d.now, d.noWishText, d.steerIds);
+    const nudge = groomNudge(
+      d.dayText,
+      d.day,
+      d.now,
+      d.noWishText,
+      d.steers.map((s) => s.key),
+    );
     if (nudge) console.log(nudge);
     // each thread sees its own flyway's reds: main's are main's to fix, never a wing's noise
     const own = thread

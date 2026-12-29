@@ -26,7 +26,7 @@ const KIND_ORDER = [ 'yes', 'replay', 'mood' ] as const;
 const KIND_WORDS = {
   mood:   'mood',
   replay: 'replay: ask him why if he gave none',
-  yes:    'yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask',
+  yes:    'yes: that proposal only; a push, delete, merge, post or payment needs its orbit ask, or your message quoting that one command',
 } as const satisfies Record<ReactionKind, string>;
 
 // his yes on an agent's message that asks one command (FRM-742): the command, or nothing when the message quotes several,

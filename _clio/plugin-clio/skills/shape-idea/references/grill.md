@@ -20,7 +20,7 @@ read before every grill round: `clio:shape-idea` step 1–2, `clio:shape-lane` �
 
 - **a grill runs through shape-idea, never a pick** (dima, 2026-11-13: «for next stuff we grill with you or wing 1 - we use shape-idea»; o58): a new app, a new feature, a change to how a product part works, or any wish we grill; plain, mechanical work is a full ticket folded straight away, never a thin one
 - one grill or review with him at a time, the next after his answers (PK-377:W25); a grill starts only with him present
-- a round is written first to `.scratch/<area>/grill-<n>-proposal.md`, opening with the W-lines it settles copied verbatim; `node script/wish-cover.ts` exits 0 on it; the write wakes crow in any thread, the round printing after her note (waited for by its wake id in `~/.local/state/crow/notes.jsonl`) or after 3 min with none, named; her note is folded, and only the refined round prints, once, never a printed round amended after (dima, 2026-10-22: a reprint after her catch made him read the round twice)
+- a round is written first to `.scratch/<area>/grill-<n>-proposal.md`, opening with the W-lines it settles copied verbatim; `bun script/wish-cover.ts` exits 0 on it; the write wakes crow in any thread, the round printing after her note (waited for by its wake id in `~/.local/state/crow/notes.jsonl`) or after 3 min with none, named; her note is folded, and only the refined round prints, once, never a printed round amended after (dima, 2026-10-22: a reprint after her catch made him read the round twice)
 - a round ends when he answers it whole; a steer on any question opens the next round
 
 ## his steers

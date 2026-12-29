@@ -12,7 +12,7 @@ dima, 2026-11-13 (FRM-626:W10–W15): his day is messy, he loses track of what e
 
 ## the reads, live
 
-1. the lanes: his words name them, or the ticket he names; none named → every lane `node ~/frame/_clio/script/clio-lanes-radar.ts` shows; called by dispatch or a park → that lane
+1. the lanes: his words name them, or the ticket he names; none named → every lane `bun ~/frame/_clio/script/clio-lanes-radar.ts` shows; called by dispatch or a park → that lane
 2. per lane, two chunks: the running one (its 🛼 glide step, or the lane plan's open step at `~/.local/state/x/lanes/<lane>/lane-plan.md`) and the next in its `blocks` order (`lowtide-peek-lanes`' order); a chunk he names replaces the next
 3. per chunk: `x linear read <ids…> --relations` for the wish, why, done test, worth-it and `## signed` block; its slice tickets from the lane plan's steps when `to-tickets` ran, else the spec's section headings
 4. a read that cannot run prints `not read: <why>` on its line

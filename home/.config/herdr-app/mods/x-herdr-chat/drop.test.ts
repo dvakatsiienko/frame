@@ -17,6 +17,7 @@ const at = vi.hoisted(() => ({
   shared: new Map<string, unknown>(),
   timers: [] as ((() => void) & { ms: number })[],
   typed:  '',
+  wrote:  [] as string[],
 }));
 /** an element, kept in the order made */
 const element = vi.hoisted(() => (...made: unknown[]) => {
@@ -68,7 +69,12 @@ vi.mock('gpui-base', () => ({
   v_flex:                  element,
   v_virtual_list:          element,
 }));
-vi.mock('fs/promises', () => ({}));
+vi.mock('fs/promises', () => ({
+  mkdir:     async () => {},
+  writeFile: async (path: string) => {
+    at.wrote.push(path);
+  },
+}));
 vi.mock('herdr', () => ({
   agents:  () => at.agents,
   appHome: () => '/app',
@@ -97,6 +103,7 @@ vi.stubGlobal('localStorage', {
   setItem:    () => {},
 });
 
+const { createDrawnStamp } = await import('./drawn-stamp.js');
 const { createHeardAsks } = await import('./heard-asks.js');
 const { default: Chat } = await import('./main.js');
 const { NAMES_KEY } = await import('./thread-keys.js');
@@ -108,6 +115,7 @@ const cx = {
   timer:  {
     after: (ms: number, run: (c: unknown) => void) =>
       at.timers.push(Object.assign(() => run(cx), { ms })),
+    every: () => {},
   },
 };
 const addFiles = vi.fn();
@@ -145,12 +153,13 @@ const chat = (over: Record<string, unknown> = {}) => {
       isRead:  () => true,
       isStart: () => false,
     }),
-    findBar: quiet({ find: { state: { isOpen: false } } }),
-    list:    quiet(),
-    model:   { rows: [] },
-    note:    null,
-    opening: quiet(),
-    pickers: quiet({
+    drawnStamp: quiet(),
+    findBar:    quiet({ find: { state: { isOpen: false } } }),
+    list:       quiet(),
+    model:      { rows: [] },
+    note:       null,
+    opening:    quiet(),
+    pickers:    quiet({
       confirmView: () => null,
       isOpen:      () => false,
       note:        () => null,
@@ -158,7 +167,7 @@ const chat = (over: Record<string, unknown> = {}) => {
     picks:          quiet(),
     pictures:       quiet({ isOpen: () => false }),
     quill:          quiet({ addFiles, box: () => ({}) }),
-    quillMini:      quiet({ isOpen: () => false }),
+    quillMini:      quiet({ isComingBack: () => false, isOpen: () => false }),
     rows:           quiet({ shown: () => [] }),
     settingsWindow: null,
     tab:            quiet({ draw: () => null }),
@@ -233,6 +242,113 @@ test('with the real quill and pickers drawn, two take a drop: the open picker ov
     ],
     [ 'on_drop' ],
   ]);
+});
+
+// FRM-784: a note box a reload took gets the keyboard back once its thread is read, unless he went elsewhere first
+describe('the note box a reload took', () => {
+  const back = (
+    between: (now: { error: string | null }) => void,
+    late = () => {},
+  ) => {
+    const focus = vi.fn();
+    const now = { error: null as string | null, isBack: false, isRead: false };
+    at.shared.set('tab.stops.x-herdr-orbit', [ 'steer' ]);
+    at.layout = { mod: 'x-herdr-orbit' };
+    const view = chat({
+      feed: quiet({
+        address: () => 't1',
+        error:   () => now.error,
+        file:    () => '/t.jsonl',
+        follow:  () => false,
+        isRead:  () => now.isRead,
+        isStart: () => false,
+      }),
+      quillMini: quiet({
+        focus,
+        isComingBack: () => !now.isBack,
+        isOpen:       () => now.isBack,
+        isWritable:   () => now.isBack,
+      }),
+    });
+    const draw = (beforeTimers = () => {}) => {
+      view.render(cx);
+      beforeTimers();
+
+      for (const run of at.timers.splice(0)) run();
+    };
+    draw();
+    now.isBack = true;
+    draw();
+    between(now);
+    draw();
+    // a box he left again leaves the note's no claim
+    at.shared.set('tab.held', null);
+    now.error = null;
+    now.isRead = true;
+    draw(late);
+    at.layout = null;
+
+    return focus.mock.calls.length;
+  };
+
+  test.each([
+    [ 'has it when he stayed', () => {}, 1 ],
+    [
+      'leaves it to a steer box he went to',
+      () => at.shared.set('tab.held', 'steer'),
+      0,
+    ],
+    [
+      'leaves it to the quill he went to',
+      () => at.shared.set('tab.held', 'quill'),
+      0,
+    ],
+    [
+      'takes nothing long after a read that failed',
+      (now: { error: string | null }) => {
+        now.error = 'no';
+      },
+      0,
+    ],
+  ])('%s', (_what, between, times) => {
+    expect(back(between)).toBe(times);
+  });
+
+  test('leaves it to a box he goes to in the last 50 ms', () => {
+    expect(
+      back(
+        () => {},
+        () => at.shared.set('tab.held', 'steer'),
+      ),
+    ).toBe(0);
+  });
+});
+
+// FRM-784: `herdr/herdr-mods-land.ts` reads the stamp after its copy, and reloads a chat that left none
+test('a new chat says it drew at its first read thread, once', async () => {
+  let isRead = false;
+  const view = chat({
+    drawnStamp: createDrawnStamp(),
+    feed:       quiet({
+      address: () => 't1',
+      error:   () => null,
+      file:    () => '/t.jsonl',
+      follow:  () => false,
+      isRead:  () => isRead,
+      isStart: () => false,
+    }),
+  });
+  const draw = async () => {
+    view.render(cx);
+
+    for (const run of at.timers.splice(0)) await run();
+  };
+  await draw();
+  expect(at.wrote).toEqual([]);
+  isRead = true;
+  await draw();
+  await draw();
+  expect(at.wrote).toEqual([ '/app/data/x-herdr-chat/drawn.json' ]);
 });
 
 describe('a file dropped on the chat’s header', () => {
@@ -556,22 +672,25 @@ describe('the quill-mini', () => {
 // FRM-620:W84: the quill is not drawn while the thread opens, so a focus given at the switch was lost with it
 describe('a thread he switches to', () => {
   type Over = {
-    file?:      string;
-    hasPicker?: boolean;
-    hasViewer?: boolean;
-    held?:      string;
-    isHere?:    boolean;
-    isLoaded?:  boolean;
-    stops?:     string[];
+    file?:         string;
+    hasPicker?:    boolean;
+    hasViewer?:    boolean;
+    held?:         string;
+    isComingBack?: boolean;
+    isHere?:       boolean;
+    isLoaded?:     boolean;
+    stops?:        string[];
   };
   const open = (over: Over = {}) => {
     const focused: string[] = [];
     const state = {
       file:         over.file ?? null,
+      isComingBack: Boolean(over.isComingBack),
       isFresh:      true,
       isOpening:    true,
       isPickerOpen: Boolean(over.hasPicker),
       isViewerOpen: Boolean(over.hasViewer),
+      isWritable:   false,
     };
     at.shared.set('tab.held', over.held ?? null);
     at.shared.set('tab.stops.x-herdr-orbit', over.stops ?? []);
@@ -607,6 +726,12 @@ describe('a thread he switches to', () => {
         },
         isOpen:   () => state.isViewerOpen,
         keepKeys: () => {},
+      }),
+      quillMini: quiet({
+        focus:        () => focused.push('mini'),
+        isComingBack: () => state.isComingBack,
+        isOpen:       () => false,
+        isWritable:   () => state.isWritable,
       }),
       quill: quiet({
         box:       () => ({}),
@@ -779,6 +904,32 @@ describe('a thread he switches to', () => {
     w.there();
     w.draw();
     expect(w.focused).toEqual([]);
+  });
+
+  test.each([
+    [ 'takes the keyboard', {}, true, [ 'mini' ]],
+    [
+      'leaves it to a steer box he types in',
+      { held: 'steer-a:o1', stops: [ 'steer-a:o1' ] },
+      true,
+      [],
+    ],
+    [ 'gives it to the quill on another thread', {}, false, [ 'quill' ]],
+    [ 'leaves it to the quill he was in', { held: 'quill' }, true, [ 'quill' ]],
+  ])('a note box a reload took %s', (_what, over, isWritable, focused) => {
+    const w = open({ isComingBack: true, isLoaded: false, ...over });
+    w.draw();
+    expect(w.focused).toEqual([]);
+    // its thread is known, its list not drawn yet
+    w.state.isComingBack = false;
+    w.state.isWritable = isWritable;
+    w.state.isOpening = false;
+    w.draw();
+    expect(w.focused).not.toContain('mini');
+    w.there();
+    w.draw();
+    w.draw();
+    expect(w.focused.filter((f) => f !== 'chat')).toEqual(focused);
   });
 
   test('a box he clicked meanwhile keeps the cursor', () => {

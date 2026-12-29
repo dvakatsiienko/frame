@@ -99,7 +99,8 @@ async function harvestSession(wake: Wake, arm: Arm) {
     heldFor: heldFor
       ? { ...heldMapOf(state), [ thread ]: heldFor }
       : heldMapOf(state),
-    leavesFor: turn.path,
+    // a lane's packet holds none of clio's leaves, so a fresh crow is still owed them
+    leavesFor: wake.mode === 'lane' ? state.leavesFor : turn.path,
   });
   appendNoteOnce(NOTES_PATH, noteOf(wake, arm, 'session', turn.run));
   log(`session: note logged (${ turn.run.seconds } s)`);

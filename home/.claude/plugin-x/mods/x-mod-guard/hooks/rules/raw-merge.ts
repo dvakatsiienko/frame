@@ -139,7 +139,7 @@ function rawMerge(c: Command) {
 export const rawMerges = (command: string, cwd: string) =>
   commandsDeep(command, cwd).flatMap((c) => rawMerge(c) ?? []);
 
-// after the required check went, nothing on github stops a raw merge reaching production (dima's o48, BYT-94); merge-auto
+// after the required check went, nothing on github stops a raw merge reaching production (dima's o48, BYT-94); land-on-main
 // lands a linked stack itself, so his tick on an ask quoting `gh stack merge <n>` is that door
 export function rawMergeRefused(
   merges: { isStack?: boolean; isUnread?: boolean; pr: string | undefined }[],
@@ -149,8 +149,8 @@ export function rawMergeRefused(
 
   return {
     door: isAllUnread
-      ? `write the query or the endpoint inline in the call, if it merges nothing; a merge goes through x lane merge-auto <pr>, or ${ TICK_DOOR }`
-      : `x lane merge-auto <pr>, or ${ TICK_DOOR }`,
+      ? `write the query or the endpoint inline in the call, if it merges nothing; a merge goes through x lane land-on-main <pr>, or ${ TICK_DOOR }`
+      : `x lane land-on-main <pr>, or ${ TICK_DOOR }`,
     rule:    'raw-merge',
     targets: merges.map((m) => m.pr ?? 'gh merge'),
     why:     isAllUnread
@@ -166,6 +166,8 @@ export const RELEASE_BRAKE: Refusal = {
   targets: [ 'merge-brake' ],
   why:     'the brake stops every merge until dima takes it off',
 };
+// the verb's name, and the one it takes with FRM-786
+const LAND_VERBS = new Set([ 'land-on-main', 'merge-auto' ]);
 // x takes its own flags before the family (`x --json lane merge-auto …`), so the words are found past them
 export const releasesBrake = (command: string, cwd: string) =>
   commandsDeep(command, cwd).some((c) => {
@@ -176,7 +178,9 @@ export const releasesBrake = (command: string, cwd: string) =>
     return (
       lane >= 0 &&
       words.slice(0, lane).every((w) => w.startsWith('-')) &&
-      words.slice(lane + 1).find((w) => !w.startsWith('-')) === 'merge-auto' &&
+      LAND_VERBS.has(
+        words.slice(lane + 1).find((w) => !w.startsWith('-')) ?? '',
+      ) &&
       words.some(
         (w) => w === '--release-brake' || w.startsWith('--release-brake='),
       )

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -38,6 +39,11 @@ type prCheck struct {
 	URL   string `json:"url,omitempty"`
 	// a commit status's own words: vercel reports a skipped deploy as success, and only this says so
 	Description string `json:"description,omitempty"`
+	// a red actions job alone: the step that failed, and the lines it says so in
+	Step  string   `json:"step,omitempty"`
+	Lines []string `json:"lines,omitempty"`
+	// github gives an actions job and its check run one id
+	job int64
 }
 
 type prComment struct {
@@ -55,6 +61,7 @@ type prRead struct {
 	repo, pr, title, state, mergeState, branch, head, read, since string
 	checks                                                        []prCheck
 	feeds                                                         [][]prComment
+	rerun                                                         ordered
 }
 
 func (p prRead) envelope() ordered {
@@ -62,6 +69,9 @@ func (p prRead) envelope() ordered {
 		{"head", p.head}, {"read", p.read}}
 	if p.since != "" {
 		data = append(data, kv{"since", p.since})
+	}
+	if p.rerun != nil {
+		data = append(data, kv{"rerun", p.rerun})
 	}
 	data = append(data, kv{"checks", p.checks})
 	for i, feed := range prFeeds {
@@ -93,13 +103,13 @@ func ghPr(r *Run, args []string, flags Flags) (any, error) {
 	}
 	var since time.Time
 	if raw, _ := flags["since"].(string); raw != "" {
-		parsed, err := time.Parse(time.RFC3339, raw)
-		if err != nil {
-			return nil, usageFail("--since "+raw+" is not an RFC 3339 time", "x gh pr "+n+" --since 2026-10-09T15:00:00Z")
+		at, ok := sinceTime(raw, time.Now())
+		if !ok {
+			return nil, usageFail("--since takes "+sinceForms+", not "+raw, "x gh pr "+n+" --since 2h")
 		}
-		since = parsed
+		since = at
 	}
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "x gh pr "+n+" --repo <owner/name>")
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +146,12 @@ func ghPr(r *Run, args []string, flags Flags) (any, error) {
 		}
 		if read.checks, err = checksOf(asCodie, base, pr.Head.Sha); err != nil {
 			return
+		}
+		nameReds(asCodie, base, read.checks)
+		if flags["rerun"] == true {
+			if read.rerun, err = rerunFailed(base, n, pr.Head.Ref, pr.Head.Sha); err != nil {
+				return
+			}
 		}
 		for i, feed := range prFeeds {
 			var comments []ghComment
@@ -183,6 +199,10 @@ func commentsOf(comments []ghComment, since time.Time) []prComment {
 // github keeps two kinds: check runs (actions, apps) and commit statuses (vercel); the pr page shows both
 func checksOf(as, base, sha string) ([]prCheck, error) {
 	type run struct {
+		ID  int64 `json:"id"`
+		App struct {
+			Slug string `json:"slug"`
+		} `json:"app"`
 		Name       string `json:"name"`
 		Status     string `json:"status"`
 		Conclusion string `json:"conclusion"`
@@ -208,31 +228,41 @@ func checksOf(as, base, sha string) ([]prCheck, error) {
 		if c.Status != "completed" {
 			state = c.Status
 		}
-		checks = append(checks, prCheck{Name: c.Name, State: state, URL: c.URL})
+		check := prCheck{Name: c.Name, State: state, URL: c.URL}
+		if c.App.Slug == "github-actions" {
+			check.job = c.ID
+		}
+		checks = append(checks, check)
 	}
 	// the statuses list holds every state a context went through, newest first: the first one counts
 	seen := map[string]bool{}
 	for _, s := range statuses {
 		if !seen[s.Context] {
 			seen[s.Context] = true
-			checks = append(checks, prCheck{s.Context, s.State, s.URL, s.Description})
+			checks = append(checks, prCheck{Name: s.Context, State: s.State, URL: s.URL, Description: s.Description})
 		}
 	}
 	slices.SortStableFunc(checks, func(a, b prCheck) int { return strings.Compare(a.Name, b.Name) })
 	return checks, nil
 }
 
-func repoOf(flags Flags) (string, error) {
-	if repo, _ := flags["repo"].(string); repo != "" {
+// repoOf is the github repo a call names: `--repo` as owner/name, or as a clone's path, else the cwd's origin
+func repoOf(flags Flags, usage string) (string, error) {
+	repo, _ := flags["repo"].(string)
+	dir := ""
+	// owner/name is a relative path too, and the slug wins
+	if repo != "" && strings.ContainsRune("/.~", rune(repo[0])) {
+		dir = expandHome(repo)
+	} else if repo != "" {
 		if !repoSlug.MatchString(repo) {
-			return "", usageFail(repo+" is not owner/name", "x gh pr <pr number> --repo dvakatsiienko/frame")
+			return "", usageFail(repo+" is neither owner/name nor a clone's path", usage)
 		}
 		return repo, nil
 	}
-	if slug := originSlugIn(""); slug != "" {
+	if slug := originSlugIn(dir); slug != "" {
 		return slug, nil
 	}
-	return "", usageFail("no github origin here to read the repo from", "x gh pr <pr number> --repo <owner/name>")
+	return "", usageFail("no github origin in "+cmp.Or(repo, "this dir")+" to read the repo from", usage)
 }
 
 // the one door to a dir's owner/name: x-mod-guard calls it on a merge line, so no mod parses a remote itself
@@ -290,7 +320,7 @@ func ghPages[T any](as, target, key string) ([]T, error) {
 		var items []T
 		if err := json.Unmarshal(raw, &items); err != nil {
 			path := strings.TrimPrefix(target, githubBase()+"/")
-			return nil, &Fail{Msg: "github answered a page x cannot read at " + path, Next: ghAPINext(as, path)}
+			return nil, &Fail{Msg: "github answered a page x cannot read at " + path, Next: ghAPINext(as, path, http.StatusOK, "")}
 		}
 		all = append(all, items...)
 		target = ""
@@ -302,12 +332,28 @@ func ghPages[T any](as, target, key string) ([]T, error) {
 }
 
 func ghFetch(as, target string, into any) (http.Header, error) {
-	_, header, err := ghSend(as, http.MethodGet, target, nil, into)
+	_, header, err := ghGet(as, target, into)
 	return header, err
 }
 
-// ghSend sends one github api request and answers its status too; a body goes as json, a nil into skips the answer
-func ghSend(as, method, target string, body, into any) (int, http.Header, error) {
+// ghGet is one github api read, its status answered too; a failed one may be asked again
+func ghGet(as, target string, into any) (int, http.Header, error) {
+	return ghCall(as, http.MethodGet, target, nil, into, "")
+}
+
+// ghWrite is one github api write. an answer that was lost may stand for a write that landed, and only its caller knows what shows
+// that, so each brings its look: a failed write never offers itself again
+func ghWrite(as, method, target string, body, into any, look string) (int, error) {
+	status, _, err := ghCall(as, method, target, body, into, look)
+	if fail, ok := errors.AsType[*Fail](err); ok && fail.isLost {
+		fail.Msg += "; it may have landed all the same, so look before a second try"
+	}
+	return status, err
+}
+
+// ghCall sends one github api request; a body goes as json, a nil into skips the answer. look is a failure's next, "" for a rest read,
+// which offers itself
+func ghCall(as, method, target string, body, into any, look string) (int, http.Header, error) {
 	token, err := githubToken(as)
 	if err != nil {
 		return 0, nil, err
@@ -325,30 +371,38 @@ func ghSend(as, method, target string, body, into any) (int, http.Header, error)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	path := strings.TrimPrefix(req.URL.Path, "/")
+	asked := path
+	if req.URL.RawQuery != "" {
+		asked += "?" + req.URL.RawQuery
+	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return 0, nil, &Fail{Msg: "github is unreachable: " + err.Error(), Next: ghAPINext(as, path)}
+		return 0, nil, &Fail{Msg: "github is unreachable: " + err.Error(), Next: cmp.Or(look, ghAPINext(as, asked, 0, "")), isLost: true}
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
+	var said struct {
+		Message string `json:"message"`
+	}
+	if resp.StatusCode >= 300 {
+		_ = json.Unmarshal(raw, &said)
+	}
+	next := cmp.Or(look, ghAPINext(as, asked, resp.StatusCode, said.Message))
 	switch {
 	case resp.StatusCode == http.StatusNotFound && as == asCodie:
-		return resp.StatusCode, nil, &Fail{Msg: "github answered 404 for " + path + " — no such pr, or the codie app is not installed on the repo",
-			Next: ghAPINext(as, path)}
+		return resp.StatusCode, nil, &Fail{Msg: "github answered 404 for " + path + " — no such pr, or the codie app is not installed on the repo", Next: next}
 	case resp.StatusCode >= 300:
-		var said struct {
-			Message string `json:"message"`
-		}
-		_ = json.Unmarshal(raw, &said)
 		msg := fmt.Sprintf("github answered %d for %s", resp.StatusCode, path)
 		if said.Message != "" {
 			msg += ": " + said.Message
 		}
-		return resp.StatusCode, nil, &Fail{Msg: msg, Next: ghAPINext(as, path), Log: nonBlank(string(raw))}
+		return resp.StatusCode, nil, &Fail{Msg: msg, Next: next, Log: nonBlank(string(raw)), isLost: resp.StatusCode >= http.StatusInternalServerError}
 	}
-	if into != nil {
+	if text, isText := into.(*string); isText {
+		*text = string(raw)
+	} else if into != nil {
 		if err := json.Unmarshal(raw, into); err != nil {
-			return resp.StatusCode, nil, &Fail{Msg: "github answered json x cannot read at " + path, Next: ghAPINext(as, path)}
+			return resp.StatusCode, nil, &Fail{Msg: "github answered json x cannot read at " + path, Next: next, isLost: true}
 		}
 	}
 	return resp.StatusCode, resp.Header, nil
@@ -358,23 +412,35 @@ func ghSend(as, method, target string, body, into any) (int, http.Header, error)
 func githubToken(as string) (string, error) {
 	token, err := tokenFor(as, "gh")
 	if err != nil {
-		return "", &Fail{Msg: "no gh token for the " + as + " app: " + err.Error(), Next: "x schema as"}
+		return "", tokenFail(as, "gh", err)
 	}
 	if token != "" {
 		return token, nil
 	}
 	got, _ := run("", nil, "", "gh", "auth", "token")
 	if !got.ok || got.out == "" {
-		return "", &Fail{Msg: "gh holds no login to act as dima", Next: "gh auth login", Log: nonBlank(got.log)}
+		return "", &Fail{Msg: "gh gave no token to act as dima: " + cmp.Or(oneLine(got.log), "it said nothing") + "; gh says the same with no login and with a locked keychain", Next: "gh auth status", Log: nonBlank(got.log)}
 	}
 	return got.out, nil
 }
 
-func ghAPINext(as, path string) string {
+// the way on from a failed read: github down, or an answer cut short, is asked again; a refusal stands, so it gets another look. dima's
+// login tells a pr that is not there from an app that is not installed
+func ghAPINext(as, path string, status int, said string) string {
+	wrap := ""
 	if as == asCodie {
-		return "x as codie -- gh api " + path
+		wrap = "x as codie -- "
 	}
-	return "gh api " + path
+	switch {
+	case status == http.StatusNotFound && as == asCodie:
+		return "gh api " + quote(path)
+	// github answers its limits with either status, and only the words of a 403 tell one
+	case status == http.StatusTooManyRequests, status == http.StatusForbidden && strings.Contains(strings.ToLower(said), "rate limit"):
+		return wrap + "gh api rate_limit"
+	case status >= http.StatusBadRequest && status < http.StatusInternalServerError:
+		return wrap + "gh auth status"
+	}
+	return wrap + "gh api " + quote(path)
 }
 
 /* Board */
@@ -396,6 +462,13 @@ func prBoard(p prRead, next string) frame {
 		b.rows = append(b.rows, ui.er.Render("🔴 conflicts with its base: x lane merge-main"))
 	}
 
+	for _, said := range p.rerun {
+		if names, isList := said.value.([]string); isList && len(names) > 0 {
+			b.rows = append(b.rows, ui.fg.Render(clip("started again as dima: "+strings.Join(names, ", "), w)))
+		} else if said.key == "why" {
+			b.rows = append(b.rows, ui.dim.Render(clip("nothing started again: "+said.value.(string), w)))
+		}
+	}
 	b.rows = append(b.rows, "", ui.label.Render(fmt.Sprintf("checks (%d)", len(p.checks))))
 	if len(p.checks) == 0 {
 		b.rows = append(b.rows, "  "+ui.dim.Render("none on the head"))
@@ -409,6 +482,12 @@ func prBoard(p prRead, next string) frame {
 			mark = ui.er
 		}
 		b.rows = append(b.rows, "  "+mark.Render("●")+" "+ui.fg.Render(clip(c.Name, w-24))+"  "+mark.Render(c.State))
+		if c.Step != "" {
+			b.rows = append(b.rows, "    "+ui.dim.Render(clip("in «"+c.Step+"»", w-4)))
+		}
+		for _, line := range c.Lines {
+			b.rows = append(b.rows, "    "+ui.dim.Render(clip(line, w-4)))
+		}
 	}
 
 	for i, feed := range prFeeds {

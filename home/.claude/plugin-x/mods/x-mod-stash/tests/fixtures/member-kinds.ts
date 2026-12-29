@@ -1,6 +1,6 @@
 // FRM-712 exit 6: the members' rows of the kinds table as main held them (e2336e3a) before dima's kinds joined it;
 // they only gain columns, never a changed word. filled from main's table, never by hand; FRM-727 added [answer] and [progress] and moved
-// «an answer» out of the untagged row's words, and let a bare [done] wait
+// «an answer» out of the untagged row's words, and let a bare [done] wait; FRM-792 added [hold]
 export const MEMBER_KINDS = [
   {
     does:    'a question for the receiver',
@@ -32,6 +32,15 @@ export const MEMBER_KINDS = [
     reads:
       'opens with [escalate] or [🪜 escalate], crow’s name before it allowed',
     who: 'any member',
+  },
+  {
+    does:    'a stop: this lane merges nothing until you answer its sender',
+    example: '[hold] the security read found a leak, wait for the fix',
+    isTag:   true,
+    kind:    'hold',
+    lands:   'pushes',
+    reads:   'opens with [hold]',
+    who:     'any member',
   },
   {
     does:    'an answer to her question',
@@ -77,7 +86,7 @@ export const MEMBER_KINDS = [
     who:     'any member',
   },
   {
-    does:    'a receipt or a steer; an answer to her question inside its window pushes',
+    does:    'a receipt or a steer; an answer to her question inside its window pushes, and a landing her tilde or her own lane member tells',
     example: 'step 2 landed',
     kind:    'untagged',
     lands:   'waits',

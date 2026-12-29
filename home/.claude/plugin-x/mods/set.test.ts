@@ -37,6 +37,16 @@ test('a switch flips one key and keeps the rest of the store', () => {
   ).toEqual({ other: 1, shown: { 'stash.a': true, 'stash.b': false } });
 });
 
+test('the deck switch is written under its old name too, and an old name written later is believed', () => {
+  expect(withPart({}, 'stash.deck', false)).toEqual({
+    shown: { 'stash.board': false, 'stash.deck': false },
+  });
+  const later = { shown: { 'stash.board': false, 'stash.deck': true } };
+  expect(withPart(later, 'stash.a', true)).toEqual({
+    shown: { 'stash.a': true, 'stash.board': false, 'stash.deck': false },
+  });
+});
+
 test('a switch writes into a store with no shown yet', () => {
   expect(withPart({}, 'stash.a', true)).toEqual({
     shown: { 'stash.a': true },

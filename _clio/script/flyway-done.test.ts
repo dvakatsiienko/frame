@@ -43,13 +43,13 @@ function pocketWith(lines: string[], notes = '') {
     `---\nid: PK-1\ntitle: 'flyway: wing 9'\nstatus: open\nlabels:\n  - clio-wing-9\npriority: now\ntype: task\n---\n\n## Acceptance Criteria\n<!-- AC:BEGIN -->\n${ lines.map((l, i) => `- [ ] #${ i + 1 } ${ l }`).join('\n') }\n<!-- AC:END -->\n${ notes ? `\n## Implementation Notes\n\n<!-- SECTION:NOTES:BEGIN -->\n${ notes }\n<!-- SECTION:NOTES:END -->\n` : '' }`,
   );
   const run = (...args: string[]) =>
-    execFileSync('node', [ script, 'PK-1', ...args ], {
+    execFileSync('bun', [ script, 'PK-1', ...args ], {
       encoding: 'utf8',
       env:      { ...process.env, FLYWAY_POCKET: root },
       timeout:  10_000,
     });
   const sweep = (day: string) =>
-    execFileSync('node', [ script, '--sweep', '--today', day ], {
+    execFileSync('bun', [ script, '--sweep', '--today', day ], {
       encoding: 'utf8',
       env:      { ...process.env, FLYWAY_POCKET: root },
       timeout:  10_000,

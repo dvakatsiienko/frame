@@ -18,6 +18,7 @@ The failure shapes:
 - 🚨 **my own recall is a relay too.** a fact i remember (an api verb, a token lifetime, a
   settings value) gets its source opened before it reaches dima or codie — the same rule as
   for a researcher's claim. the label «verified» is earned by the probe, never by confidence.
+- 🚨 **where something can be lost, «done» and «safe» name their reach**: a deletion, «you can leave it tonight», a closed data risk says what was read and what was not (dima, 2026-12-24).
 - 🚨 **«not reproduced» is said only after the log window around the report is read** — gaps, bursts, the lines either side. a live probe measures now; the log measured then.
 - 🚨 **one observation carries more than one meaning.** before reporting a run as proof of X,
   ask what else it is evidence of.

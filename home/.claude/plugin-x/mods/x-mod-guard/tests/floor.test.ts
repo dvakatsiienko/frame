@@ -45,7 +45,7 @@ const FAMILIES = [
   [ 'rm', 'rm -rf build', 'trash', 'build' ],
   [ 'find -delete', 'find dist -name "*.map" -delete', 'trash', 'dist' ],
   [ 'xargs rm', 'ls | xargs rm', 'trash', 'rm' ],
-  [ 'kill by pattern', 'pkill -f vite', 'claude stop', 'vite' ],
+  [ 'kill by pattern', 'pkill -f vite', 'thread:stop <name>', 'vite' ],
   [ 'kill fed by pgrep', 'kill $(pgrep -f next)', 'claude stop', 'next' ],
   [
     'git reset --hard',
@@ -258,7 +258,7 @@ test("a refusal's event keeps why it was refused", async ($, on) => {
   world(on);
   await bash($, 'rm -rf build');
   expect([ ...store.values() ][ 0 ]).toMatchObject({
-    why: 'rm deletes for good',
+    why: 'rm deletes for good; rerun the rest of the line without the rm',
   });
 });
 

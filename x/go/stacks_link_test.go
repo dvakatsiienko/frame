@@ -170,6 +170,16 @@ func TestStackLinkGivesUpOnTheLockAfterTwoMinutes(t *testing.T) {
 	}
 }
 
+// a lost answer may stand for a link that landed, and only the view tells
+func TestAFailedStackLinkLooksBeforeASecondTry(t *testing.T) {
+	t.Parallel()
+	got, calls := linkWith(t, "1")
+
+	if got.code != 1 || calls != 1 || got.next != "x lane stack view" {
+		t.Fatalf("exit %d after %d links, next %q, want one call and a look\n%s", got.code, calls, got.next, got.stdout)
+	}
+}
+
 func TestStackLinkRefusesAPausedRebaseAtOnce(t *testing.T) {
 	t.Parallel()
 	got, calls := linkWith(t, "7")

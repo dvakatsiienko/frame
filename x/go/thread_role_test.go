@@ -418,3 +418,26 @@ func TestThreadRenameRoleNeverWaitsForABusyThread(t *testing.T) {
 		t.Errorf("the follow log holds %q, want both threads followed", log)
 	}
 }
+
+func TestThreadRenameRoleWaitsOutAHalfWrittenSessionFile(t *testing.T) {
+	t.Parallel()
+	w := newSeatWorld(t)
+	sessions := ""
+	for _, pair := range w.env {
+		if dir, isIt := strings.CutPrefix(pair, "X_SESSIONS="); isIt {
+			sessions = dir
+		}
+	}
+	// cc names a session's file by its pid
+	if err := os.Rename(filepath.Join(sessions, "b.json"), filepath.Join(sessions, fmt.Sprintf("%d.json", w.pids["b"]))); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(sessions, fmt.Sprintf("%d.json", w.pids["b"])), `{"sessionId":"si`)
+	before := read(t, w.mainFile)
+
+	got := scriptX(t, append(w.env, "X_REGISTRY_WAIT=50ms"), "thread", "rename", "sid-b", "--role", "main")
+
+	if got.code == 0 || !strings.Contains(got.out, "half written") || read(t, w.mainFile) != before {
+		t.Errorf("exit %d, main-session %q: want it refused as not known, the seat unmoved\n%s", got.code, read(t, w.mainFile), got.out)
+	}
+}

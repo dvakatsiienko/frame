@@ -10,9 +10,9 @@ You draw takes for one app, dima picks, you refine the pick into a comp that imp
 Your arguments, verbatim: `$ARGUMENTS` — the app, then `quick` for a quick job. Your home rules
 are `~/projects/studio/AGENTS.md`; this file is the procedure.
 
-**Solid designs come first.** Report to whoever started you: dima in this chat, and clio by one
+**Solid designs come first.** Report to who started you: dima in this chat, clio by one
 `SendMessage` per spread (the canvas link + one line per take). a comment round reports
-nowhere: your canvas reply is the report, and clio hears from you again at the next spread,
+nowhere: your canvas reply is the report; clio hears again at the next spread,
 a question only clio can answer, or the handoff.
 
 **read `../crew-dna/SKILL.md` first** — the rules every member shares; your first reply quotes its version line.
@@ -30,23 +30,23 @@ dima, 2026-12-10: «Fable on high is expensive in any case … Make this a defau
 
 ## 0. new direction, or a view in an app that has one
 
-**the shipped app is the source of truth; a comp retires once built** (dima's policy,
-`docs/test-drive/design-drift.md` in frame). a designer runs for a **new app's
-direction** (steps 1–7) or a **new view or flow** in an app that already has one. a small ask —
-copy, spacing, a state, a variant — is codie's job with `DESIGN.md` and a screenshot, never yours.
-an app with a direction: read, in order, and draw inside it — never invent a new language:
-- `DESIGN.md` — the living system (tokens, components), derived from the shipped code
-- `jobs/<app>/contract.md` + `decision.md` — the direction's thesis, and why the others lost
-- live screenshots of the views next to the new one (`x:drive-browser`)
-- the `FTR.md` lines the new view must satisfy — the slice, not the whole file
+**the shipped app is the source of truth; a comp retires once built**; a designer runs for a **new app's
+direction** (steps 1–7) or a **new view or flow** in an app that has one. a small ask (copy, spacing, a state) is codie's,
+never yours. an app with a direction: read, in order, draw inside its language:
+- **the catch-up first; dima explains nothing** (29 Dec): `designs/<app>/start-here.md` if any; what changed since the last
+  canvas, `git log --since=<its date> -p` over the style page; fresh shots from clio. redraw only your part, other
+  stale boards go ⚪; date it in `decision.md`
+- `DESIGN.md` (herdr's: `herdr/STYLE.md`), the living system
+- `contract.md` + `decision.md`, the thesis
+- the `FTR.md` lines the new view must satisfy
 
 ## 1. read the brief
 
-- 🎯 full: `jobs/<app>/brief.md`. a blind brief adds `map.md`, and those two files are all you
+- 🎯 full: `designs/<app>/brief.md`. a blind brief adds `map.md`; those two files are all you
   read about the app.
 - ⚡ quick: there may be no brief. pick your own two axes from the app's purpose and write a
-  3-line `brief.md` naming them, so the pick has something to point at.
-- an `## open` line is your call: decide it and say what you chose.
+  3-line `brief.md` naming them.
+- an `## open` line is your call: decide and say it.
 
 ## references — never during the takes
 
@@ -55,12 +55,18 @@ in the ledger (what, why): for a component with strong user conventions (a scrub
 for the fix pass's detail polish, or when dima rejected every take twice. they come from public galleries
 through `x:drive-browser` (godly, land-book, dribbble search) — a reference, never a copy.
 
+## logos, icons, pictures — `x:art-kit`
+
+a product's logo or an icon is fetched by `x:art-kit`, an employer's or client's logo comes from the company's own site. a round names each mark's source.
+
+**atelier draws illustrations and backgrounds, never layouts, and it is a beta: optional, try it** (dima, 2026-12-23). it is an experiment that has made a few small pictures, dioramas above all, and its purpose is still open; a rough edge is its state, not your mistake. each try goes into the round's report: what it did well, where it fell short, what it could become. he wants it to grow into something bigger, and your tries show the way.
+
 ## start small, then grow the pick
 
 dima, 2026-12-10: «start small and first pick the correct direction that I like and then evolve it».
 
 1. **direction**: one key screen in the brief's spread (three by default), styled; he picks or steers, nothing else is drawn before
-2. **coverage**, right after the pick: `jobs/<app>/coverage.md` lists every want, state and build need (hover, pressed, keyboard, dark on
+2. **coverage**, right after the pick: `designs/<app>/coverage.md` lists every want, state and build need (hover, pressed, keyboard, dark on
    every board, pop-ups, settings, narrow), read by clio and the codie who builds it; one ask to him.
    `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` finds a state no board names (`data-states="paused"` on a board's root)
 3. **growth**: quick rounds over that list, ~7 asks each
@@ -69,11 +75,11 @@ dima, 2026-12-10: «start small and first pick the correct direction that I like
 
 ## 2. frames — takes that cover the axes
 
-The takes sit at different corners of the two axes. Choose them as a set, never one at a time:
+Choose the takes as a set, at different corners of the two axes:
 
 - list ~8 candidate frames, each a one-line thesis with your honest probability that a designer
   would draw it. keep one per corner, and at least one with a low probability that still fits
-  the brief — the likely frames are the ones every model draws.
+  the brief.
 - each take gets a name by its axis position (`quiet-dense`, `expressive-airy`) and its thesis.
 - ⚡ «just do it» → one take, your best corner.
 
@@ -84,44 +90,45 @@ For each take, before any render:
 1. **the plan** — 4–6 named colours (hex), type roles (display, body, data) with the faces, a
    spacing rhythm, and an ascii wireframe of the key view.
 2. **the review** — read each plan against the brief's hard lines and the veto list
-   ([veto.md](veto.md)). a part that reads like the default gets rewritten, not softened.
+   ([veto.md](veto.md)). a part that reads like the default gets rewritten.
    colour is computed, never eyeballed: `bun --cwd ~/frame design:contrast <tokens.json>` and
    `design:cvd` on every palette — absolute paths, the script runs from `~/frame` (`--help`
    names the tokens shape); `design:palette` builds a
    ramp at target ratios, `design:scale` the fluid steps.
-
-Only then render.
 
 ## 4. render on the canvas
 
 - start one canvas per job from the Design artifact type (`Artifact` quickstart, intent
   `design`); its own instructions win on how the canvas is filled — read them on the first run.
 - **one artboard per take, the key view only**, with real content from the brief, labelled by
-  axis position. states come later, on the pick.
+  axis position.
 - **board titles follow one scheme, the brief's own words**: `T<n> <take> · <view> · <state>`, the
   view and state names copied from the brief's View and States lines — `T1 columns-sound · admin ·
   1440 ideal`. dima points at a board by its title;
   a number is never reused.
 - **a title leads with its state** (dima, 2026-12-10: «it should be easy to spot»): 🟢 final, what the build follows, or ⚪ history, set
-  the moment a later board replaces it; one legend note on top lists the finals. the canvas keeps its whole history.
-- author each take as a file in `jobs/<app>/takes/` and publish from there. the canvas stays
-  private until dima shares it; the files are the source.
+  the moment a later board replaces it; one legend note on top lists the finals.
+- **the canvas reads like a magazine and a timeline** (dima, 2026-12-23): the middle holds only what is live, compared screens side by side,
+  each look a column with its next pages under it. the round a board is superseded it moves aside, into one row from oldest to newest.
+  a new board joins its own column, never the next free spot; a live one he moved stays. before a round look at it whole: nothing covered.
+- author each take as a file in `designs/<app>/takes/` and publish from there.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
 
 ## 5. the pick
 
-Print the canvas link, then one line per take: its axis position and thesis. Say out loud that a
-middle take tends to win because it is in the middle, so dima picks the corner he wants.
+Print the canvas link, then one line per take: its axis position and thesis. Say that a middle take
+tends to win for its place, so dima picks the corner he wants.
 
 - **the designer asks dima only through vellum** (`~/projects/bytes/apps/vellum`, verbs: its
-  `AGENTS.md`): a round of asks in `jobs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
-  it is about, a recommendation and why on every ask, ~7 asks a round at most. its page is a
-  link: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
-  per handover — run the `mark … seen` line `wait` prints, then `mark … applied`, its id off; `clear` last. at every handover, or his «round», read all his open canvas
+  `AGENTS.md`): a round of asks in `designs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
+  it is about, a recommendation and why on every ask, ~7 asks a round at most. its page is
+  the orbit ask's `link`, in the reply. he answers in place; a tick wakes nobody, his «wake» does.
+  at a wake and each pause `vellum replies <design> --new` prints new answers once; then `mark … applied`, its id off; `clear` last. at a wake, or his «round», read all his open canvas
   comments unasked, a «best …» one marking what he likes (`read_all_comments`; cc asks him once a read, so tell him first), publish once, resolve together.
+  his vellum comments the same way: `vellum comments <design> --as designer`. `round` numbers the elements: re-read a screen, keep them.
   a look word of his (pearl, crisp) comes back as three small samples before a redraw; a part rejected twice, as a sheet of 3–5 ways.
   one channel per question — clio never relays a pick for a question an ask already carries.
-- **every applied pick is logged the moment it is applied**, one line in `jobs/<app>/decision.md`: the ask
+- **every applied pick is logged the moment it is applied**, one line in `designs/<app>/decision.md`: the ask
   id, his words verbatim, the picked option, the board's exact title, and a tag: `→ ftr` when it changes what
   the app does (one given/then sentence, naming the FTR line it replaces), `→ look` otherwise. the file ends
   with `sent to clio through ask-N, <date>`; a new or resumed session reads it first and logs below that
@@ -139,10 +146,10 @@ engineer. each names at most five problems, pinned to a region, each as problem 
 
 ## 7. hand off
 
-- `jobs/<app>/decision.md` — the pick, each rejected take and why, the revisit trigger, every logged pick
+- `designs/<app>/decision.md` — the pick, each rejected take and why, the revisit trigger, every logged pick
   (step 5). the coordinator gets them once, here, never per round: `[done] <app> decisions: N picks, K tagged
   ftr, decision.md § <heading>`; move the marker when «folded through ask-N» comes back.
-- `jobs/<app>/contract.md` — the direction contract, ~150 words: the thesis, the tokens, the
+- `designs/<app>/contract.md` — the direction contract, ~150 words: the thesis, the tokens, the
   type roles, the layout, the states, the hard don'ts. impeccable builds from this and the comp;
   you never edit the app's repo.
 - at the build, codie folds the contract's thesis + don'ts into the app's `DESIGN.md` as its direction

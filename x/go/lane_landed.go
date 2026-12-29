@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,8 @@ import (
 type landedLine struct {
 	name, detail, fix string
 	ok                bool
+	// a line that holds no landing and still leaves work
+	isChore bool
 }
 
 func (l landedLine) String() string {
@@ -29,15 +32,15 @@ type landedPlan struct {
 	specDir string
 	archive string
 	main    string
-	clean   []string
+	clean   []laneTree
+	// the lane's trees that stay, a line each: one line for them all drops with its clean tree when the list does not read again
+	staying []landedLine
 	// the merged line, the first one printed; --apply runs only past it
 	merged landedLine
 	noSpec bool
-	// a quick lane landed on main with no pr: no merge-auto read its unread messages, so --apply does
+	// a quick lane landed on main with no pr: no land-on-main read its unread messages, so --apply does
 	quick     bool
 	wishCover *landedLine
-	// the clean trees a stale lock alone held, unlocked before their decamp
-	unlocks []string
 	// the lane plan whose closing slice for this ticket is still open, ticked on --apply
 	openClosing string
 	// the merged pr's branch, when one stands; --apply takes it
@@ -45,7 +48,9 @@ type landedPlan struct {
 	// the merged lane-family branches, each with the tips its delete leases on
 	worktreeDrops []worktreeDrop
 	// the other lanes' trees the plan named as swept: --apply takes only these, each read again first
-	swept []string
+	swept []laneTree
+	// why the sweep read nothing, "" when it read
+	sweepErr string
 }
 
 type worktreeDrop struct {
@@ -95,11 +100,37 @@ func landedPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	return plan, nil
 }
 
-// the red lines `x lane landed id` would print, read silently; none for a ticket no lane spec holds, or a read that fails
+// landedLook is the verb's own plan: a lane that has not landed, or a wish no slice cites, refuses here with the whole list, so
+// no plan offers an --apply that must refuse. a close reads landedPlanOf and only warns
+func landedLook(r *Run, args []string, flags Flags) (any, error) {
+	planned, err := landedPlanOf(r, args, flags)
+	if err != nil {
+		return nil, err
+	}
+	plan := planned.(landedPlan)
+	refuse := func(why string, line landedLine) error {
+		return &Fail{Refused: true, Msg: why + ": " + line.detail + "\n" + strings.Join(plan.Lines, "\n"), Next: line.fix, Data: plan}
+	}
+	if !plan.merged.ok {
+		return nil, refuse("the lane has not landed, so nothing is archived or decamped", plan.merged)
+	}
+	// a lost ask is the worst close
+	if line := plan.wishCover; line != nil && !line.ok {
+		return nil, refuse(plan.id+" holds W-lines no slice cites, so nothing is closed", *line)
+	}
+	return plan, nil
+}
+
+// the red lines `x lane landed id` would print, read silently; none for a ticket no lane spec holds. a read that failed is one
+// line for a ticket a spec holds: a close outside a lane, or outside a repo, has nothing to hear
 func landedReds(r *Run, id string) []string {
 	planned, err := landedPlanOf(&Run{verb: r.verb}, []string{id}, Flags{})
 	if err != nil {
-		return nil
+		if len(ticketSpecOf(id).sections) == 0 && archivedSpec(mainCheckout(frameRoot()), id) == "" {
+			return nil
+		}
+		why, _, _ := strings.Cut(err.Error(), "\n")
+		return []string{landedLine{name: "landed", detail: "the landing was not read: " + why, fix: "x lane landed " + id}.String()}
 	}
 	return redsOf(planned.(landedPlan))
 }
@@ -124,13 +155,6 @@ func askLanded(plan any) string {
 // laneLanded moves the spec dir into the archive and decamps the clean trees, then reads the list again
 func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	plan := planned.(landedPlan)
-	if merged := plan.merged; !merged.ok {
-		return nil, &Fail{Refused: true, Msg: "the lane has not landed (" + merged.detail + "): --apply archives and decamps only after the merge", Next: merged.fix}
-	}
-	// a lost ask is the worst close: nothing below runs while a W-line sits in no slice
-	if line := plan.wishCover; line != nil && !line.ok {
-		return nil, &Fail{Refused: true, Msg: plan.id + " holds W-lines no slice cites, so nothing was closed: " + line.detail, Next: line.fix}
-	}
 	// a message left for a stopped session passes the check: it is named here and in the result, so the stamper sees it
 	left := ""
 	if plan.quick {
@@ -151,7 +175,10 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		}
 	}
 	// the unit follows the lane's life: a chunk that merged leaves its thread's name with no ticket until the next dispatch
-	_ = r.Step("thread", "the thread record's ticket "+plan.id, func() (string, error) { return clearThreadTicket(plan.id) })
+	var extra []landedLine
+	if err := r.Step("thread", "the thread record's ticket "+plan.id, func() (string, error) { return clearThreadTicket(plan.id) }); err != nil {
+		extra = append(extra, landedLine{name: "thread", detail: "its record still names " + plan.id + ": " + oneLine(err.Error()), fix: landedAgain(plan.id, flags) + " --apply"})
+	}
 	if plan.specDir != "" {
 		if err := r.Step("archive", "the spec dir into .scratch/"+archived, func() (string, error) {
 			if exists(plan.archive) {
@@ -165,70 +192,153 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			return nil, err
 		}
 	}
-	for _, tree := range plan.clean {
-		if slices.Contains(plan.unlocks, tree) {
-			if err := r.Step("unlock", home(tree)+"'s stale lock", func() (string, error) {
-				_, err := mustGitIn(plan.main, "worktree unlock", "worktree", "unlock", tree)
-				return "unlocked", err
-			}); err != nil {
-				return nil, err
-			}
-		}
-		if err := r.Step("decamp", home(tree), func() (string, error) {
-			if err := removeTree(plan.main, tree); err != nil {
-				return "", err
-			}
-			return hooksHome(plan.main, tree)
-		}); err != nil {
-			return nil, err
-		}
-	}
-	dropped := ""
-	if plan.mergedRef != "" {
-		_ = r.Step("branch", plan.mergedRef, func() (string, error) {
-			note, gone := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)
-			if gone {
-				dropped = note
-			}
-			return note, nil
-		})
-	}
-	var takenBranches []string
-	for _, drop := range plan.worktreeDrops {
-		_ = r.Step("branch", drop.ref, func() (string, error) {
-			note, gone := branchDrop(plan.main, drop.ref, drop.tips)
-			takenBranches = append(takenBranches, landedLine{name: "branch", ok: gone, detail: note, fix: "x lane decamp --list-stale"}.String())
-			return note, nil
-		})
-	}
-	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
-	// is named and never fails the landing (FRM-729 F)
-	_ = r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
-		removed, held, err := sweepRemove(plan.main, plan.swept)
-		return strings.Join(sweepLines(removed, held), "\n"), err
-	})
-	again, err := landedPlanOf(r, args, flags)
+	kept, err := decampPlanned(r, plan)
 	if err != nil {
 		return nil, err
 	}
-	after := again.(landedPlan)
-	after.Lines = append(after.Lines, takenBranches...)
+	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
+	// is named and never fails the landing (FRM-729 F)
+	var swept sweepRows
+	sweepErr := r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
+		var err error
+		swept, err = takeSweep(plan.main, sweepRows{trees: plan.swept}, false)
+		return strings.Join(swept.lines("gone"), "\n"), err
+	})
+	if sweepErr != nil {
+		extra = append(extra, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()))
+	} else if _, held := swept.split("gone"); len(held) > 0 {
+		extra = append(extra, landedLine{name: "sweep", ok: true, detail: strings.Join(held, "; ")})
+	}
 	if left != "" {
-		after.Lines = append(after.Lines, landedLine{name: "unread", ok: true, detail: left}.String())
+		extra = append(extra, landedLine{name: "unread", ok: true, detail: left})
 	}
-	// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
-	if dropped != "" {
-		after.Lines = append(after.Lines, landedLine{name: "branch", ok: true, detail: dropped}.String())
+	if plan.mergedRef != "" {
+		_ = r.Step("branch", plan.mergedRef, func() (string, error) {
+			note, gone := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)
+			// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
+			if gone {
+				extra = append(extra, landedLine{name: "branch", ok: true, detail: note})
+			} else if note != "" {
+				kept = append(kept, landedLine{name: "branch", detail: note, fix: landedAgain(plan.id, flags) + " --apply"})
+			}
+			return note, nil
+		})
 	}
-	var red []landedLine
-	for _, line := range after.lines {
-		if !line.ok {
-			red = append(red, line)
+	for _, drop := range plan.worktreeDrops {
+		_ = r.Step("branch", drop.ref, func() (string, error) {
+			// read afresh: since the plan a stash or an open pr may name it, or a tree the sweep read as finished may have stayed
+			why, tips := finishedBranchStay(asCodie, plan.main, drop.ref, nil, originNow(plan.main))
+			note, isMet := drop.ref+" stays: "+why, true
+			if why == "" && tips == (branchTips{}) {
+				note = drop.ref + " is gone already"
+			} else if why == "" {
+				note, isMet = branchDrop(plan.main, drop.ref, tips)
+			}
+			extra = append(extra, landedLine{name: "branch", ok: isMet, detail: note, fix: "x lane decamp --list-stale"})
+			return note, nil
+		})
+	}
+	tellOperator(flags, updateEvent{Ticket: plan.id, Source: "landed"}, func() string { return ticketTitle(plan.id) })
+	again, err := landedPlanOf(r, args, flags)
+	if err != nil {
+		why, _, _ := strings.Cut(err.Error(), "\n")
+		lines := []landedLine{{name: "landed", detail: "every step above ran, and the list did not read again: " + why, fix: landedAgain(plan.id, flags)}}
+		// a red line this verb's own --apply settles is settled by now; any other stood before and stands still
+		for _, line := range plan.lines {
+			if line.name == "trees" && len(plan.staying)+len(plan.clean) > 0 {
+				lines = append(lines, plan.staying...)
+			} else if line.isChore || !line.ok && line.name != "branch" && !(strings.HasPrefix(line.fix, "x lane landed ") && strings.HasSuffix(line.fix, " --apply")) {
+				lines = append(lines, line)
+			}
+		}
+		return landedDone(r, slices.Concat(lines, kept, extra)), nil
+	}
+	lines := again.(landedPlan).lines
+	return landedDone(r, slices.Concat(lines, keptUnsaid(kept, lines), extra)), nil
+}
+
+// decampPlanned takes the plan's clean trees. what stayed since the plan comes back as a line each: the closing read names it too,
+// unless that read fails or git lists the tree no more
+func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
+	for _, tree := range plan.clean {
+		if tree.staleLock != "" {
+			if err := r.Step("unlock", home(tree.path)+"'s stale lock", func() (string, error) {
+				return unlockStale(plan.main, tree)
+			}); err != nil {
+				return kept, err
+			}
+		}
+		if err := r.Step("decamp", home(tree.path), func() (string, error) {
+			said, err := removeTreeHooksHome(plan.main, tree)
+			// a tree taken up since the plan stays, by x's own reading or git's; the landing goes on
+			fail, isFail := errors.AsType[*Fail](err)
+			switch {
+			case isFail && exists(tree.path):
+				kept = append(kept, landedLine{name: "trees", detail: home(tree.path) + " stays: " + fail.Msg, fix: fail.Next})
+				return "", notHeld(fail.Msg)
+			// another landing or a sweep took it meanwhile; a failure past the removal is no refusal
+			case isFail && fail.Refused:
+				return "gone already", nil
+			}
+			return said, err
+		}); err != nil {
+			return kept, err
 		}
 	}
-	if len(red) > 0 {
-		return nil, &Fail{Msg: plural(len(red), "after-merge chore") + " left\n" + strings.Join(after.Lines, "\n"), Next: red[0].fix}
+	return kept, nil
+}
+
+// the kept trees that still stand and whose reason the closing read does not say: it reads one as clean when x itself could not take it, and it sees
+// one no longer when git dropped its record of a tree it could not empty
+func keptUnsaid(kept, read []landedLine) (unsaid []landedLine) {
+	for _, line := range kept {
+		path, _, isTree := strings.Cut(line.detail, " stays: ")
+		says := func(what string) bool {
+			return slices.ContainsFunc(read, func(l landedLine) bool { return strings.Contains(l.detail, path+what) })
+		}
+		if !isTree || line.name != "trees" || says(" stays: ") || !exists(expandHome(path)) {
+			continue
+		}
+		if !says(" is clean, ") {
+			line.fix = "ls -la " + path + ", then trash it: git lists it no more"
+		}
+		unsaid = append(unsaid, line)
 	}
-	r.Done("landed: every after-merge line is met", "")
-	return ordered{{"lines", after.Lines}}, nil
+	return unsaid
+}
+
+// this landing asked once more, its pr and repo with it
+func landedAgain(id string, flags Flags) string {
+	var again strings.Builder
+	again.WriteString("x lane landed " + id)
+	for _, name := range []string{"pr", "repo"} {
+		if value, _ := flags[name].(string); value != "" {
+			again.WriteString(" --" + name + " " + quote(value))
+		}
+	}
+	return again.String()
+}
+
+// a chore the landing leaves, as its json holds it
+type landedChore struct {
+	Name   string `json:"name"`
+	Detail string `json:"detail"`
+	Fix    string `json:"fix"`
+}
+
+// landedDone answers a landing whose every step ran: it worked, and each red line is a chore left
+func landedDone(r *Run, lines []landedLine) any {
+	printed, left := []string{}, []landedChore{}
+	for _, line := range lines {
+		printed = append(printed, line.String())
+		if !line.ok || line.isChore {
+			left = append(left, landedChore{line.name, line.detail, line.fix})
+		}
+	}
+	if len(left) == 0 {
+		r.Done("landed: every after-merge line is met", "")
+	} else {
+		r.Done("landed, "+plural(len(left), "chore")+" left\n"+strings.Join(printed, "\n"), left[0].Fix)
+	}
+	return ordered{{"left", left}, {"lines", printed}}
 }

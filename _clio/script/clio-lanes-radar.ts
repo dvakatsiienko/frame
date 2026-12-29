@@ -1,7 +1,7 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // every clio lane at a glance, read from what each lane already keeps (PK-351:W22, W24, W76)
-// usage: node clio-lanes-radar.ts          the view
-//        node clio-lanes-radar.ts --hook   SessionStart: the same, silent for a parked sidecar
+// usage: bun clio-lanes-radar.ts          the view
+//        bun clio-lanes-radar.ts --hook   SessionStart: the same, silent for a parked sidecar
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -52,7 +52,7 @@ if (unread.length > 0) {
   blocks.push(`📌 unread, so this view may miss things: ${ unread.join(', ') }`);
 }
 console.log(
-  `🛫 every clio lane, read live by \`node ~/frame/_clio/script/clio-lanes-radar.ts\`; a thread's tickets, which this skips: \`x linear list --team FRM --label clio-wing-<N>\`\n\n${ blocks.join('\n\n') }`,
+  `🛫 every clio lane, read live by \`bun ~/frame/_clio/script/clio-lanes-radar.ts\`; a thread's tickets, which this skips: \`x linear list --team FRM --label clio-wing-<N>\`\n\n${ blocks.join('\n\n') }`,
 );
 
 function readJson(path: string): unknown {

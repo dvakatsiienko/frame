@@ -32,6 +32,8 @@ keeps `x:guide-go` and the cli's go stack current.
 
 ## vectors
 
+papers: no — libraries and releases
+
 ### research
 
 from the v1.1 coder's retro, 2026-10-06:

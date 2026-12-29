@@ -148,6 +148,7 @@ kind_of() {
         done
         case ${1-} in
         node) case ${2-} in mods/test.ts | */mods/test.ts) echo suite ;; esac ;;
+        mods/test.ts | */mods/test.ts) echo suite ;;
         mods:test | x-go:test | x-go:gate) echo suite ;;
         # a build is whole by nature, its own suite often inside it (speak's daemon:build), so the batch line never cuts one
         build | *:build) echo suite ;;
@@ -190,7 +191,7 @@ is_suite=
 # 2026-11-26), so an unknown run runs whole and hears the old line past 3 min
 is_cut_batch() {
     local word
-    # a typecheck is whole whatever runs it (node ./mods/typecheck.ts, tsc)
+    # a typecheck is whole whatever runs it (bun ./mods/typecheck.ts, tsc)
     for word in "$@"; do
         case ${word##*/} in *typecheck* | tsc) return 1 ;; esac
     done
@@ -427,6 +428,9 @@ deferred=
 trap 'deferred=129' HUP
 trap 'deferred=130' INT
 trap 'deferred=143' TERM
+# a fork that hears a TERM before it drops the traps it was born with runs the EXIT one: the line, killed the moment it was made, freed
+# the turn and ended the batch's children (1 run in 25 on linux under load). no signal ends this shell here, so it needs none meanwhile
+trap - EXIT
 set -m
 if [ -t 0 ]; then
     GATE_QUEUE_HELD="${held:+$held }$mark" "$@" </dev/null &
@@ -443,6 +447,7 @@ batch=$!
 ) </dev/null >/dev/null 2>&1 &
 line=$!
 set +m
+trap release EXIT
 trap - HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM

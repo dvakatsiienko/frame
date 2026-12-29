@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const HOOK = join(import.meta.dirname, 'reply-check.py');
-const REMIND = mkdtempSync(join(tmpdir(), 'rc-remind-'));
+let REMIND = '';
 const SESSION = 'rc-test';
 
 // the line the next prompt carries after a style miss; reading it consumes it, as the real prompt does
@@ -23,7 +23,6 @@ const stop = (reply: string) =>
         env: {
             ...process.env,
             REPLY_CHECK_LOG: join(mkdtempSync(join(tmpdir(), 'rc-')), 'log.tsv'),
-            REPLY_CHECK_NOW: '15:10',
             REPLY_CHECK_REMIND: REMIND,
         },
         input: JSON.stringify({
@@ -32,30 +31,16 @@ const stop = (reply: string) =>
         }),
     });
 
-describe('the · rule', () => {
-    it('lets a ·-joined list through and reminds at the next prompt, once', () => {
-        expect(stop('the crew: 🐜 chores · 🐝 researcher · 🦡 retro')).toBe('');
-        expect(nextPrompt()).toContain('one bullet per item');
-        expect(nextPrompt()).toBe('');
-    });
+// a line one test left unread is the next prompt's in another
+beforeEach(() => {
+    REMIND = mkdtempSync(join(tmpdir(), 'rc-remind-'));
+});
 
-    it('passes the same items as bullets', () => {
-        expect(stop('the crew:\n- 🐜 chores\n- 🐝 researcher\n- 🦡 retro')).toBe('');
-    });
-
-    it('passes a · inside a fence, inline code or the 📄 line', () => {
-        const reply = [
-            'done.',
-            '```\nlane\n1. a · b ➡️ yes\n```',
-            'the hook printed `a · b` as asked.',
-            '📄 last report: **mods** · 15:09',
-        ].join('\n\n');
-        expect(stop(reply)).toBe('');
-    });
-
-    it('never blocks a 🔭 line on a crow wake, and reminds at the next prompt', () => {
+describe('a wait named on a crow wake', () => {
+    it('never blocks a 🔭 line on a crow wake, and reminds at the next prompt, once', () => {
         expect(stop('done.\n\n🔭 waiting on 🐦‍⬛ crow’s 22:16 wake')).toBe('');
         expect(nextPrompt()).toContain('a wake never holds the session');
+        expect(nextPrompt()).toBe('');
     });
 
     it('passes prose that mentions the 🔭 rule and crow', () => {
@@ -66,38 +51,12 @@ describe('the · rule', () => {
         expect(stop('done.\n\n🔭 waiting on ci for the pushed head')).toBe('');
     });
 
-    it('passes a measure told as a plain sentence', () => {
-        expect(stop('the trial: 61 of 68 rounds found a high.')).toBe('');
+    it('passes an id in brackets after its meaning', () => {
+        expect(stop('the trash ask (o56) is closed.')).toBe('');
         expect(nextPrompt()).toBe('');
     });
 
-    it('passes a claim whose check is told in plain words, and an id in brackets after its meaning', () => {
-        expect(stop('I tried it twice and the fetch cannot reach the page. the trash ask (o56) is closed.')).toBe('');
-        expect(nextPrompt()).toBe('');
-    });
-
-    it('never blocks a markdown table, and reminds at the next prompt', () => {
-        expect(stop('| a | b |\n| --- | --- |\n| 1 | 2 |')).toBe('');
-        expect(nextPrompt()).toContain('a markdown table');
-    });
-
-    it('never blocks a reply holding only the stamp and the 🔭 line, and reminds', () => {
-        expect(stop('📄 last report: **mods**, 15:09\n🔭 waiting on ci')).toBe('');
-        expect(nextPrompt()).toContain('mid-turn block');
-    });
 });
-
-// a transcript whose last prompt carried the prompt hook's clock
-const promptedAt = (now: string) => {
-    const path = join(mkdtempSync(join(tmpdir(), 'rc-')), 't.jsonl');
-    const line = {
-        attachment: { hookEvent: 'UserPromptSubmit' },
-        rendered: [{ content: `prompt.submit hook additional context: now ${now}` }],
-        type: 'attachment',
-    };
-    writeFileSync(path, `${JSON.stringify(line)}\n`);
-    return path;
-};
 
 const stopAfter = (reply: string, transcript: string) =>
     execFileSync('python3', [HOOK], { timeout: 10_000, 
@@ -105,36 +64,10 @@ const stopAfter = (reply: string, transcript: string) =>
         env: {
             ...process.env,
             REPLY_CHECK_LOG: join(mkdtempSync(join(tmpdir(), 'rc-')), 'log.tsv'),
-            REPLY_CHECK_NOW: '15:10',
             REPLY_CHECK_REMIND: REMIND,
         },
         input: JSON.stringify({ last_assistant_message: reply, session_id: SESSION, transcript_path: transcript }),
     });
-
-describe('the composed clock', () => {
-    it('reminds of a 📄 stamp more than 2 minutes before the prompt hook’s now', () => {
-        expect(stopAfter('done.\n\n📄 last report: **mods**, 14:58', promptedAt('15:06'))).toBe('');
-        expect(nextPrompt()).toContain('📄 stamp 14:58 was off the clock');
-    });
-
-    it('passes a 📄 stamp copied from the prompt hook’s now', () => {
-        expect(stopAfter('done.\n\n📄 last report: **mods**, 15:06', promptedAt('15:06'))).toBe('');
-    });
-
-    it('passes a rewind reprint of an old report', () => {
-        const transcript = promptedAt('15:06');
-        writeFileSync(
-            transcript,
-            `${JSON.stringify({ message: { content: 'rewind', role: 'user' }, type: 'user' })}\n`,
-            { flag: 'a' },
-        );
-        expect(stopAfter('the report.\n\n📄 last report: **mods**, 14:22', transcript)).toBe('');
-    });
-
-    it('passes a past time quoted in prose', () => {
-        expect(stopAfter('the reset landed at 14:40, the commit at 14:11.', promptedAt('15:06'))).toBe('');
-    });
-});
 
 describe('a can’t about a signed-in page', () => {
     it('reminds the fleet Chrome at the next prompt', () => {
@@ -177,27 +110,12 @@ describe('a step postponed with no blocker named', () => {
     });
 });
 
-describe('the grill answer fence', () => {
-    it('reminds of a fence pre-filled with grill answers', () => {
-        expect(stop('round 1.\n\n```\nQ1 b\nQ2 a\nQ3 a\n```')).toBe('');
-        expect(nextPrompt()).toContain('grill picks go to orbit');
-    });
-
-    it('passes a Q line in prose between two command fences', () => {
-        expect(stop('run:\n\n```\npnpm a\n```\n\nQ1 a settings file wins\n\n```\npnpm b\n```')).toBe('');
-    });
-
-    it('passes a fence that only quotes a command', () => {
-        expect(stop('run:\n\n```\npnpm mods:test\n```')).toBe('');
-    });
-});
-
 // the log line for one ended reply, with the session's folder as cwd
 const logged = (reply: string, cwd: string) => {
     const log = join(mkdtempSync(join(tmpdir(), 'rc-')), 'log.tsv');
     execFileSync('python3', [HOOK], { timeout: 10_000, 
         encoding: 'utf8',
-        env: { ...process.env, REPLY_CHECK_LOG: log, REPLY_CHECK_NOW: '15:10' },
+        env: { ...process.env, REPLY_CHECK_LOG: log },
         input: JSON.stringify({ cwd, last_assistant_message: reply }),
     });
     try {
@@ -206,89 +124,6 @@ const logged = (reply: string, cwd: string) => {
         return '';
     }
 };
-
-describe('the dead-link rule, log-only', () => {
-    const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
-    writeFileSync(join(home, 'real.md'), 'x');
-
-    it('logs a relative link that does not resolve from the session folder', () => {
-        expect(logged('see [list](recipes/last/groom-list.md)', home)).toContain(
-            'dead-link\trecipes/last/groom-list.md',
-        );
-    });
-
-    it('passes a link that resolves, with or without a :line suffix, an absolute one, and a url', () => {
-        const reply = [
-            '[a](real.md)',
-            '[b](real.md:12)',
-            `[c](${join(home, 'real.md')})`,
-            '[d](https://linear.app/x-com/issue/FRM-1)',
-            '[e](#terminal/3)',
-        ].join('\n');
-        expect(logged(reply, home)).toBe('');
-    });
-});
-
-describe('the unproven can’t, log-only', () => {
-    it('logs a can’t with no command in its paragraph', () => {
-        expect(logged('the hook cannot see that tool.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain(
-            'unproven-cant\tcannot',
-        );
-    });
-
-    it('passes a can’t that names its command', () => {
-        expect(logged('it cannot: `claude --bare` fails on our login.', mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
-    });
-});
-
-describe('the wide claim, log-only', () => {
-    it('logs an «every … kept» with no command in its paragraph', () => {
-        expect(logged('every quote is kept whole.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain('wide-claim');
-    });
-
-    it('passes a claim that names its command', () => {
-        expect(logged('every quote is kept: `quote-diff.py HEAD` printed 0 gone.', mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
-    });
-});
-
-describe('the grill-drift rule', () => {
-    const withAsks = (texts: string[], title?: string) => {
-        const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
-        mkdirSync(join(home, '.claude/plugins/store'), { recursive: true });
-        const items = texts.map((text, i) => ({ id: `o${i}`, pick: 'p', text, ...(title ? { title } : {}) }));
-        writeFileSync(
-            join(home, '.claude/plugins/store/x-mod-stash_a.json'),
-            JSON.stringify({ [`asks:${SESSION}`]: { at: Date.now(), items } }),
-        );
-        return (reply: string) =>
-            execFileSync('python3', [HOOK], { timeout: 10_000, 
-                encoding: 'utf8',
-                env: { ...process.env, REPLY_CHECK_HOME: home, REPLY_CHECK_LOG: join(home, 'log.tsv'), REPLY_CHECK_REMIND: REMIND },
-                input: JSON.stringify({ last_assistant_message: reply, session_id: SESSION }),
-            });
-    };
-    const grill = '🔥 grill: x\n1. **a?** one\n2. **b?** two\n\n🔭 waiting on **🙋‍♂️ dima**';
-
-    it('reminds when orbit holds a question the reply does not', () => {
-        withAsks(['x Q1 a', 'x Q2 b', 'x Q3 c'])(grill);
-        expect(nextPrompt()).toContain('the grill drifted from orbit');
-    });
-
-    it('reads the number from a titled ask, never its body', () => {
-        withAsks(['Q1 a\n\nafter Q3 answer'], 'Q1 a')('🔥 grill: x\n1. **a?** one\n\n🔭 waiting on **🙋‍♂️ dima**');
-        expect(nextPrompt()).not.toContain('the grill drifted from orbit');
-    });
-
-    it('passes when the numbers match', () => {
-        withAsks(['x Q1 a', 'x Q2 b'])(grill);
-        expect(nextPrompt()).not.toContain('grill drifted');
-    });
-
-    it('passes a reply with no grill', () => {
-        withAsks(['x Q1 a', 'x Q2 b', 'x Q3 c'])('plain answer\n\n🔭 waiting on **🙋‍♂️ dima**');
-        expect(nextPrompt()).not.toContain('grill drifted');
-    });
-});
 
 // a turn as transcript lines: the prompt, then one assistant message per call list, each with its result
 const turnWith = (...messages: { id: string; calls: { name: string; card?: string; input?: object }[] }[]) => {
@@ -352,12 +187,20 @@ describe('the never-reached text', () => {
     });
 });
 
+// a home whose thread record gives this session its role
+const homeOf = (role: string) => {
+    const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
+    mkdirSync(join(home, '.claude/shelf/fleet'), { recursive: true });
+    writeFileSync(join(home, '.claude/shelf/fleet/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
+    return home;
+};
+
 // the log a reply leaves when its turn's transcript is known
 const loggedAfter = (reply: string, transcript: string, extraEnv: Record<string, string> = {}) => {
     const log = join(mkdtempSync(join(tmpdir(), 'rc-')), 'log.tsv');
     execFileSync('python3', [HOOK], { timeout: 10_000,
         encoding: 'utf8',
-        env: { ...process.env, REPLY_CHECK_LOG: log, REPLY_CHECK_NOW: '15:10', REPLY_CHECK_REMIND: REMIND, ...extraEnv },
+        env: { ...process.env, REPLY_CHECK_LOG: log, REPLY_CHECK_REMIND: REMIND, ...extraEnv },
         input: JSON.stringify({ last_assistant_message: reply, session_id: SESSION, transcript_path: transcript }),
     });
     try {
@@ -366,44 +209,8 @@ const loggedAfter = (reply: string, transcript: string, extraEnv: Record<string,
         return '';
     }
 };
+const loggedAs = (role: string, reply: string, transcript: string) => loggedAfter(reply, transcript, { REPLY_CHECK_HOME: homeOf(role) });
 const noCalls = turnWith();
-
-describe('the door claim with no source (PK-224)', () => {
-    it('logs a claim of how a door works with nothing beside it', () => {
-        expect(logged('the async api takes no commit message, so the squash keeps the title.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain('door-claim\t');
-    });
-
-    it('passes the same claim with a file, command or link beside it', () => {
-        for (const source of ['(`x/go/gh.go:42`)', '[the docs](https://docs.github.com/x)', 'https://docs.github.com/x']) {
-            expect(logged(`the async api takes no commit message ${source}.`, mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
-        }
-    });
-
-    it('passes prose that only names a door', () => {
-        expect(logged('the cli lists every family; the plugin loads at start.', mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
-    });
-});
-
-describe('a check in the claim’s own sentence, never its paragraph (FRM-487 3b)', () => {
-    it('logs a can’t whose paragraph holds a backtick only in another sentence', () => {
-        expect(logged('the hook cannot see that tool. the log sits in `~/.claude/shelf`.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain(
-            'unproven-cant\tcannot',
-        );
-    });
-
-    it('logs a can’t whose sentence backticks only a bare name', () => {
-        expect(logged('`firecrawl` is down, so I can\'t fetch it.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain('unproven-cant\t');
-    });
-
-    it('logs a door claim whose sentence backticks only a bare name', () => {
-        expect(logged('the `x` cli has no door for it.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain('door-claim\t');
-    });
-
-    it('logs a door claim whose paragraph holds a link only in another sentence', () => {
-        const reply = 'the async api takes no commit message. the squash is in [the docs](https://docs.github.com/x).';
-        expect(logged(reply, mkdtempSync(join(tmpdir(), 'rc-')))).toContain('door-claim\t');
-    });
-});
 
 // clio's two replies dima caught on 2026-11-02 (transcript e1ac9b71), the claim paragraphs verbatim, a name cut
 const caughtOnlyPath =
@@ -467,10 +274,6 @@ describe('the dead-end claim with no check (FRM-487)', () => {
         expect(logged(reply, mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
     });
 
-    it('keeps a wrapped bullet’s source on its can’t', () => {
-        expect(logged('- the hook cannot see it,\n  `rg foo` shows none', mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
-    });
-
     it('logs a claim whose only backtick names no command', () => {
         expect(logged('the only path is `support`.', mkdtempSync(join(tmpdir(), 'rc-')))).toContain('dead-end\t');
     });
@@ -497,49 +300,6 @@ describe('a done-state claim with no read', () => {
 
     it.each(['the ping was not sent.', 'nothing is fixed yet.', 'a fixed date stays.', 'it stopped raining.', 'the `stopped` state.'])('passes «%s»', (reply) => {
         expect(loggedAfter(reply, noCalls)).toBe('');
-    });
-});
-
-describe('a checked claim with no evidence call (FRM-429)', () => {
-    it.each(['the files are copied whole.', 'I checked the files.', 'I verified the files.', 'proven: the files match.', 'the table is verified by read-back.'])(
-        'logs «%s» in a turn with no evidence call',
-        (reply) => {
-            expect(loggedAfter(reply, noCalls)).toContain('unevidenced\t');
-        },
-    );
-
-    it.each(['Bash', 'Read', 'Grep', 'mcp__linear__get_issue'])('passes the same word in a turn with a %s call', (name) => {
-        expect(loggedAfter('I verified the files.', turnWith({ calls: [{ name }], id: 'm1' }))).toBe('');
-    });
-
-    it('does not count an MCP write named with «get» in its server as evidence', () => {
-        expect(loggedAfter('I verified the files.', turnWith({ calls: [{ name: 'mcp__getting_started__post_thread' }], id: 'm1' }))).toContain('unevidenced\t');
-    });
-
-    it('passes «unverified», «verifier» and a disclosure like «not checked»', () => {
-        for (const reply of ['the claim is unverified.', 'the verifier ran.', 'not checked: the desktop look.', 'never verified live.', 'the verifier passed it, so it is verified clean.', 'a parse proven on one build fails on the other.']) {
-            expect(loggedAfter(reply, noCalls)).toBe('');
-        }
-    });
-
-    it.each([
-        'the rule was briefed and proven by me.',
-        'it went out as checked with no command.',
-        'Checked: the desktop look.',
-        'Verified — the parse.',
-        'I proved nothing yet.',
-        'the build was checked against the spec.',
-    ])('passes «%s», a form outside the claim list', (reply) => {
-        expect(loggedAfter(reply, noCalls)).toBe('');
-    });
-
-    it('still logs «I checked nothing broke», a claim with a negative object', () => {
-        expect(loggedAfter('I checked nothing broke.', noCalls)).toContain('unevidenced\t');
-        expect(loggedAfter('I tried it twice and the fetch cannot reach the page.', noCalls)).toContain('unevidenced\t');
-    });
-
-    it('passes the word inside a fence or inline code', () => {
-        expect(loggedAfter('run `x verified`.\n```\nchecked\n```', noCalls)).toBe('');
     });
 });
 
@@ -661,37 +421,8 @@ describe('an ask that points at a reply not written yet', () => {
     });
 });
 
-describe('a grill ask with no printed question (dima o18)', () => {
+describe('a printed grill question with no ask', () => {
     const grillAdd = (text: string) => turnWith({ calls: [{ input: { asks: [{ pick: 'a', text }], op: 'add' }, name: 'mcp__x-mod-stash__orbit' }], id: 'm1' });
-
-    const titledAdd = (title: string, body: string) => turnWith({ calls: [{ input: { asks: [{ body, pick: 'a', title }], op: 'add' }, name: 'mcp__x-mod-stash__orbit' }], id: 'm1' });
-
-    it('logs a grill ask by its title', () => {
-        expect(loggedAfter('asked in orbit.', titledAdd('🚀 Q3 the first lane', 'which lane first?'))).toContain('grill-unprinted\t');
-    });
-
-    it('passes a body that only names an older question', () => {
-        expect(loggedAfter('asked in orbit.', titledAdd('🚀 the first lane', 'your Q3 of yesterday settled it'))).not.toContain('grill-unprinted\t');
-    });
-
-    it.each(['Q3 which lane first?', 'grill round 2: keep the card?'])('logs an orbit ask «%s» added with no ❓ **Q<n>** line', (text) => {
-        expect(loggedAfter('asked in orbit.', grillAdd(text))).toContain('grill-unprinted\t');
-    });
-
-    it.each(['❓ **Q3** which lane first?', '❓ **Q3, lane order**: which first?', '❓ **Q3 - lane order**: which first?'])(
-        'passes the same ask beside a printed «%s» line',
-        (line) => {
-            expect(loggedAfter(`🔥 grill:\n${line}`, grillAdd('Q3 which lane first?'))).toBe('');
-        },
-    );
-
-    it('logs an ask naming Q3 when the reply prints only ❓ **Q4**', () => {
-        expect(loggedAfter('🔥 grill:\n❓ **Q4** which lane first?', grillAdd('Q3 which lane first?'))).toContain('grill-unprinted\t');
-    });
-
-    it('logs a lowercase «q3» ask when the reply prints only ❓ **Q4**', () => {
-        expect(loggedAfter('🔥 grill:\n❓ **Q4** which lane first?', grillAdd('q3 which lane first?'))).toContain('grill-unprinted\t');
-    });
 
     it('logs a printed ❓ **Q1** with no orbit ask that turn', () => {
         expect(loggedAfter('🔥 grill:\n❓ **Q1, what starts it**: closes?', grillAdd('push FRM-1?'))).toContain('grill-unasked\t');
@@ -701,10 +432,6 @@ describe('a grill ask with no printed question (dima o18)', () => {
         expect(loggedAfter('🔥 grill:\n❓ **Q1, what starts it**: closes?', grillAdd('Q1 what starts it'))).not.toContain('grill-unasked\t');
     });
 
-    it('passes an orbit ask that names no grill round or Q number, a verifier round included', () => {
-        expect(loggedAfter('asked.', grillAdd('push FRM-1?'))).toBe('');
-        expect(loggedAfter('asked.', grillAdd('close round 6 as the last of slice (a)?'))).toBe('');
-    });
 });
 
 describe('the siesta freebie', () => {
@@ -732,32 +459,6 @@ describe('the siesta freebie', () => {
     });
 });
 
-// FRM-427's rider (10-25): a promise lands with its call — «proposed in orbit» needs an orbit add that turn, «now reds» a command
-describe('a promise lands with its call', () => {
-    const ORBIT = 'mcp__x-mod-stash__orbit';
-    it('reminds when «proposed in orbit» rides a turn with no orbit add', () => {
-        stopAfter('the rename is proposed in orbit.', turnWith({ calls: [{ input: { op: 'plan' }, name: ORBIT }], id: 'm1' }));
-        expect(nextPrompt()).toContain('proposed in orbit');
-    });
-
-    it('passes «proposed in orbit» beside an add, alone or inside ops', () => {
-        for (const input of [{ op: 'add' }, { ops: [{ op: 'plan' }, { op: 'add' }] }]) {
-            stopAfter('the rename is proposed in orbit.', turnWith({ calls: [{ input, name: ORBIT }], id: 'm1' }));
-            expect(nextPrompt()).not.toContain('proposed in orbit');
-        }
-    });
-
-    it('reminds when «now reds» rides a turn that ran no command', () => {
-        stopAfter('the gate now reds on it.', turnWith({ calls: [{ name: 'Edit' }], id: 'm1' }));
-        expect(nextPrompt()).toContain('now reds');
-    });
-
-    it('passes «now reds» beside a Bash call', () => {
-        stopAfter('the gate now reds on it.', turnWith({ calls: [{ name: 'Bash' }], id: 'm1' }));
-        expect(nextPrompt()).not.toContain('now reds');
-    });
-});
-
 // a turn that printed `midText` before a tool call and sent `asks` to orbit, then ended on the reply under test
 const turnWithRound = (midText: string, asks: string[] = []) => {
     const path = join(mkdtempSync(join(tmpdir(), 'rc-')), 't.jsonl');
@@ -781,7 +482,7 @@ const turnWithRound = (midText: string, asks: string[] = []) => {
 const stopEvent = (reply: string, transcript: string, again = false) =>
     execFileSync('python3', [HOOK], {
         encoding: 'utf8',
-        env: { ...process.env, REPLY_CHECK_LOG: join(mkdtempSync(join(tmpdir(), 'rc-')), 'log.tsv'), REPLY_CHECK_NOW: '15:10', REPLY_CHECK_REMIND: REMIND },
+        env: { ...process.env, REPLY_CHECK_LOG: join(mkdtempSync(join(tmpdir(), 'rc-')), 'log.tsv'), REPLY_CHECK_REMIND: REMIND },
         input: JSON.stringify({ last_assistant_message: reply, session_id: SESSION, stop_hook_active: again, transcript_path: transcript }),
         timeout: 10_000,
     });
@@ -790,7 +491,7 @@ const topSeven = [1, 2, 3, 4, 5, 6, 7].map((n) => `${n}. ⭐ 🐋 — **name-${n
 
 describe('a round left out of the closing message (FRM-495)', () => {
     it('refuses the turn end when a grill round sat only between tool calls', () => {
-        const out = stopEvent('the round is on your board.', turnWithRound(round));
+        const out = stopEvent('the round is on your deck.', turnWithRound(round));
         expect(JSON.parse(out)).toMatchObject({ decision: 'block' });
         expect(out).toContain('Q1');
         expect(out).toContain('Q2');
@@ -813,7 +514,7 @@ describe('a round left out of the closing message (FRM-495)', () => {
     });
 
     it('refuses once only: the re-stop passes, so a turn never loops', () => {
-        expect(stopEvent('the round is on your board.', turnWithRound(round), true)).toBe('');
+        expect(stopEvent('the round is on your deck.', turnWithRound(round), true)).toBe('');
     });
 
     it('stays silent on a turn with no round', () => {
@@ -883,15 +584,15 @@ describe('a round or a proposal dima never sees (FRM-495)', () => {
         expect(nextPrompt()).not.toContain('reprint it whole');
     });
 
-    it('reminds when the reply points at the board and the proposal sits only in a hidden note', () => {
-        stopEvent('the re-sign is on the board.', turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
+    it.each(['board', 'deck'])('reminds when the reply points at the %s and the proposal sits only in a hidden note', (name) => {
+        stopEvent(`the re-sign is on the ${name}.`, turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
         expect(nextPrompt()).toContain('hidden note');
     });
 
     it('passes a short hidden note, and a reply that prints its proposal at length', () => {
-        stopEvent('the re-sign is on the board.', turnOpenedBy('propose how to fix flyways', 'a tick = his sign'));
+        stopEvent('the re-sign is on the deck.', turnOpenedBy('propose how to fix flyways', 'a tick = his sign'));
         expect(nextPrompt()).not.toContain('hidden note');
-        stopEvent(`the fix, whole: ${'a flyway line ticks the turn it finishes. '.repeat(20)} it is on the board.`, turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
+        stopEvent(`the fix, whole: ${'a flyway line ticks the turn it finishes. '.repeat(20)} it is on the deck.`, turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
         expect(nextPrompt()).not.toContain('hidden note');
     });
 });
@@ -902,14 +603,14 @@ describe('a wake that only reports a commit or push (dima o154)', () => {
     const quiet = 'committed and pushed: main matches origin';
 
     it('logs the line and reminds at the next prompt when a wake only reports the push', () => {
-        expect(loggedAfter(quiet, turnOpenedBy(taskWake))).toContain('quiet-wake');
-        expect(nextPrompt()).toContain('prints nothing; it rides the next reply');
+        expect(loggedAs('coordinator', quiet, turnOpenedBy(taskWake))).toContain('quiet-wake');
+        expect(nextPrompt()).toContain('prints nothing, now or later');
     });
 
     it('stays silent when a finding sits beside the push', () => {
         const found = 'pushed, but the gate refused the first commit on a red test; fixed in the second.';
-        expect(loggedAfter(found, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
-        expect(nextPrompt()).not.toContain('rides the next reply');
+        expect(loggedAs('coordinator', found, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
+        expect(nextPrompt()).not.toContain('prints nothing, now or later');
     });
 
     it.each([
@@ -918,21 +619,21 @@ describe('a wake that only reports a commit or push (dima o154)', () => {
         'push denied by the pre-push gate',
         'the commit gate timed out',
     ])('stays silent when the push failed: %s', (failed) => {
-        expect(loggedAfter(failed, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
+        expect(loggedAs('coordinator', failed, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
     });
 
     it('stays silent in a turn dima started', () => {
-        expect(loggedAfter(quiet, turnOpenedBy('push it'))).not.toContain('quiet-wake');
-        expect(nextPrompt()).not.toContain('rides the next reply');
+        expect(loggedAs('coordinator', quiet, turnOpenedBy('push it'))).not.toContain('quiet-wake');
+        expect(nextPrompt()).not.toContain('prints nothing, now or later');
     });
 
     it('stays silent on a wake reply that says more than 450 characters', () => {
         const long = `pushed. ${'the batch landed in order, each commit on origin. '.repeat(10)}`;
-        expect(loggedAfter(long, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
+        expect(loggedAs('coordinator', long, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
     });
 
     it('stays silent on a wake reply with no commit or push in it', () => {
-        expect(loggedAfter('the tests pass on the second try.', turnOpenedBy(taskWake))).not.toContain('quiet-wake');
+        expect(loggedAs('coordinator', 'the tests pass on the second try.', turnOpenedBy(taskWake))).not.toContain('quiet-wake');
     });
 });
 
@@ -993,14 +694,22 @@ describe('the comms batch hints (FRM-721)', () => {
     const chatter = `the lane moved on. ${'the member read its spec and started the next slice. '.repeat(8)}`;
 
     it('logs a long woken-turn reply with nothing for him (P1)', () => {
-        expect(loggedAfter(chatter, turnOpenedBy(peerWake))).toContain('woken-noise');
+        expect(loggedAs('wing', chatter, turnOpenedBy(peerWake))).toContain('woken-noise');
         expect(nextPrompt()).toContain('a turn dima did not start');
     });
 
     it('passes the same reply with a question for him, and in a turn he started (P1)', () => {
-        expect(loggedAfter(`${chatter} go on?`, turnOpenedBy(peerWake))).not.toContain('woken-noise');
-        expect(loggedAfter(chatter, turnOpenedBy('how is the lane?'))).not.toContain('woken-noise');
+        expect(loggedAs('wing', `${chatter} go on?`, turnOpenedBy(peerWake))).not.toContain('woken-noise');
+        expect(loggedAs('wing', chatter, turnOpenedBy('how is the lane?'))).not.toContain('woken-noise');
     });
+
+    // his tick or herdr line rides a plugin message: the answer he asked for may be long
+    it.each(['orbit: dima marked an ask. answer each in this reply', '🍕 dima wrote this in herdr while you worked'])(
+        'passes the same reply to his own words carried by the plugin: %s (P1)',
+        (line) => {
+            expect(loggedAs('wing', chatter, turnOpenedBy(`The x-mod-stash plugin sent a message:\n${line}`))).not.toContain('woken-noise');
+        },
+    );
 
     it('logs a done list of own steps, and passes one status line or a line for him (P2)', () => {
         expect(loggedAfter('- committed the fix\n- pushed main', turnOpenedBy('go'))).toContain('chore-news');
@@ -1008,15 +717,15 @@ describe('the comms batch hints (FRM-721)', () => {
         expect(loggedAfter('- committed the fix\n- pushed, so you can try it', turnOpenedBy('go'))).not.toContain('chore-news');
     });
 
-    // dima's prompt, then two woken turns in a row
-    const pile = () => {
+    // dima's prompt, then two woken turns in a row, opened by `first` and `last`
+    const pile = (first = taskWake, last = peerWake) => {
         const path = join(mkdtempSync(join(tmpdir(), 'rc-')), 't.jsonl');
         const lines = [
             { message: { content: 'how are the lanes?', role: 'user' }, type: 'user' },
             { message: { content: [{ text: 'all three run.', type: 'text' }], id: 'a1' }, type: 'assistant' },
-            { message: { content: taskWake, role: 'user' }, type: 'user' },
+            { message: { content: first, role: 'user' }, type: 'user' },
             { message: { content: [{ text: 'the deploy is ready.', type: 'text' }], id: 'a2' }, type: 'assistant' },
-            { message: { content: peerWake, role: 'user' }, type: 'user' },
+            { message: { content: last, role: 'user' }, type: 'user' },
         ];
         writeFileSync(path, `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
         return path;
@@ -1024,59 +733,38 @@ describe('the comms batch hints (FRM-721)', () => {
 
     it('logs a second long woken-turn reply before his answer, and passes the first or one short line (P4)', () => {
         const long = 'the round is clean and the next one starts. '.repeat(5);
-        expect(loggedAfter(long, pile())).toContain('woken-pile');
-        expect(loggedAfter('the round is clean.', pile())).not.toContain('woken-pile');
-        expect(loggedAfter(long, turnOpenedBy(peerWake))).not.toContain('woken-pile');
-    });
-});
-
-describe('a queue-run reply with no next item (dima, 2026-11-20)', () => {
-    const done = '✅ **done:** FRM-1 fixed and closed.';
-    // a queue-run dir with the flag set for this session, its mtime `ageS` seconds old
-    const queueDir = (ageS = 0) => {
-        const dir = mkdtempSync(join(tmpdir(), 'rc-queue-'));
-        const flag = join(dir, SESSION);
-        writeFileSync(flag, '');
-        const at = new Date(Date.now() - ageS * 1000);
-        utimesSync(flag, at, at);
-        return { CLIO_QUEUE_RUN: dir };
-    };
-
-    it('logs a done report with no «next catch:» in a turn dima started', () => {
-        expect(loggedAfter(done, turnOpenedBy('go on'), queueDir())).toContain('no-next-item');
-        expect(nextPrompt()).toContain('a queue-run done report with no «next catch:»');
+        expect(loggedAs('wing', long, pile())).toContain('woken-pile');
+        expect(loggedAs('wing', 'the round is clean.', pile())).not.toContain('woken-pile');
+        expect(loggedAs('wing', long, turnOpenedBy(peerWake))).not.toContain('woken-pile');
     });
 
-    it('passes a done report that ends with the next item', () => {
-        expect(loggedAfter(`${done}\n\nnext catch: FRM-2, the flyway fix.\nmy take: rename it.`, turnOpenedBy('go on'), queueDir())).not.toContain('no-next-item');
+    it('starts the pile over at his tick carried by the plugin (P4)', () => {
+        const ticked = 'The x-mod-stash plugin sent a message:\norbit: dima marked an ask. answer each in this reply';
+        expect(loggedAs('wing', 'the round is clean and the next one starts. '.repeat(5), pile(ticked))).not.toContain('woken-pile');
     });
 
-    it('passes a reply mid-item, no done line in it', () => {
-        expect(loggedAfter('The helpers still read; the list comes next.', turnOpenedBy('go on'), queueDir())).not.toContain('no-next-item');
+    // the third woken turn in a row since dima's prompt, its one reply breaking two woken rules
+    it.each([
+        ['coordinator', 1],
+        ['codie', 0],
+    ])('gives one reply of a %s that breaks two woken rules %i flag', (role, flags) => {
+        expect(loggedAs(role, chatter, pile()).split('\n').filter((line) => /woken-|quiet-wake/.test(line))).toHaveLength(flags);
     });
 
-    it('passes a turn a task-notification opened', () => {
-        expect(loggedAfter(done, turnOpenedBy(taskWake), queueDir())).not.toContain('no-next-item');
-    });
-
-    it('passes a run with no flag', () => {
-        expect(loggedAfter(done, turnOpenedBy('go on'), { CLIO_QUEUE_RUN: mkdtempSync(join(tmpdir(), 'rc-queue-')) })).not.toContain('no-next-item');
-    });
-
-    it('passes a flag older than 12 h', () => {
-        expect(loggedAfter(done, turnOpenedBy('go on'), queueDir(12 * 3600 + 60))).not.toContain('no-next-item');
+    it('names the first of the three woken rules a reply breaks: quiet-wake, then woken-noise', () => {
+        const rule = (reply: string, last: string) => /woken-\w+|quiet-wake/.exec(loggedAs('wing', reply, pile(taskWake, last)))?.[0];
+        const commitNews = `committed and pushed. ${'the member read its spec and went on. '.repeat(8)}`;
+        expect([rule(commitNews, taskWake), rule(chatter, peerWake)]).toEqual(['quiet-wake', 'woken-noise']);
     });
 });
 
 describe('a codie parked on a promise (FRM-745)', () => {
     const asRole = (role: string) => {
-        const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
-        mkdirSync(join(home, '.claude/shelf/fleet'), { recursive: true });
-        writeFileSync(join(home, '.claude/shelf/fleet/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
+        const home = homeOf(role);
         return (reply: string, calls: { name: string; input?: object }[] = [{ name: 'Edit' }], again = false) =>
             execFileSync('python3', [HOOK], {
                 encoding: 'utf8',
-                env: { ...process.env, REPLY_CHECK_HOME: home, REPLY_CHECK_LOG: join(home, 'log.tsv'), REPLY_CHECK_NOW: '15:10', REPLY_CHECK_REMIND: REMIND },
+                env: { ...process.env, REPLY_CHECK_HOME: home, REPLY_CHECK_LOG: join(home, 'log.tsv'), REPLY_CHECK_REMIND: REMIND },
                 input: JSON.stringify({ last_assistant_message: reply, session_id: SESSION, stop_hook_active: again, transcript_path: turnWith({ calls, id: 'm1' }) }),
                 timeout: 10_000,
             });

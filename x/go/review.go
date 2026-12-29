@@ -26,6 +26,7 @@ var prNumber = regexp.MustCompile(`^\d+$`)
 
 type prHead struct {
 	Title       string  `json:"title"`
+	State       string  `json:"state"`
 	CreatedAt   string  `json:"createdAt"`
 	HeadRefName string  `json:"headRefName"`
 	HeadRefOid  string  `json:"headRefOid"`
@@ -47,8 +48,28 @@ type reviewRun struct {
 	Conclusion string `json:"conclusion"`
 }
 
+// the reading of a pr's review state, the plan's fields in this order; review «due» is a request waiting on --apply
+type reviewReading struct {
+	PR     string `json:"pr"`
+	Branch string `json:"branch"`
+	Head   string `json:"head"`
+	Judged string `json:"judged"`
+	Rounds int    `json:"rounds"`
+	Cap    int    `json:"cap"`
+	Review string `json:"review"`
+	labels []label
+}
+
+// a reading with nothing to request is the answer itself, so it needs no --apply
+func reviewNotDue(plan any) bool { return plan.(reviewReading).Review != "due" }
+
+func askReview(plan any) string {
+	reading := plan.(reviewReading)
+	return fmt.Sprintf("request a review of #%s at %s?", reading.PR, short(reading.Head))
+}
+
 /* Verbs */
-func laneReview(r *Run, args []string, _ Flags) (any, error) {
+func reviewPlan(r *Run, args []string, _ Flags) (any, error) {
 	n := args[0]
 	if !prNumber.MatchString(n) {
 		return nil, usageFail(n+" is not a pr number", "x lane review <pr number>")
@@ -58,6 +79,9 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 	if err := r.Step("pr", "reading the pr head", func() (string, error) {
 		var err error
 		pr, err = readPR(n)
+		if err == nil && (pr.State == "MERGED" || pr.State == "CLOSED") {
+			return "", &Fail{Refused: true, Msg: "#" + n + " is " + strings.ToLower(pr.State) + ": a round judges an open pr", Next: "x gh pr " + n}
+		}
 		return pr.HeadRefName + " at " + short(pr.HeadRefOid), err
 	}); err != nil {
 		return nil, err
@@ -110,9 +134,9 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 	if len(rounds) > 0 {
 		judged = rounds[len(rounds)-1].HeadSha
 	}
-	data := func(review string) ordered {
-		return ordered{{"pr", n}, {"branch", pr.HeadRefName}, {"head", head}, {"judged", judged},
-			{"rounds", len(rounds)}, {"cap", reviewCap}, {"review", review}}
+	data := func(review string) reviewReading {
+		return reviewReading{PR: n, Branch: pr.HeadRefName, Head: head, Judged: judged,
+			Rounds: len(rounds), Cap: reviewCap, Review: review, labels: pr.Labels}
 	}
 	switch {
 	case !hasLane:
@@ -139,23 +163,32 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 				len(rounds), pr.HeadRefName, short(judged), short(head), n),
 			Next: "ask clio for dima's word on a second round of #" + n}
 	}
+	return data("due"), nil
+}
 
+func laneReview(r *Run, _ []string, _ Flags, plan any) (any, error) {
+	reading := plan.(reviewReading)
+	if reviewNotDue(plan) {
+		return reading, nil
+	}
+	n, head, judged := reading.PR, reading.Head, reading.Judged
+	look := "gh pr view " + n + " --json labels"
 	if err := r.Step("request", "re-labelling "+reviewLabel, func() (string, error) {
 		// a label already on the pr fires no event: only a fresh add starts a round
-		removed := slices.Contains(pr.Labels, label{reviewLabel})
+		removed := slices.Contains(reading.labels, label{reviewLabel})
 		if removed {
-			if err := ghCodieOK("pr", "edit", n, "--remove-label", reviewLabel); err != nil {
+			if err := ghCodieWrite(look, "pr", "edit", n, "--remove-label", reviewLabel); err != nil {
 				return "", err
 			}
 		}
-		if err := ghCodieOK("pr", "edit", n, "--add-label", reviewLabel); err != nil {
+		if err := ghCodieWrite(look, "pr", "edit", n, "--add-label", reviewLabel); err != nil {
 			if failed, ok := errors.AsType[*Fail](err); ok && removed {
 				failed.Msg = "the label came off #" + n + " and did not go back on, so the pr holds no review label: " + failed.Msg
-				failed.Next = "gh pr edit " + n + " --add-label '" + reviewLabel + "'"
+				failed.Msg += "\nwhen it did not: gh pr edit " + n + " --add-label '" + reviewLabel + "'"
 			}
 			return "", err
 		}
-		return fmt.Sprintf("round %d of %d on %s", len(rounds)+1, reviewCap, short(head)), nil
+		return fmt.Sprintf("round %d of %d on %s", reading.Rounds+1, reviewCap, short(head)), nil
 	}); err != nil {
 		return nil, err
 	}
@@ -164,7 +197,8 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 		verdict = "the last verdict judged " + short(judged)
 	}
 	r.Done(fmt.Sprintf("review requested on %s; %s", short(head), verdict), "x lane review "+n)
-	return data("requested"), nil
+	reading.Review = "requested"
+	return reading, nil
 }
 
 func prBodyPlan(r *Run, args []string, _ Flags) (any, error) {
@@ -198,7 +232,7 @@ func prBody(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	fields := plan.(ordered)
 	n, file := fields[0].value.(string), fields[3].value.(string)
 	if err := r.Step("write", "gh pr edit as x-codie-cc", func() (string, error) {
-		return "#" + n, ghCodieOK("pr", "edit", n, "--body-file", file)
+		return "#" + n, ghCodieWrite("gh pr view "+n+" --json body", "pr", "edit", n, "--body-file", file)
 	}); err != nil {
 		return nil, err
 	}
@@ -224,7 +258,7 @@ func prBody(r *Run, _ []string, _ Flags, plan any) (any, error) {
 
 /* Github */
 func readPR(n string) (prHead, error) {
-	got, err := ghCodie("pr", "view", n, "--json", "title,createdAt,headRefName,headRefOid,baseRefName,labels")
+	got, err := ghCodie("pr", "view", n, "--json", "title,state,createdAt,headRefName,headRefOid,baseRefName,labels")
 	if err != nil {
 		return prHead{}, err
 	}
@@ -267,7 +301,7 @@ func reviewRuns(branch string) ([]reviewRun, bool, error) {
 	return runs, true, nil
 }
 
-// merge-auto's reader of a round: a green run with a skipped job is none
+// land-on-main's reader of a round: a green run with a skipped job is none
 func reviewerFinishedIn(run int64) (bool, error) {
 	got, err := ghCodie("api", fmt.Sprintf("repos/{owner}/{repo}/actions/runs/%d/jobs", run))
 	if err != nil {
@@ -290,7 +324,7 @@ type reviewItem struct {
 	Body        string `json:"body"`
 }
 
-// one post that makes a round, read by this verb and by merge-auto's round check: the reviewer's own, written since the run started, and
+// one post that makes a round, read by this verb and by land-on-main's round check: the reviewer's own, written since the run started, and
 // an issue comment (the action's sticky progress comment) only with no checklist box open
 func reviewPost(item reviewItem, issueComment bool, since string) bool {
 	return item.User.Login == reviewerLogin && cmp.Or(item.SubmittedAt, item.UpdatedAt) >= since &&
@@ -321,7 +355,7 @@ func reviewPosted(n, since string) (bool, error) {
 	return false, nil
 }
 
-// merge-auto's rule, read from github first since this verb may run outside a clone. a failed read answers false:
+// land-on-main's rule, read from github first since this verb may run outside a clone. a failed read answers false:
 // the caller then names the cap, the side that asks a person
 func roundOnHistory(judged, head, base, ref string) bool {
 	got, err := ghRaw("api", "repos/{owner}/{repo}/compare/"+judged+"..."+head, "--jq", ".status")
@@ -340,13 +374,21 @@ func ghCodie(args ...string) (result, error) {
 	return got, err
 }
 
-func ghCodieOK(args ...string) error { _, err := ghCodie(args...); return err }
+// ghCodieWrite is a write through gh, whose lost answer reads like a refusal, so its next is a look at what stands
+func ghCodieWrite(look string, args ...string) error {
+	got, err := ghRaw(args...)
+	if err == nil && !got.ok {
+		return &Fail{Msg: "gh " + strings.Join(args[:min(2, len(args))], " ") + " failed — its output is above; it may have landed all the same, so look before a second try",
+			Next: look, Log: nonBlank(got.log)}
+	}
+	return err
+}
 
 // ghRaw leaves a failed gh in the result, for a caller that reads its words
 func ghRaw(args ...string) (result, error) {
 	token, err := tokenFor("codie", "gh")
 	if err != nil {
-		return result{}, &Fail{Msg: "no gh token for the codie app: " + err.Error(), Next: "x schema as"}
+		return result{}, tokenFail(asCodie, "gh", err)
 	}
 	got, _ := run("", []string{"GH_TOKEN=" + token}, "", "gh", args...)
 	return got, nil

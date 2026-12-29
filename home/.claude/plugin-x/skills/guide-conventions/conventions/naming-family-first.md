@@ -19,7 +19,7 @@ the words past the head tell a newcomer what the thing does (root `CLAUDE.md`). 
 - an action: `audit-codie`, `shape-lane`, `author-memory`
 - a kind: `guide-react`, `habit-cto`, `refresh-speak`
 
-a family is measured in the list it sorts in, so `x lane` holds both `merge-main`, `merge-auto` and `pr-open`, `pr-body`.
+a family is measured in the list it sorts in, so `x lane` holds both `merge-main`, `rebase-main` and `pr-open`, `pr-body`.
 
 - the test, worked: `handoff-create`, `handoff-delete`, `handoff-list` → handoff; `audit-codie`, `audit-sixth-sense`, `audit-clio` → audit
 - no sibling in sight (`siesta`, `top-seven`) → the first sibling renames it into a family

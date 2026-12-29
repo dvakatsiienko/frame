@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// the scope merge-auto and x-mod-guard's merge rule ask for; `guards` and `all` are later chunks
+// the scope land-on-main and x-mod-guard's merge rule ask for; `guards` and `all` are later chunks
 const overrideScopePrs = "prs"
 
 // one scope's grant in the store, shaped as x-mod-guard's reader reads it
@@ -189,7 +189,7 @@ func atomicWrite(path string, body []byte) error {
 	return err
 }
 
-// what --override-check reports for one open pr: nothing in Stops means merge-auto would land it now
+// what --override-check reports for one open pr: nothing in Stops means land-on-main would land it now
 type overridePr struct {
 	Repo  string `json:"repo"`
 	PR    int    `json:"pr"`
@@ -264,7 +264,7 @@ func brakeCheckPlan(r *Run) (any, error) {
 	return answer, nil
 }
 
-// merge-auto's own plan per pr, so the answer can't drift from the door; a ref fetch is the only thing it writes
+// land-on-main's own plan per pr, so the answer can't drift from the door; a ref fetch is the only thing it writes
 func overrideCheckPlan(r *Run) (any, error) {
 	r.Open("every open pr")
 	report := &overrideCheckReport{Prs: []overridePr{}}

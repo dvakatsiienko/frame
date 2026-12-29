@@ -78,6 +78,7 @@ function shownWith(record: string, room = 700) {
     reactionsOn:    () => [],
     room:           () => room,
     sent:           { pathOf: () => null, relOf: () => null },
+    unloaded:       () => [],
     sideNotes:      () => sideNotesOf(record),
     withoutNotes:   (row: { text: string }) => row.text,
   } as never);

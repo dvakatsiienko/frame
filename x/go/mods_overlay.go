@@ -42,7 +42,11 @@ func leavePeersOut(repo, scratch, overlay, mod, keep string) ([]string, error) {
 		}
 	}
 	mine := map[string]bool{}
-	for _, held := range heldBy(repo, dirty, true) {
+	own, err := heldBy(repo, dirty, true)
+	if err != nil {
+		return nil, err
+	}
+	for _, held := range own {
 		mine[held.named] = true
 	}
 	var skipped []string

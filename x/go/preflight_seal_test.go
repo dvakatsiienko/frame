@@ -124,3 +124,22 @@ func TestASectionRecordsEachTicketsOwnHash(t *testing.T) {
 		})
 	}
 }
+
+// an earlier ## signed heading sits in a quote or a fence: every reader and writer of a sign takes the last one
+func TestEveryDoorTakesTheSameSignedBlock(t *testing.T) {
+	t.Parallel()
+	first := "want\n\n~~~\n## signed\n\n✍️ quoted · body 11111111\n~~~\n\n"
+	for _, c := range []struct{ name, tail string }{{"the block closes the body", ""}, {"a heading follows", "\n## later\n\n· body 33333333\n"}, {"a run stamp follows", "\n⸻\nrun 4\n"}} {
+		body := first + "## signed\n\n✍️ signed · body 22222222\n" + c.tail
+		above, block, ok := signedBlock(body)
+		if !ok || above != first || !strings.Contains(block, "22222222") || strings.Contains(block, "33333333") {
+			t.Errorf("%s: read above %q, block %q", c.name, above, block)
+		}
+		if got, want := withSignHash(body, "abcdef01"), strings.Replace(body, "22222222", "abcdef01", 1); got != want {
+			t.Errorf("%s: the hash went to\n%s", c.name, got)
+		}
+		if got, want := withSignLine(body, "🚀 sent"), strings.Replace(body, "22222222\n", "22222222\n🚀 sent\n", 1); got != want {
+			t.Errorf("%s: the line went to\n%s", c.name, got)
+		}
+	}
+}

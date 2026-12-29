@@ -140,12 +140,12 @@ clio folds dima's picks into a ticket; a built idea leaves this list.
 
 - context toast — `session.measure` crosses 85 % context → `$.ui.toast` «offer a handoff»; the same hook already feeds keep-hot's 5h window
 - a codie ping you can hear — `session.receive` sees a peer message from codie → `$.audio.speak` reads its first line while dima is away from the screen
-- a pr + ci column on the board — one `gh api graphql` query per pr on a 60 s `$.clock.every`, pr urls caught from prompts, replies and `gh pr create` output (from sezaakgun/cc-pr-tracker `hooks/register.tsx`, FRM-319); its cost is the per-tick `gh` call x-mod-stash's FTR already names
+- a pr + ci column on the deck — one `gh api graphql` query per pr on a 60 s `$.clock.every`, pr urls caught from prompts, replies and `gh pr create` output (from sezaakgun/cc-pr-tracker `hooks/register.tsx`, FRM-319); its cost is the per-tick `gh` call x-mod-stash's FTR already names
 - tabs inside a pane — a row of `Button`s at a pane's top, the picked one `variant='primary'`, each drawing its own body: proven in 🚦 as FRM-391's mock b (dima, 16:20: «very useful knowledge, keep it for future parts of the board if there is not enough space»); the surface also tabs every open pane on its own, which is how 🎛️ sits beside 🚦
 - a done-claim catcher — `turn.complete` runs a regex over the answer («done|finished|fixed|resolved…») and, while the tracker shows open items, `$.prompt.suggest`s «items … still open»; swap the source's own checklist for Linear (from oMaN-Rod/claude-code-widgets `plugins/done-widget` `register.tsx:281-300` @ 8be9f67; no published mod checks a done claim against an external tracker)
 - a standing-instruction catcher — pick «never…/from now on…» out of `prompt.submit` with an imperative-vs-remark grammar, offer it in a band to keep, re-hand it on `prompt.context` (from joeldg/claude-mods `standing-orders` `orders.ts:91-165`, `register.tsx:305-349` @ 221157f)
 - a proof-required tick and a Stop re-ask for the 🪐 orbit — `close_loop` refuses a tick with no proof; on `classic.Stop` re-ask Claude to close or drop each open loop, `stop_hook_active` guarding the loop (from charlie947/mod-maker `plugins/open-loops` `register.tsx:128-140` @ 0bf4e80)
-- board rows that never reflow — one-line rows cut with an ellipsis, a fixed-height control strip, so new data never moves what is below it (from Plagemes/claude-mods `mods/mods-hub` README)
+- deck rows that never reflow — one-line rows cut with an ellipsis, a fixed-height control strip, so new data never moves what is below it (from Plagemes/claude-mods `mods/mods-hub` README)
 - parked: spawn gating — `agent.spawn` refusing or rerouting a spawn the fleet rules forbid; the warn-only hints it grew from were dropped: «0 for 1 on its first real fire, and a toast never reaches the session it corrects» (dima, 2026-10-05)
 
 ## comms pieces — what the api gives (refresh-cc-mods, 2026-10-10, cc 2.1.296; «?» = unprobed by us)

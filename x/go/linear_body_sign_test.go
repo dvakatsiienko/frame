@@ -103,6 +103,38 @@ func TestBodySetRestampsASignLinearsSaveBroke(t *testing.T) {
 	}
 }
 
+// FRM-572: linear drops a blank line right before a list item
+func TestBodySetRestampsPastABlankLineDroppedBeforeAList(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, before, after, state string
+	}{
+		{"a dash", "a list:", "- one", signMatch},
+		{"a star", "a list:", "* one", signMatch},
+		{"a number", "a list:", "1. one", signMatch},
+		{"between two items", "a list:\n1. one", "2. two", signMatch},
+		{"two paragraphs", "first", "second", signDrifted},
+		{"in a code fence", "```\nliteral", "- one\n```", signDrifted},
+		{"before indented code", "a line", "    - one", signDrifted},
+		{"after an html line", "<details>", "- one", signDrifted},
+		{"an empty item", "a line", "- \nmore", signDrifted},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			sent := c.before + "\n\n" + c.after
+			server, _ := rewritingServer(t, newTicket, func(text string, n int) string {
+				return strings.Replace(text, sent, c.before+"\n"+c.after, 1)
+			})
+
+			data, got, _ := setSigned(t, server, stamped("## why\n\n"+sent+"\n\n"), "--restamp-sign")
+
+			if got.code != 0 || data["sign"] != c.state {
+				t.Errorf("exit %d, data %v, want %s:\n%s", got.code, data, c.state, got.stdout)
+			}
+		})
+	}
+}
+
 // FRM-603 exit 2: a re-stamp covers only linear's cosmetic rewrite; an edit after the sign, or a line linear dropped, stays drifted
 func TestBodySetRestampsNothingBeyondACosmeticRewrite(t *testing.T) {
 	t.Parallel()
@@ -286,5 +318,18 @@ func TestRestampTakesLinearsAutolinkOfABareFileWord(t *testing.T) {
 
 	if state := signStateName(stampedText); why != "" || state != signMatch {
 		t.Errorf("why %q, the re-stamped body reads %s, want a re-stamp that reads match", why, state)
+	}
+}
+
+// a bullet shown in a fence is text: one redrawn there is a change, one outside is not
+func TestCosmeticFormKeepsAFencesOwnLines(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		was, now string
+		isSame   bool
+	}{{"- a", "* a", true}, {"```\n- a\n```", "```\n* a\n```", false}} {
+		if got := cosmeticForm(c.was) == cosmeticForm(c.now); got != c.isSame {
+			t.Errorf("%q and %q read as one: %v", c.was, c.now, got)
+		}
 	}
 }

@@ -56,7 +56,10 @@ const cx = (): unknown => ({
   focus_handle: () => ({ focus: vi.fn() }),
   notify:       vi.fn(),
   spawn:        (run: (cx: unknown) => unknown) => void run(cx()),
-  timer:        { after: (_ms: number, fire: (cx: unknown) => void) => fire(cx()) },
+  timer:        {
+    after: (_ms: number, fire: (cx: unknown) => void) => fire(cx()),
+    every: () => {},
+  },
 });
 test('a first start of x-herdr-glide shows the card order the deck saved', async () => {
   plantDeck();

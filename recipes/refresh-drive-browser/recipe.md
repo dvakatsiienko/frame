@@ -34,6 +34,8 @@ his standing calls:
 
 ## vectors
 
+papers: no — it picks a browser door
+
 ### research
 - new ways for agents to see web pages: anything that could replace or beat `agent-browser`, searched widely (his «search widely»)
 - the delta: `agent-browser`, the Code tab browser pane, Claude in Chrome, computer use, playwright since the last run

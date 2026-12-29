@@ -166,9 +166,6 @@ func TestGateTurnWaitsBehindALiveHolder(t *testing.T) {
 		{"a commit", "x lane commit readme.txt", func(t *testing.T) (string, []string) {
 			return turnRepo(t, "true"), []string{"lane", "commit", message(t), "--", "readme.txt"}
 		}},
-		{"a held commit", "x lane commit --hold-unstaged readme.txt", func(t *testing.T) (string, []string) {
-			return turnRepo(t, "true"), []string{"lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt"}
-		}},
 		{"a dry commit", "x lane commit --dry " + dryNamed, func(t *testing.T) (string, []string) {
 			dir, _, msg := dryFixture(t, "pre-commit:\n  commands:\n    fine:\n      run: exit 0\n")
 			gitT(t, dir, "rm", "-q", gateQueueScript)
@@ -206,26 +203,6 @@ func TestGateTurnWaitsBehindALiveHolder(t *testing.T) {
 				t.Errorf("rows %v, want one gate row at exit 75 labelled %q", rows, c.label)
 			}
 		})
-	}
-}
-
-func TestHeldCommitLeavesOtherFilesInTheTreeWhileItWaits(t *testing.T) {
-	t.Parallel()
-	state, env := turnOn(t)
-	plantLiveHolder(t, state)
-	dir := turnRepo(t, "true")
-	write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
-
-	got := xIn(t, dir, append(env, "GATE_QUEUE_WAIT=1"), "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 1 {
-		t.Fatalf("exit %d, want 1:\n%s", got.code, got.stdout)
-	}
-	if !exists(filepath.Join(dir, "peer.txt")) {
-		t.Error("a peer's file sat aside through the wait")
-	}
-	if !strings.Contains(queueRows(t, state)[0][7], "--hold-unstaged") {
-		t.Errorf("rows %v", queueRows(t, state))
 	}
 }
 
@@ -535,24 +512,6 @@ func TestAnEditDuringTheWaitIsReadByTheQuoteCheck(t *testing.T) {
 	}
 }
 
-func TestAFailedHoldStepLogsItsExit(t *testing.T) {
-	t.Parallel()
-	state, env := turnOn(t)
-	dir := turnRepo(t, "true")
-	write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
-	// a file where the held dir goes: the move aside cannot start
-	write(t, filepath.Join(dir, ".git/x-held"), "")
-
-	got := xIn(t, dir, env, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 1 {
-		t.Fatalf("exit %d, want the hold step's red:\n%s", got.code, got.stdout)
-	}
-	if rows := queueRows(t, state); len(rows) != 1 || rows[0][5] != "1" {
-		t.Errorf("rows %v, want one at exit 1", rows)
-	}
-}
-
 func TestAHungHookFreesTheTurnAtItsCap(t *testing.T) {
 	t.Parallel()
 	state, env := turnOn(t)
@@ -604,53 +563,6 @@ func TestABrokenQueueIsAskedTwiceAndNeverBlocksACommit(t *testing.T) {
 	}
 	if times := readOr(asked, ""); times != "asked\nasked\n" {
 		t.Errorf("the queue was asked %q, want twice", times)
-	}
-}
-
-func TestCommitReadsItsProofAfterTheWait(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name      string
-		peerMoves bool
-		wantSuite int
-	}{
-		{"a still HEAD keeps the dry run's proof", false, 1},
-		{"a peer's commit in the wait voids it", true, 2},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			dir, env, msg, ran := realLefthookWith(t, "")
-			state, on := turnOn(t)
-			env = append(env, on...)
-			if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-				t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-			}
-			turn := plantLiveCheckoutHolder(t, state, dir)
-			waiting := exec.Command(xbin, "lane", "commit", msg, "--", dryNamed)
-			waiting.Dir = dir
-			waiting.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
-			var out bytes.Buffer
-			waiting.Stdout, waiting.Stderr = &out, &out
-			if err := waiting.Start(); err != nil {
-				t.Fatal(err)
-			}
-			until(t, "the commit took its ticket", func() bool { return liveTickets(turn) > 0 })
-			if c.peerMoves {
-				write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
-				gitT(t, dir, "add", "peer.txt")
-				gitT(t, dir, "commit", "-q", "--no-verify", "-m", "peer", "--", "peer.txt")
-			}
-			if err := os.RemoveAll(turn); err != nil {
-				t.Fatal(err)
-			}
-			if err := waiting.Wait(); err != nil {
-				t.Fatalf("the commit: %v\n%s", err, out.String())
-			}
-			if n := ran("suite"); n != c.wantSuite {
-				t.Errorf("the suite ran %d times, want %d:\n%s", n, c.wantSuite, out.String())
-			}
-		})
 	}
 }
 

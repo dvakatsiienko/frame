@@ -7,7 +7,7 @@ import { describe, expect, test } from 'vitest';
 import { gitEnv } from '../../script/lib/git-fixture.ts';
 
 const SCRIPT = join(import.meta.dirname, 'clio-lanes-radar.ts');
-const DEAD_PID = spawnSync('node', [ '-e', '' ], { timeout: 10_000 }).pid;
+const DEAD_PID = spawnSync('bun', [ '-e', '' ], { timeout: 10_000 }).pid;
 
 function world() {
   const base = mkdtempSync(join(tmpdir(), 'clio-lanes-radar-'));
@@ -61,7 +61,7 @@ function world() {
   const states = (read: object) =>
     writeFileSync(statesFile, JSON.stringify(read));
   const run = (args: string[] = [], input = '') => {
-    return spawnSync('node', [ SCRIPT, ...args ], {
+    return spawnSync('bun', [ SCRIPT, ...args ], {
       encoding: 'utf8',
       env:      {
         ...process.env,

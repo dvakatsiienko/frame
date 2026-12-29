@@ -20,14 +20,14 @@ func wishCoverLine(frame string, specs []string, id string, issue landedRead, is
 	}
 	line := landedLine{name: "wish-cover", fix: "cite each line in a slice of the spec, or mark it «→ <home>» on the ticket's wish; then x lane landed " + id + " --apply"}
 	script := filepath.Join(frame, wishCoverScript)
-	node, err := exec.LookPath("node")
+	bun, err := exec.LookPath("bun")
 	if !exists(script) || err != nil {
-		line.detail, line.fix = "cannot run "+wishCoverScript+" in "+home(frame)+" (the script or node is missing), so the W-lines are unread", "restore "+wishCoverScript+", then x lane landed "+id+" --apply"
+		line.detail, line.fix = "cannot run "+wishCoverScript+" in "+home(frame)+" (the script or bun is missing), so the W-lines are unread", "restore "+wishCoverScript+", then x lane landed "+id+" --apply"
 		return &line
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, node, append([]string{script, id, "--all"}, specs...)...)
+	cmd := exec.CommandContext(ctx, bun, append([]string{script, id, "--all"}, specs...)...)
 	cmd.Dir = frame
 	got, runErr := runCmd(cmd)
 	// 3 is wish-cover's «every line covered, a moved stub's home unreadable»: named, never a loss

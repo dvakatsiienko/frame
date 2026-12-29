@@ -11,7 +11,7 @@ design and his eye works as a **veto on concrete things**: offer picks, examples
 recommendation on every line, and never ask him to describe a vibe. Keep his part light: one
 message of questions, one round of answers.
 
-The output is `~/projects/studio/jobs/<app>/brief.md`.
+The output is `~/projects/studio/designs/<app>/brief.md`.
 
 ## 1. mode
 
@@ -24,14 +24,14 @@ The output is `~/projects/studio/jobs/<app>/brief.md`.
 
 - read the app's `PRODUCT.md` (purpose, users, constraints) and `FTR.md` (features, states per view).
 - **blind** (a from-scratch redesign: the arg, or dima says «from scratch», «ignore the current
-  look») → write `jobs/<app>/map.md`: the features, the purpose and the states of the views in
-  scope, copied from `FTR.md` and `PRODUCT.md` with every look word removed (colours, fonts,
+  look») → write `designs/<app>/map.md`: the features, the purpose and the states of the views in
+  scope, copied from `FTR.md` and `PRODUCT.md` with no look word (colours, fonts,
   themes, named styles, «like the current …»). the designer reads this map and never the repo.
 - the brief opens from the shaped ticket and these files: pre-fill every answer they give, confirmed in one line, and ask only what they leave open (dima, 2026-12-02).
 
 ## 3. the links — print them every time
 
-Print this block at the top of the questions message, every job:
+Print this block atop the questions message, every job:
 
 - 🖼️ shipped app screens and flows
   - [Mobbin](https://mobbin.com/)
@@ -99,14 +99,14 @@ an open line as «your call, say what you chose».
 
 ## 6. write the brief
 
-`~/projects/studio/jobs/<app>/brief.md` — the product half takes impeccable's `PRODUCT.md`
+`~/projects/studio/designs/<app>/brief.md` — the product half takes impeccable's `PRODUCT.md`
 headings, so the build later reads the same words:
 
 ```md
 # <app> — brief v1
 
 mode: full | quick · blind: yes | no · spread: 3 · share: files | artifact
-map: jobs/<app>/map.md   ← blind only
+map: designs/<app>/map.md   ← blind only
 
 ## Users
 ## Product Purpose

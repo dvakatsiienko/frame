@@ -104,22 +104,27 @@ export function wakerRung(
   { now, resetsAt, used, writtenAt }: PaceMeter,
   stored?: string,
   n: WakerNumbers = defaults,
+  isLaneParked = false,
 ) {
   const left = resetsAt - now;
   if (left <= 0 || writtenAt < resetsAt - FIVE_HOUR_MS) return undefined;
   const pace = paceOf(resetsAt, now);
   const over = used - pace;
   if (used >= n[ 'waker-stop' ]) return 'stop';
-  if (left <= n[ 'waker-burn' ] * MIN) return 'burn';
+  const isBack = over <= -n[ 'waker-under' ];
+  // the last hour wakes a parked lane once the pace is back, and never tells it to spend while it stands (FRM-729:W31)
+  if (left <= n[ 'waker-burn' ] * MIN) {
+    if (!isLaneParked) return 'burn';
+
+    return isBack ? 'resume' : 'between';
+  }
   if (used >= n[ 'waker-park' ] || over >= n[ 'waker-over' ]) {
     if (now - writtenAt > STALE_MS || pace < FRESH_PACE) return 'between';
 
     return used >= n[ 'waker-park' ] ? 'park-used' : 'park-over';
   }
 
-  return isRungParked(stored) && over <= -n[ 'waker-under' ]
-    ? 'resume'
-    : 'between';
+  return isRungParked(stored) && isBack ? 'resume' : 'between';
 }
 
 export const isRungParked = (rung: string | undefined) =>

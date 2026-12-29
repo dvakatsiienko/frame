@@ -14,6 +14,7 @@ import {
   readShownSettings,
   saveKeys,
   setMetalHud,
+  setSounds,
   settingsDir,
   windDefaults,
   writeSettings,
@@ -27,6 +28,7 @@ import {
   numberTyped,
   settingChange,
   settledPending,
+  SOUNDS,
   withoutLostRows,
 } from './settings-store.js';
 import { createSettingsTab } from './settings-tab.js';
@@ -199,8 +201,8 @@ export function createSettingsWindow(at, cx) {
 
   /** the row of each write on its way, one entry a press @type {string[]} */
   const writing = [];
-  /** Metal HUD's writes, one at a time in his order: each is a process of its own */
-  const hudTurn = createTurns();
+  /** Metal HUD's and the sounds' writes, one at a time in his order: each is a process of its own */
+  const processTurn = createTurns();
   const close = () => closeOverlay(at.overlay);
 
   /** @param {string} key @param {unknown} value @param {any} cx */
@@ -214,13 +216,15 @@ export function createSettingsWindow(at, cx) {
     if (!write) return;
     writing.push(key);
     const written =
-      key === 'chatter.metalHud'
-        ? hudTurn(async () => {
-            await setMetalHud(value === true);
+      key === SOUNDS
+        ? processTurn(() => setSounds(value === true))
+        : key === 'chatter.metalHud'
+          ? processTurn(async () => {
+              await setMetalHud(value === true);
 
-            return writeSettings(write);
-          })
-        : writeSettings(write);
+              return writeSettings(write);
+            })
+          : writeSettings(write);
     // the row is drawn again by the task's own cx: the press's is dead by then
     cx.spawn(async (/** @type {any} */ cx) => {
       try {

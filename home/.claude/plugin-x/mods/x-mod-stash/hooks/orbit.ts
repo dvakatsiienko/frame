@@ -11,7 +11,12 @@ import { emoji } from './emoji-names.ts';
 import { askFields, NO_FIELDS, RETIRED_TEXT } from './orbit-ask-fields.ts';
 import { hiddenAtTake, isFixing, pastOpening } from './orbit-ask-kind.ts';
 import { askOrigin, type OriginRead } from './orbit-ask-origin.ts';
-import { oneLine, onOneLine, ORBIT_TEXT_MAX } from './util.ts';
+import {
+  oneLine,
+  onOneLine,
+  ORBIT_TEXT_MAX,
+  ORBIT_TEXT_REFUSED_PAST,
+} from './util.ts';
 
 export const ORBIT_TOOL = 'mcp__x-mod-stash__orbit';
 export const PLAN_MAX = 7;
@@ -21,13 +26,17 @@ export const CHANGED_MARK = '🆕';
 // path (an iCloud vault lives under «Mobile Documents»; FRM-426 rider); only open, since new/overwrite writes his vault in one click
 export const ASK_LINK =
   /^(?:https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#]\S*)?|obsidian:\/\/open\?\S+|(?:\/|~\/).+)$/;
+const linkMiss = (link: string) =>
+  link && !ASK_LINK.test(link)
+    ? `link «${ link.slice(0, 40) }» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)`
+    : undefined;
 // the label a non-https link draws: a path's file name, an obsidian url's note, a local page's host
 export function linkLabel(target: string) {
   if (target.startsWith('http://'))
     return target.slice('http://'.length).split(/[/?#]/)[ 0 ] ?? target;
   if (target.startsWith('obsidian://')) {
     const file = target.match(/[?&]file=([^&]+)/)?.[ 1 ];
-    // a stray % in the url must not throw into the board's draw
+    // a stray % in the url must not throw into the deck's draw
     let decoded = file;
     try {
       decoded = file ? decodeURIComponent(file) : undefined;
@@ -75,6 +84,9 @@ const isCommand = (q: string) => /[\s/]|^(?:pbcopy$|mcp__)/.test(q.trim());
 const quoted = (s: string) =>
   [ ...s.matchAll(/`([^`\n]+)`/g) ].map((m) => m[ 1 ] as string);
 // twin end
+// the threads a pick wakes (FRM-784): it opens with «wake», so «start `codie` fresh» or «leave `codie` cold» wakes none
+export const wakeSpans = (a: Pick<OrbitAsk, 'pick'>) =>
+  /^\P{L}*wake\b/iu.test(a.pick) ? quoted(a.pick) : [];
 
 // the one command a message asks to run (FRM-742): the single backtick span it holds, spacing aside; two spans, a fence or
 // none leave a yes nothing to tick, so a message asking several things still goes to orbit
@@ -94,10 +106,12 @@ export function onlyQuoted(text: string) {
 // quotes, a command of any length (FRM-661), so one the body turns down is no word of his (his o9 tick, 25 Nov); a pick
 // with none leaves what both quote. a path the text quotes stays, for x-mod-holds' pass: the guard stops no bare path
 export const allAsksTicks = (
-  asks: (Pick<OrbitAsk, 'id' | 'pick' | 'text'> & { herdrAt?: number })[],
+  asks: (Pick<OrbitAsk, 'id' | 'pick' | 'text' | 'wakes'> & {
+    herdrAt?: number;
+  })[],
   at: number,
 ): StashTick[] =>
-  asks.map(({ herdrAt, id, pick, text }) => ({
+  asks.map(({ herdrAt, id, pick, text, wakes }) => ({
     at,
     id,
     ...(herdrAt === undefined ? {} : { pressedAt: herdrAt }),
@@ -108,9 +122,10 @@ export const allAsksTicks = (
       ...quoted(pick),
     ],
     text,
+    ...(wakes?.length ? { wakes } : {}),
   }));
 
-// herdr's board writes one press per line of `~/.claude/shelf/board/orbit-ticks/<sid>.jsonl`, each `at` above the line before:
+// herdr's deck writes one press per line of `~/.claude/shelf/board/orbit-ticks/<sid>.jsonl`, each `at` above the line before:
 // the presses past `after`, the newest per ask, as marks (a steer typed there replaces the ask's own), each with the ask
 // text he pressed on, since a follow keeps the id; a line that is no press is skipped. the
 // newest wins, as at x-mod-guard: his ↩️ then 🛎 is a tick (sixth sense round 1 on FRM-544, his 16:26 no-lockout rule); his
@@ -171,7 +186,7 @@ export function herdrTicks(text: string, after: number) {
 
   return { last, marks };
 }
-// a press marks only the question he read: its text, and its pick when the deck wrote one, as the ask has them now; a
+// a press marks only the question he read: its text, and its pick when herdr's deck wrote one, as the ask has them now; a
 // follow that swaps either puts a new round under the same id (FRM-661, wisphunter on 6e0349e9)
 export const isPressOn = (
   h: { pick?: string; text?: string } | undefined,
@@ -533,7 +548,7 @@ export const tickLines = (asks: OrbitAsk[]) =>
 
 const named = (x: string) => `«${ [ ...x ].slice(0, 40).join('') }»`;
 const overCapText = (x: string) =>
-  [ ...x ].length > ORBIT_TEXT_MAX
+  [ ...x ].length > ORBIT_TEXT_REFUSED_PAST
     ? `«${ [ ...x ].slice(0, 40).join('') }…» is ${ [ ...x ].length } chars; keep it ≤${ ORBIT_TEXT_MAX }, subject first, detail he need not read in hiddenNote`
     : undefined;
 // the first text over the cap, named with its length, so the session can shorten that one
@@ -588,10 +603,8 @@ export function orbitOp(
         const hiddenNote = oneLine(v.hiddenNote);
         const link = oneLine(v.link);
         const misses: string[] = [];
-        if (link && !ASK_LINK.test(link))
-          misses.push(
-            `link «${ link.slice(0, 40) }» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)`,
-          );
+        const badLink = linkMiss(link);
+        if (badLink) misses.push(badLink);
         const told = askOrigin(v, read, false);
         if ('deny' in told) misses.push(told.deny);
         if ('deny' in said) misses.push(said.deny);
@@ -694,6 +707,9 @@ export function orbitOp(
         return {
           deny: `orbit follow: ${ id } ${ named(said.name) }: ${ said.deny }`,
         };
+      const link = oneLine(input.link);
+      const badLink = linkMiss(link);
+      if (badLink) return { deny: `orbit follow: ${ id }: ${ badLink }` };
       const retired = said.isRetired ? RETIRED_TEXT : '';
       const isHide = isFixing(said.fields.kind, oneLine(input.why));
       // «fixing …» says why it hides, never why the ask exists, so it is no why to check or keep
@@ -724,6 +740,8 @@ export function orbitOp(
                   // a new question is no longer the running turn's: dima's next tick on it must land (o88)
                   isLocked:    undefined,
                   isResolved:  false,
+                  // left out it stays, as a title does; an empty one takes it off
+                  link:        input.link === undefined ? a.link : link || undefined,
                   mark:        undefined,
                   pick:        oneLine(input.pick) || a.pick,
                   pressedAt:   undefined,
@@ -763,7 +781,7 @@ export function orbitOp(
               }
             : undefined,
         },
-        // the board shows the 🎛️ phase lines (7 by default); a shorter plan leaves dima guessing past it (dima's o74)
+        // the deck shows the 🎛️ phase lines (7 by default); a shorter plan leaves dima guessing past it (dima's o74)
         result: lines.length
           ? `plan set, ${ lines.length } line${ lines.length === 1 ? '' : 's' }${ lines.length < planMax ? ` — plan has ${ lines.length } of ${ planMax }, fill to ${ planMax }` : '' }`
           : 'plan cleared',
@@ -771,7 +789,7 @@ export function orbitOp(
     }
     default:
       return {
-        deny: `orbit: op is add, resolve, follow, plan or glide, got «${ String(input.op) }»; a guess goes into an ask's body`,
+        deny: `orbit: op is add, resolve, follow, plan, glide or second-wind, got «${ String(input.op) }»; a guess goes into an ask's body`,
       };
   }
 }
@@ -788,7 +806,7 @@ export function moved<T>(list: readonly T[], i: number, by: -1 | 1): T[] {
 
 // dima's hand on the phases card — a reorder or a tick, his steer riding with them — that a turn has not taken yet
 // herdr's phases header presses the whole plan under `id: 'plan'` (FRM-618 rider 4d): a tick marks it with its steer, an
-// untick takes both back, as the board's own plan tick does
+// untick takes both back, as the deck's own plan tick does
 export function planMarked(
   plan: StashPlan | undefined,
   press: RemoteMark | undefined,

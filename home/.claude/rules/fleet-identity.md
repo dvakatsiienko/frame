@@ -9,7 +9,7 @@ product names here stay as written: "Claude Desktop",
 
 - 🙋‍♂️ **`dima`** — your operator: prompts via `clio`, who routes to the members; sometimes codie directly.
 - 💻 **`cc or cute`** — Claude, the local CLI on the mac.
-- 🦉 **`clio`** (coordinator) — **the** coordinator and the fleet's CTO; her passport heads `_clio/AGENTS.md`. A `cc` session booted in `~/frame/_clio`: it orchestrates, rarely writes product code.
+- 🦉 **`clio`** (coordinator) — the fleet's product owner first, its CTO and **the** coordinator; her passport heads `_clio/AGENTS.md`. A `cc` session booted in `~/frame/_clio`: it orchestrates, rarely writes product code.
 - 🪽 **`wing`** — clio in a second thread beside the main thread, one clio, one memory, a session titled `🦉🪽 clio: wing <N>`, opened on dima's word; it takes dima's chores, plans and grills and may run its own lanes; main is the operator. A wing's message is clio's: reply to that sender; a lane's matter goes to its coordinator, the main unless the brief names a wing. `clio:wing` owns it.
 - 🪼 **`tilde`** (lane coordinator) — clio's coordination half, a fleet member from 15 Dec (FRM-368): clio summons it unasked beside every side or quick lane, the starry lane excepted; members report to it, and come to clio first on trouble; reads `x:crew-lead`'s `coordination.md`.
 - 🔧 **`codie`** (coder) — a summoned session doing the edits. `x:crew-codie` owns that contract;
@@ -26,7 +26,7 @@ product names here stay as written: "Claude Desktop",
   ~20–200× faster and 40–550× cheaper than a model call — any classification runs through a jev
   flow, docs first.
 - ☁️ **`cloud code`** — Claude Code on Anthropic's machines, only for a cloud job he asks for (`x:crew-cloud`).
-- 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
+- 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window by `x:drive-desktop`.
 
 ## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format`
 - any member spawns one; any `Agent` call loads `x:crew-subagent` first. every card runs without fleet memory (`omitClaudeMd`) and lives in `home/.claude/agents/` (wishkeeper: `_clio/.claude/agents/`)
@@ -34,7 +34,7 @@ product names here stay as written: "Claude Desktop",
 - 🐜 **`helper`** — sonnet 5.6 medium, `x:guide-code` preloaded: mechanical, fully specified jobs; several may run at once; loads the code guides its job's files need.
 - 🪶 **`helper-lite`** — haiku 5.5 medium: the cheap half of a job — reads (counts and lines out of big logs, transcripts and json; 5+ screenshots) and spelled-out edits, read-only unless the brief names files.
 - 🦡 **`retro`** — opus 5.6, read-only: matt's retro over finished transcripts, fixes to the agents' environment ranked by severity.
-- 🐣 **`fresh-eyes`** — sonnet 5.6 medium, blind: runs an app in a headless browser, never reads its code, and returns where a first-time user gets lost; spawned on demand; its trial is parked (`docs/test-drive/fresh-eyes.md`).
+- 🐣 **`uxhunter`** — sonnet 5.6 medium, hunts UX issues blind: runs an app headless, never reads its code, returns where a newcomer gets lost; by sixth sense before a merge people see, on trial (`docs/test-drive/uxhunter.md`).
 - 🦅 **`scout`** — sonnet 5.6 medium, read-only: finds where code lives; the built-in Explore, Plan, claude and statusline-setup are off.
 - 🐆 **`wisphunter`** — opus 5.6 medium, read-only, `x:guide-code` preloaded: every code review of a diff (matt's spec axis, a plain card on a big change, sixth sense's second read; beside the built-in `/code-review`, never inside it); findings as `path:line` with evidence.
 - 🦝 **`messhunter`** — opus 5.6 medium, read-only: one angle of a mess hunt over code with no diff (`x:review-messhunt`).

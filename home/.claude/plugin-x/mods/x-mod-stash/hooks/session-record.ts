@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
+import { jobSinceOf } from './job-starts.ts';
 import { handBackJoins, JOIN_OWED, joinsOf } from './joins.ts';
 import {
   type Afk,
@@ -10,6 +11,8 @@ import {
   HOT,
   hotOf,
 } from './keep-warm.ts';
+import { hasHandoff } from './last-handoff.ts';
+import { coldFrom } from './look.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import {
   currentOrbit,
@@ -17,9 +20,10 @@ import {
   orbitSaves,
   PREFIX,
 } from './orbit-store.ts';
+import { parkedUntilOf } from './pace-park.ts';
 import { backgroundWaits } from './parse.ts';
 import { alivePids } from './pids.ts';
-import { modelLabel } from './roster.ts';
+import { modelLabel, registry } from './roster.ts';
 import {
   currentId,
   homeDir,
@@ -33,6 +37,9 @@ import {
   MODEL,
   REPLY,
   type Reply,
+  ROUND_WAIT,
+  type RoundWait,
+  warmSinceOf,
 } from './store-keys.ts';
 import { isTurnBusy, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
@@ -56,16 +63,14 @@ export function activityOf(
   seen: {
     endedAt?: number;
     isBusy:   boolean;
+    // its sixth sense has its round and lives
+    round?:   string;
     tasks?:   Reply[ 'tasks' ];
     wait?:    string | null;
   },
   now: number,
 ): Activity {
-  // a reply's 🔭 line is stored with no tasks; beside tasks, `wait` is only their tally («ci done»), so the running
-  // ones decide, clio's standing watches never among them
-  const isWaiting = seen.tasks
-    ? backgroundWaits(seen.tasks).length > 0
-    : Boolean(seen.wait);
+  const isWaiting = isOwnWait(seen) || Boolean(seen.round);
   const state = seen.isBusy ? 'working' : isWaiting ? 'waiting' : 'idle';
   if (was?.state === state) return was;
   const fromTurn = !was || was.state === 'working';
@@ -74,6 +79,23 @@ export function activityOf(
     since: state !== 'working' && fromTurn ? (seen.endedAt ?? now) : now,
     state,
   };
+}
+// a reply's 🔭 line is stored with no tasks; beside tasks, `wait` is only their tally («ci done»), so the running ones
+// decide, clio's standing watches never among them
+const isOwnWait = (seen: { tasks?: Reply[ 'tasks' ]; wait?: string | null }) =>
+  seen.tasks ? backgroundWaits(seen.tasks).length > 0 : Boolean(seen.wait);
+// the sixth sense an unanswered round is out at, while it lives
+async function roundWaitOf($: EngineInterface, sid: string) {
+  const wait = (await $.store.get(ROUND_WAIT + sid).catch(() => undefined)) as
+    | RoundWait
+    | undefined;
+
+  if (!wait) return undefined;
+  const isLive = (await registry($)).some(
+    (r) => r.isAlive && r.base.sid === wait.sid,
+  );
+
+  return isLive ? wait : undefined;
 }
 // kept in `$.state`, read where it is written: a module copy reset at a reload and moved idle's since back (engine.md)
 const ACTIVITY = { key: 'activity', plugin: 'x-mod-stash' } as const;
@@ -86,7 +108,8 @@ async function writeState($: EngineInterface) {
   const home = await homeDir($).catch(() => undefined);
   if (!sid || !home || isOrbitAway(sid)) return;
   const get = (key: string) => $.store.get(key).catch(() => undefined);
-  const joins = (await partsShown($))('stash.joins')
+  const isPartShown = await partsShown($);
+  const joins = isPartShown('stash.joins')
     ? await joinsOf($, home, sid).catch(() => undefined)
     : undefined;
   const entry = (await get(PREFIX + sid)) as StashEntry | undefined;
@@ -99,11 +122,17 @@ async function writeState($: EngineInterface) {
   const kept = (await $.state.get(ACTIVITY).catch(() => undefined))?.value as
     | Activity
     | undefined;
+  const isBusy = await isTurnBusy($);
+  const roundWait = await roundWaitOf($, sid).catch(() => undefined);
+  const round =
+    isBusy || !roundWait ? undefined : `waiting on **${ roundWait.name }**`;
+  const warmSince = warmSinceOf(reply);
   const activity = activityOf(
     kept ?? null,
     {
       endedAt: turn.endedAt,
-      isBusy:  await isTurnBusy($),
+      isBusy,
+      round,
       tasks:   reply?.tasks,
       wait:    reply?.wait ?? null,
     },
@@ -112,10 +141,17 @@ async function writeState($: EngineInterface) {
   if (activity !== kept)
     await $.state.set(ACTIVITY, activity).catch(() => undefined);
   const state = {
-    asks:       entry?.items ?? [],
+    asks:      entry?.items ?? [],
     // the newest band press this thread read, so herdr's button ends its wait on the answer, never on a clock
-    bandTaken:  typeof bandTaken === 'number' ? bandTaken : 0,
+    bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
+    // null in a turn, with no turn on record yet, or with ❄️ switched off
+    coldAt:
+      isBusy || warmSince === undefined || !isPartShown('stash.cold')
+        ? null
+        : coldFrom(warmSince),
     ctx:        typeof ctx === 'number' ? ctx : null,
+    // one it left with no work after it, so a cold thread with none says so
+    handoff:    await hasHandoff($).catch(() => null),
     // open but hidden while it is fixed: herdr keeps the steer he types on one, which an ask gone from `asks` loses
     hiddenAsks: o.asks
       .filter((a) => !a.isResolved && !isShown(a))
@@ -123,6 +159,8 @@ async function writeState($: EngineInterface) {
     hot:      hotOf(await get(HOT + sid)) ?? null,
     // the hours of pings only this thread stays warm for: its own, else its seat's, else the 🎛️ default
     hotHours: await coolHours($),
+    // hang-heal believes a job and a round for a while from their start
+    jobSince: await jobSinceOf($).catch(() => null),
     // a row reads joined only once the turn that took it completed, a slash row too (dima's o3); switched off, none:
     // herdr pushes instead
     joins:    !joins
@@ -141,20 +179,25 @@ async function writeState($: EngineInterface) {
             .filter((r) => !joins.done.includes(r.id))
             .map((r) => r.id),
         },
-    label: identity.label,
-    model: typeof model === 'string' ? model : null,
-    name:  entry?.name ?? (await sessionName($)) ?? null,
-    pid:   identity.proc?.pid ?? null,
-    plan:  o.plan ? { lines: o.plan.lines } : null,
+    label:       identity.label,
+    model:       typeof model === 'string' ? model : null,
+    name:        entry?.name ?? (await sessionName($)) ?? null,
+    // hang-heal calls no parked member idle before it
+    parkedUntil: await parkedUntilOf($, sid).catch(() => null),
+    pid:         identity.proc?.pid ?? null,
+    plan:        o.plan ? { lines: o.plan.lines } : null,
+    // whose answer its last round waits for, in a turn too: hang-heal reads whose move it is
+    round:       roundWait?.sid ?? null,
+    roundSince:  roundWait?.at ?? null,
     sid,
-    since: activity.since,
-    state: activity.state,
+    since:       activity.since,
+    state:       activity.state,
     // the id this session continued from at a /clear, the fallback when a reader cannot match the pid
-    succ:  identity.clearedFrom ?? null,
-    taken: typeof taken === 'number' ? taken : 0,
-    v:     1,
-    wait:  reply?.wait ?? null,
-    wind:  (await windShown($, sid))?.state ?? null,
+    succ:        identity.clearedFrom ?? null,
+    taken:       typeof taken === 'number' ? taken : 0,
+    v:           1,
+    wait:        (isOwnWait(reply ?? {}) ? undefined : round) ?? reply?.wait ?? null,
+    wind:        (await windShown($, sid))?.state ?? null,
   };
   const text = JSON.stringify(state);
   if (text === stateWritten) return;

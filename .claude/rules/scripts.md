@@ -17,7 +17,7 @@ paths:
 - **scripts are `.ts`, run by bun directly** — no `tsx`, no build; `erasableSyntaxOnly` bans syntax that needs compiling.
 - **`oxfmt.config.ts` takes no `!` pattern**: `oxc-polish` reads one as «every other file» and polishes nothing; a folder with its own `package.json` is its own home, so the root's patterns stop there and it carries its own `oxfmt.config.ts`.
 - **`bun run toolchain:sync`** after any `fnm install` or bun bump: it writes `.node-version` (major), `packageManager` and `engines` in frame + bytes; renovate is told off those pins.
-- a file directly under `script/` is a runnable entrypoint with a matching `package.json` script; `script/lib/` is library code.
+- **a new script lives with the feature it serves**, its `package.json` key beside the others; `script/` and `script/lib/` take no new file, and the commit says so.
 - **the commit hook writes nothing**: `oxc-polish --check` and `oxlint` read the staged files, typecheck and test run on a private copy holding only the commit (`script/index-run.sh`), `frame-link` runs at push.
 - **a frame script that spends money is tested from a copy with its spender stubbed** — a test never reaches the real paid api (FRM-352). guard: none
 

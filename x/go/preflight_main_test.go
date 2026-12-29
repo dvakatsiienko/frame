@@ -13,10 +13,18 @@ func preflightSpec(t *testing.T, section string) asRun {
 	return preflightSpecOf(t, section, "## want\n\na thing\n\n## signed\n\n✍️ signed\n")
 }
 
+// a section with the hash a seal writes, last in it, so no line above it moves; one that holds a wish: line stays as written
+func sealedOn(section, id, ticket string) string {
+	if strings.Contains(section, "wish:") {
+		return section
+	}
+	return section + "\n" + wishOf(id, ticket) + "\n"
+}
+
 func preflightSpecOf(t *testing.T, section, ticket string) asRun {
 	t.Helper()
 	dir := preflightRepo(t)
-	write(t, filepath.Join(dir, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-8 — another chunk\n\n### exit lines\n\n1. `x lane gate --dry` is not this ticket's\n\n"+section+"\n## Problem Statement\n")
+	write(t, filepath.Join(dir, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-8 — another chunk\n\n### exit lines\n\n1. `x lane gate --dry` is not this ticket's\n\n"+sealedOn(section, "FRM-1", ticket)+"\n## Problem Statement\n")
 	raw, _ := json.Marshal(ticket)
 	server := newFakeLinear(t, func(gqlCall) string {
 		return `{"data":{"issue":{"id":"uuid-9","description":` + string(raw) + `,"updatedAt":"2026-10-09T00:00:00.000Z"}}}`
@@ -48,7 +56,6 @@ func TestPreflightReadsASpecSectionsRecordedSealAgainstTheTicketsText(t *testing
 		{"the spec moved to the new hash", wish(moved), ticket("a thing and more", "✍️ signed · body "+old, "✏️ changed · body "+moved), false},
 		{"text moved and no sign line says so", wish(old), ticket("a thing and more", "✍️ signed · body "+old), true},
 		{"the raw hash of a text that is not normalized", wish(bodyHash("## want\n\na thing\n\n\n")), "## want\n\na thing\n\n\n## signed\n\n✍️ signed\n", false},
-		{"no recorded hash", "wish: FRM-1 · the contract", ticket("a thing", "✍️ signed · body def67890"), false},
 		{"sealed before its dispatch line was written", wish(bodyHash("lane: quick\n\n## want\n\na thing\n\n⸻ 🪪 stamp — please keep 🙏\n\n")), quick("🚀 dispatched 2026-11-24 — l, codie s, main:abc1234\n\n"), false},
 		{"sealed before a take-back line was written", wish(bodyHash("lane: quick\n\n## want\n\na thing\n\n⸻ 🪪 stamp — please keep 🙏\n\n")), quick("↩️ back to Todo 2026-11-24\n\n"), false},
 	}
@@ -116,7 +123,7 @@ func TestPreflightSkipsTheSignedHistorysGrillWord(t *testing.T) {
 func TestPreflightReadsTheLaneSpecFromAWorktree(t *testing.T) {
 	t.Parallel()
 	dir := preflightRepo(t)
-	write(t, filepath.Join(dir, ".scratch/lane-1/spec.md"), "## FRM-1 — this chunk\n\n### exit lines\n\n1. given a tree, when `x lane unlock` runs, then it prints ok\n"+"\n## Problem Statement\n")
+	write(t, filepath.Join(dir, ".scratch/lane-1/spec.md"), sealedOn("## FRM-1 — this chunk\n\n### exit lines\n\n1. given a tree, when `x lane unlock` runs, then it prints ok\n", "FRM-1", "## want\n\na thing\n")+"\n## Problem Statement\n")
 	tree := filepath.Join(t.TempDir(), "tree")
 	gitT(t, dir, "worktree", "add", "-q", "--detach", tree)
 	raw, _ := json.Marshal("## want\n\na thing\n")
@@ -135,7 +142,7 @@ func TestPreflightReadsTheLaneSpecFromAWorktree(t *testing.T) {
 func TestPreflightReadsTheMainCheckoutsSpecBesideAWorktreesOwn(t *testing.T) {
 	t.Parallel()
 	dir := preflightRepo(t)
-	write(t, filepath.Join(dir, ".scratch/lane-1/spec.md"), "## FRM-1 — this chunk\n\n### exit lines\n\n1. given a tree, when `x lane unlock` runs, then it prints ok\n"+"\n## Problem Statement\n")
+	write(t, filepath.Join(dir, ".scratch/lane-1/spec.md"), sealedOn("## FRM-1 — this chunk\n\n### exit lines\n\n1. given a tree, when `x lane unlock` runs, then it prints ok\n", "FRM-1", "## want\n\na thing\n")+"\n## Problem Statement\n")
 	tree := filepath.Join(t.TempDir(), "tree")
 	gitT(t, dir, "worktree", "add", "-q", "--detach", tree)
 	write(t, filepath.Join(tree, ".scratch/lane-9/spec.md"), "## FRM-9 — another chunk\n\n### exit lines\n\n1. `x lane unlock` prints ok\n"+"\n## Problem Statement\n")

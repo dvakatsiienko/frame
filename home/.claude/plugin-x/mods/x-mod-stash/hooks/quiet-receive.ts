@@ -4,26 +4,21 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { QuietLogLine, QuietPing } from '../types/stash.d.ts';
-import { isMobile } from './board-state.ts';
 import { ledgerNote } from './delivery-books.ts';
 import { holdAfterQuiet, holdSteer, isQuietHome, quietLocked } from './held.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { hasBuildStepsLeft } from './lanes-rules.ts';
 import { readLanes } from './lanes-store.ts';
 import { noticeOf } from './parse.ts';
-import {
-  bookKey,
-  quietKeepTagged,
-  quietLog,
-  quietLogAll,
-} from './quiet-books.ts';
-import { isOnHisBoard, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
+import { bookKey, quietLog, quietLogAll } from './quiet-books.ts';
+import { isOnHisDeck, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
 import {
   isAck,
   isAsking,
   isClioMove,
   isGreenEnd,
   isHandedOver,
+  isLanding,
   isOwnJob,
   isQuietAnswer,
   isRoundVerdict,
@@ -35,14 +30,17 @@ import {
   quietLogged,
   quietPush,
   quietTag,
+  rideWaitMs,
 } from './quiet.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
+import { roundAnswered } from './round-wait.ts';
 import {
   MAIN_OWNER,
   MAIN_ROLE,
   ownerOf,
   selfRecord,
+  type ThreadRecord,
   threadRecords,
   TILDE_ROLE,
   WING_ROLE,
@@ -51,8 +49,6 @@ import { quietKindsOff, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, markActive } from './turn.ts';
 import { errorText, memberKey } from './util.ts';
-
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
 // the members a coordinator asked a question, and when, each in its own slots (`bookKey`), so a word to tilde never
 // answers main: the first message back inside QUIET_REPLY_MS pushes
@@ -76,27 +72,71 @@ export async function quietWhy(
       ? 'tag'
       : undefined) ??
     (isAnswer ? 'answer' : undefined) ??
-    ((await isLaneWork($, from, body)) ? 'lane' : undefined) ??
-    ((await isToOwnCoordinator($, from, body, kindsOff))
-      ? 'question'
-      : undefined) ??
-    (!isAck(body) && (await isFromLead($, from)) ? 'lead' : undefined);
+    (await quietLaneWhy(
+      $,
+      from,
+      body,
+      await selfRecord($),
+      kindsOff,
+      isReport,
+    ));
 
   return why;
 }
-// lane work by its words (FRM-729:W22): a lane member's round verdict to its own coordinator, whatever its tag, and
-// tilde's summon or close ask to main clio
-async function isLaneWork($: EngineInterface, from: string, body: string) {
-  const self = (await selfRecord($))?.role;
+// why a message wakes its receiver by who sends it to whom: one rule, asked by the gate of its own record and by the
+// sender's line of the receiver's, so the line never says «held» of a push
+export async function quietLaneWhy(
+  $: EngineInterface,
+  from: string,
+  body: string,
+  receiver: ThreadRecord | undefined,
+  kindsOff: readonly string[],
+  isReport = false,
+) {
   const sid = memberOf(await registry($), from)?.base.sid;
   const sender = sid
     ? (await threadRecords($)).find((t) => t.sessionId === sid)
     : undefined;
+  if (await isLaneWork($, from, body, sender, receiver)) return 'lane';
+  if (!isReport && (await isLandingToItsClio($, from, body, sender, receiver)))
+    return 'lane';
+  if (await isToOwnCoordinator($, from, body, sender, receiver, kindsOff))
+    return 'question';
+
+  return !isAck(body) && isFromLead(sender, receiver) ? 'lead' : undefined;
+}
+// lane work by its words (FRM-729:W22): a lane member's round verdict to its own coordinator, whatever its tag, and
+// tilde's summon or close ask to main clio
+async function isLaneWork(
+  $: EngineInterface,
+  from: string,
+  body: string,
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
+) {
+  const isToMain = receiver?.role === MAIN_ROLE;
   if (isRoundVerdict(body) && (await isOnLane($, from)))
     // a tilde-run member's verdict reaching main clio is a copy: tilde moves the lane
-    return !(self === MAIN_ROLE && sender?.coordinator === TILDE_ROLE);
+    return !(isToMain && sender?.coordinator === TILDE_ROLE);
 
-  return isClioMove(body) && self === MAIN_ROLE && sender?.role === TILDE_ROLE;
+  return isClioMove(body) && isToMain && sender?.role === TILDE_ROLE;
+}
+// a landing told to the clio that leads its teller wakes her, its tag none or [answer] (FRM-729:W28): tilde's, or a lane
+// member's with no tilde between; a tilde-run member's copy waits, and so does a turn-end report
+async function isLandingToItsClio(
+  $: EngineInterface,
+  from: string,
+  body: string,
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
+) {
+  const isToClio = receiver?.role === MAIN_ROLE || receiver?.role === WING_ROLE;
+  if (!sender || !isToClio) return false;
+  if ((sender.coordinator ?? MAIN_OWNER) !== ownerOf(receiver)) return false;
+
+  return (
+    isLanding(body) && (sender.role === TILDE_ROLE || (await isOnLane($, from)))
+  );
 }
 // a member asking its own coordinator a question pushes, whatever its tag (FRM-727:W4: an [answer] asking tilde sat held,
 // the lane parked); only to the coordinator its record names, so a tilde-run member's question reaching main clio is a
@@ -105,32 +145,30 @@ async function isToOwnCoordinator(
   $: EngineInterface,
   from: string,
   body: string,
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
   kindsOff: readonly string[],
 ) {
   if (!isAsking(body) || kindsOff.includes(quietTag(body))) return false;
-  const sid = memberOf(await registry($), from)?.base.sid;
-  const sender = sid
-    ? (await threadRecords($)).find((t) => t.sessionId === sid)
-    : undefined;
 
   return (
     !!sender &&
-    (sender.coordinator ?? MAIN_OWNER) === ownerOf(await selfRecord($)) &&
+    (sender.coordinator ?? MAIN_OWNER) === ownerOf(receiver) &&
     (await isOnLane($, from))
   );
 }
 // tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)
-async function isFromLead($: EngineInterface, from: string) {
-  if ((await selfRecord($))?.role !== TILDE_ROLE) return false;
-  const sid = memberOf(await registry($), from)?.base.sid;
-  const role = sid
-    ? (await threadRecords($)).find((t) => t.sessionId === sid)?.role
-    : undefined;
-
-  return role === MAIN_ROLE || role === WING_ROLE;
+function isFromLead(
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
+) {
+  return (
+    receiver?.role === TILDE_ROLE &&
+    (sender?.role === MAIN_ROLE || sender?.role === WING_ROLE)
+  );
 }
 // a middle [done] waits: a lane codie's, while its chunk has build steps left, and anyone's whose next step already sits on
-// dima's board (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)
+// dima's deck (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)
 export async function isDonePushing(
   $: EngineInterface,
   body: string,
@@ -142,7 +180,7 @@ export async function isDonePushing(
     return false;
   const seat = await laneSeat($, from);
   if (seat === 'sense' || isHandedOver('done', body)) return true;
-  if (from && (await isOnHisBoard($, from, await $.clock.now(), body)))
+  if (from && (await isOnHisDeck($, from, await $.clock.now(), body)))
     return false;
 
   return seat !== 'mid-chunk';
@@ -290,8 +328,8 @@ export async function quietHoldPrompt(
   try {
     const isOn = await readSwitch($, 'quiet');
     arm = isOn ? 'on' : 'off';
-    const isHolding = isOn && !(await isMobile($));
     const isBusyNow = await isTurnBusy($);
+    const kindsOff = await quietKindsOff($);
     const members = await registry($);
     const held: QuietPing[] = [];
     const lines: QuietLogLine[] = [];
@@ -332,6 +370,7 @@ export async function quietHoldPrompt(
         from,
         tag,
         ...(sid ? { sid } : {}),
+        ...handedOverMark(tag, text),
         ...marks,
       };
       // a turn-end note is logged and goes no further, in every mode the switch is on: nobody acted on 10 of 13 in an
@@ -340,10 +379,15 @@ export async function quietHoldPrompt(
       if ((isLogged || isNote) && canCut) {
         cut.add(head);
         lines.push({ ...line, startedTurn: false, verdict: 'logged' });
-      } else if (isHolding && canCut && !why) {
+      } else if (isOn && canCut && !why) {
         held.push({ at, from, tag: kind, text, ...marks });
         cut.add(head);
-        lines.push({ ...line, startedTurn: false, verdict: 'held' });
+        lines.push({
+          ...line,
+          ...needsHerMark({ from, tag: kind, text }, kindsOff),
+          startedTurn: false,
+          verdict:     'held',
+        });
       } else
         lines.push({
           ...line,
@@ -419,8 +463,10 @@ const ledgerOf = (l: {
 });
 const handedOverMark = (tag: string, body: string) =>
   isHandedOver(tag, body) ? { handedOver: true as const } : {};
-// a wing holds nothing, yet its members' pings are booked as main's are, so one left open wakes it
-async function bookWingPing(
+const needsHerMark = (...ping: Parameters<typeof rideWaitMs>) =>
+  rideWaitMs(...ping) === undefined ? {} : { needsHer: true as const };
+// a wing holds nothing, yet its members' pings are logged as main's are: `x hang-heal` finds the one left open there
+async function logWingPing(
   $: EngineInterface,
   from: string,
   tag: string,
@@ -432,22 +478,27 @@ async function bookWingPing(
   if (!sid) return;
   const at = await $.clock.now();
   await quietLocked(() =>
-    quietKeepTagged($, [{ at, sid, tag, ...handedOverMark(tag, body) }]),
+    quietLog($, {
+      arm:         'on',
+      at,
+      from,
+      sid,
+      startedTurn: true,
+      tag,
+      verdict:     'passed',
+      ...handedOverMark(tag, body),
+    }),
   );
 }
 // the green end of a clio's own commit or push job rides her next turn with the held pings; a red, killed or stopped end,
-// a watch, a busy turn or mobile mode wakes her as before (FRM-729: 139 such wakes in a week, none needed)
+// a watch or a busy turn wakes her as before (FRM-729: 139 such wakes in a week, none needed)
 const JOB_FROM = 'your background job';
 async function holdOwnJob($: EngineInterface, text: string) {
   const notice = noticeOf(text);
   if (notice?.state !== 'done' || !isGreenEnd(text)) return undefined;
   const role = (await selfRecord($))?.role;
   if (role !== MAIN_ROLE && role !== WING_ROLE) return undefined;
-  if (
-    !(await readSwitch($, 'quiet')) ||
-    (await isMobile($)) ||
-    (await isTurnBusy($))
-  )
+  if (!(await readSwitch($, 'quiet')) || (await isTurnBusy($)))
     return undefined;
   const sid = await $.session.id();
   const reply = (await $.store.get(REPLY + sid)) as Reply | undefined;
@@ -506,6 +557,7 @@ export async function receiveMessage(
   }
   if ((kind !== 'peer' && kind !== 'peer-send-message') || e.agentId)
     return next(e);
+  await roundAnswered($, e.text).catch(() => undefined);
   const steer = await holdSteer($, e.text, view).catch((err) => {
     $.ui.log(`x-mod-stash: a steer passed unheld: ${ errorText(err) }`);
 
@@ -515,7 +567,7 @@ export async function receiveMessage(
   if (steer) return next({ ...e, text: steer.text });
   const { body, deliveryTest, from, tag } = peerPing(e.text);
   if (!(await isQuietHome($).catch(() => false))) {
-    await bookWingPing($, from, tag, body).catch(() => undefined);
+    await logWingPing($, from, tag, body).catch(() => undefined);
     const fromSid = memberOf(await registry($).catch(() => []), from)?.base.sid;
     await ledgerNote($, [
       {
@@ -539,7 +591,6 @@ export async function receiveMessage(
       const now = await $.clock.now();
       const isOn = await readSwitch($, 'quiet');
       arm = isOn ? 'on' : 'off';
-      const isOnMobile = await isMobile($);
       const isBusyNow = await isTurnBusy($);
       const sid = memberOf(await registry($), from)?.base.sid;
       const line = {
@@ -565,7 +616,7 @@ export async function receiveMessage(
         return { consumed: `quiet comms logged ${ from }'s message` };
       }
       const why = logged ? undefined : await quietWhy($, from, body);
-      if (isOn && !isOnMobile && !why) {
+      if (isOn && !why) {
         const q = await quietOf($);
         // consumed only once both the held list and its log line landed: a ping no store holds is a lost one
         const isSaved = await saveQuiet($, {
@@ -584,6 +635,7 @@ export async function receiveMessage(
         if (!isSaved) throw new Error('the held list did not save');
         const isLogged = await quietLog($, {
           ...line,
+          ...needsHerMark({ from, tag, text: body }, await quietKindsOff($)),
           startedTurn: false,
           verdict:     'held',
         });

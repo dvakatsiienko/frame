@@ -1,6 +1,6 @@
 // a sealed spec keeps every number the signed ticket set: a fold that loosens «30 s» to «45 s» or drops a Tab stop's count is
 // caught before the seal (3 Dec: twice in a day, FRM-654 and FRM-705)
-// usage: node seal-numbers.ts <FRM-N> <spec.md>   exit 0 every number kept, 1 a number missing, 2 a read failed
+// usage: bun seal-numbers.ts <FRM-N> <spec.md>   exit 0 every number kept, 1 a number missing, 2 a read failed
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -42,7 +42,7 @@ function normalize(quantity: string) {
 if (import.meta.url === `file://${ process.argv[ 1 ] }`) {
   const [ id, specPath ] = process.argv.slice(2);
   if (!id || !specPath) {
-    console.error('usage: node seal-numbers.ts <FRM-N> <spec.md>');
+    console.error('usage: bun seal-numbers.ts <FRM-N> <spec.md>');
     process.exit(2);
   }
   let body = '';

@@ -66,6 +66,31 @@ func TestRunCIRedsOnTheCommitsOwnBreak(t *testing.T) {
 	}
 }
 
+func TestRunCIReadsTheModuleUnderANamedFolder(t *testing.T) {
+	// serial: index-run.sh logs a row to $X_STATE, kept off the real state
+	t.Setenv("X_STATE", t.TempDir())
+	dir := ciCopyWorld(t)
+	gitT(t, dir, "add", "m/peer.txt")
+	t.Chdir(dir)
+	for _, named := range []string{"m", "m/*.txt", "."} {
+		if _, err := runCI(dir, []string{named}, nil); err == nil {
+			t.Errorf("%s: the suite its broken file owes did not run", named)
+		}
+	}
+}
+
+func TestRunCIReadsTheModuleAFileLeft(t *testing.T) {
+	// serial: index-run.sh logs a row to $X_STATE, kept off the real state
+	t.Setenv("X_STATE", t.TempDir())
+	dir := ciCopyWorld(t)
+	gitT(t, dir, "commit", "-qm", "all", "--", "m")
+	gitT(t, dir, "mv", "m/peer.txt", "moved.txt")
+	t.Chdir(dir)
+	if ran, err := runCI(dir, []string{"."}, nil); err != nil || !strings.Contains(ran, "go test ./... green") {
+		t.Errorf("the suite of the module the file left did not run: %q, %v", ran, err)
+	}
+}
+
 // a go module whose whole tree a turbo push task of go tests reads leaves the commit: the push runs its suite; anything less keeps it here
 func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 	t.Parallel()
@@ -87,7 +112,7 @@ func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 			tree := t.TempDir()
 			write(t, filepath.Join(tree, "a/go.mod"), "module a\n")
 			write(t, filepath.Join(tree, "m/go.mod"), "module m\n")
-			write(t, filepath.Join(tree, "package.json"), `{"scripts":{"t":"bash script/turbo-go.sh a","v":"bun script/turbo-vitest.ts v"}}`)
+			write(t, filepath.Join(tree, "package.json"), `{"scripts":{"t":"bash script/turbo-go.sh a","v":"bun script/turbo-test.ts v"}}`)
 			if c.turbo != "" {
 				write(t, filepath.Join(tree, "turbo.json"), c.turbo)
 			}

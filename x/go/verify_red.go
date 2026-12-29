@@ -1,14 +1,11 @@
 package main
 
 import (
-	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
-	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -18,7 +15,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"unicode"
 )
 
 const verifyRedHelp = "x verify red --help"
@@ -80,13 +76,11 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		return verifySet(r, sets[0], command, flags, turn, nil)
 	}
 	// every set's anchors are read before the first run, so a typo in the last set never costs the round
-	for _, set := range sets {
-		if err := anchorsHold(set); err != nil {
-			return nil, err
-		}
+	if err := anchorsHold(sets...); err != nil {
+		return nil, err
 	}
 	results := make([]any, 0, len(sets))
-	var missed []string
+	var missed, next []string
 	// a cut call resumes past every set it finished, so each set's rows stay saved until the whole call ends
 	var finished []*redProgress
 	for _, set := range sets {
@@ -94,6 +88,9 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		// a set's own verdict is a refusal; a turn that timed out or an interrupt ends the call, never one set
 		if fail, isFail := errors.AsType[*Fail](err); isFail && fail.Refused {
 			missed = append(missed, set.file+": "+fail.Msg)
+			if strings.HasPrefix(fail.Next, fixSwap) {
+				next = append(next, fail.Next)
+			}
 			got = cmp.Or[any](fail.Data, ordered{{"file", set.file}, {"verdict", "refused"}, {"why", fail.Msg}})
 		} else if err != nil {
 			return nil, err
@@ -104,23 +101,88 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		saved.drop()
 	}
 	if len(missed) > 0 {
-		return nil, &Fail{Refused: true, Msg: fmt.Sprintf("no proof in %d of %d sets: %s", len(missed), len(sets), strings.Join(missed, "; ")), Next: "fix each set named above; the same command runs them again", Data: ordered{{"verdict", "no proof"}, {"sets", results}}}
+		return nil, &Fail{Refused: true, Msg: fmt.Sprintf("no proof in %d of %d sets: %s", len(missed), len(sets), strings.Join(missed, "; ")), Next: strings.Join(append(next, "fix each set named above; the same command runs them again"), "; "), Data: ordered{{"verdict", "no proof"}, {"sets", results}}}
 	}
 	r.Done(fmt.Sprintf("%d sets red, no file written", len(sets)), "")
 	return ordered{{"verdict", verdictRed}, {"sets", results}}, nil
 }
 
-func anchorsHold(set redSet) error {
-	original, err := os.ReadFile(set.file)
-	if err != nil {
-		return usageFail("no file "+set.file, verifyRedHelp)
-	}
-	for _, pair := range set.pairs {
-		if n := strings.Count(string(original), pair.anchor); n != 1 {
-			return usageFail(fmt.Sprintf("anchor «%s» found %d times in %s, needs exactly 1", pair.anchor, n, set.file), "pick a longer anchor, unique in "+set.file)
+// each anchor stands in its file once; every one that does not is named in the one answer, with the lines that settle it
+func anchorsHold(sets ...redSet) error {
+	var missed, next []string
+	for _, set := range sets {
+		original, err := os.ReadFile(set.file)
+		if err != nil {
+			missed, next = append(missed, "no file "+set.file), append(next, verifyRedHelp)
+			continue
+		}
+		for _, pair := range set.pairs {
+			if strings.TrimSpace(pair.anchor) == "" {
+				missed, next = append(missed, "an anchor for "+set.file+" is blank, and no test reads a blank"), append(next, "copy the anchor from "+set.file+" as it stands there")
+				continue
+			}
+			at := linesOfText(string(original), pair.anchor)
+			if len(at) == 1 {
+				continue
+			}
+			said := fmt.Sprintf("anchor «%s» found %d times in %s, needs exactly 1", pair.anchor, len(at), set.file)
+			if len(at) > 1 {
+				missed, next = append(missed, said+": lines "+joinLines(at)), append(next, "pick a longer anchor, unique in "+set.file)
+				continue
+			}
+			if near := linesButForBlanks(string(original), pair.anchor); near != nil {
+				said += fmt.Sprintf("; but for blanks line %s holds it: «%s»", joinLines(near), strings.Split(string(original), "\n")[near[0]-1])
+			}
+			missed, next = append(missed, said), append(next, "copy the anchor from "+set.file+" as it stands there")
 		}
 	}
-	return nil
+	if missed == nil {
+		return nil
+	}
+	slices.Sort(next)
+	return usageFail(strings.Join(missed, "\n"), strings.Join(slices.Compact(next), "; "))
+}
+
+// the line each find of text opens on, counted as strings.Count counts them
+func linesOfText(source, text string) []int {
+	var at []int
+	for from := 0; text != ""; {
+		i := strings.Index(source[from:], text)
+		if i < 0 {
+			break
+		}
+		at = append(at, 1+strings.Count(source[:from+i], "\n"))
+		from += i + len(text)
+	}
+	return at
+}
+
+func linesButForBlanks(source, anchor string) []int {
+	fold := func(text string) string { return strings.Join(strings.Fields(text), "") }
+	folded := fold(anchor)
+	if folded == "" || strings.Contains(anchor, "\n") {
+		return nil
+	}
+	var at []int
+	for i, line := range strings.Split(source, "\n") {
+		if strings.Contains(fold(line), folded) {
+			at = append(at, i+1)
+		}
+	}
+	return at
+}
+
+const linesShown = 10
+
+func joinLines(at []int) string {
+	var shown []string
+	for _, line := range at[:min(len(at), linesShown)] {
+		shown = append(shown, fmt.Sprint(line))
+	}
+	if len(at) > linesShown {
+		shown = append(shown, "…")
+	}
+	return strings.Join(shown, ", ")
 }
 
 // one set's round: the file as it is, then each pair alone
@@ -156,14 +218,17 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 	mutantOf := func(pair redPair) []byte {
 		return []byte(strings.Replace(string(original), pair.anchor, pair.replacement, 1))
 	}
+	runSwapped := func(pair redPair) aheadRun {
+		started, mutant := time.Now(), mutantOf(pair)
+		got, err := harness.run(mutant)
+		return aheadRun{readBuild(file, original, mutant, got), err, time.Since(started)}
+	}
 	// a mod's runs share no file, so its clean run and its first mutant run side by side: a pair costs one run's wall time
 	var ahead chan aheadRun
 	if _, isMod := harness.(*modHarness); isMod && !saved.Clean && len(saved.Pairs) == 0 && len(pairs) > 0 {
 		ahead = make(chan aheadRun, 1)
 		go func() {
-			started := time.Now()
-			got, err := harness.run(mutantOf(pairs[0]))
-			ahead <- aheadRun{got, err, time.Since(started)}
+			ahead <- runSwapped(pairs[0])
 		}()
 		// a clean run that refuses leaves the mutant running: its claude child ends before the harness is cleaned
 		defer func() {
@@ -200,9 +265,7 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 				if err := turn.next(); err != nil {
 					return "", err
 				}
-				started := time.Now()
-				first.got, first.err = harness.run(mutantOf(pair))
-				first.took = time.Since(started)
+				first = runSwapped(pair)
 			}
 			got, err, took := first.got, first.err, first.took
 			if err != nil {
@@ -235,10 +298,33 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 	r.Show(lines, nameCell+2)
 	data := ordered{{"file", file}, {"verdict", verdict}, {"pairs", rows}}
 	if verdict != verdictRed {
-		return nil, &Fail{Refused: true, Msg: "no proof: " + pairsLine(rows), Next: "x verify red " + file + " <anchor> <replacement> <test>: a line the test reads", Data: data}
+		next := cmp.Or(swapsToFix(file, rows), "x verify red "+file+" <anchor> <replacement> <test>: a line the test reads")
+		return nil, &Fail{Refused: true, Msg: "no proof: " + pairsLine(rows), Next: next, Data: data}
 	}
 	r.Done(pairsLine(rows)+"; "+file+" never written", "")
 	return data, nil
+}
+
+const (
+	swapUncompiled = "the swap does not compile: "
+	swapUnvetted   = "the swap compiles but go vet refuses it: "
+	swapUnloaded   = "the swap does not load: "
+	modInvalid     = "the mod does not validate: "
+	fixSwap        = "fix the replacement for "
+)
+
+// the swaps that broke the build, the load or the mod: the clean run held, so the replacement is what to change; empty when none did
+func swapsToFix(file string, rows []pairRow) string {
+	var pairs []string
+	for _, row := range rows {
+		if strings.HasPrefix(row.Why, swapUncompiled) || strings.HasPrefix(row.Why, swapUnvetted) || strings.HasPrefix(row.Why, swapUnloaded) || strings.HasPrefix(row.Why, modInvalid) {
+			pairs = append(pairs, row.Pair)
+		}
+	}
+	if pairs == nil {
+		return ""
+	}
+	return fixSwap + strings.Join(pairs, ", ") + " in " + file + ": a swap proves only when it builds"
 }
 
 // a cut run's finished pairs, keyed by every input a verdict reads, so a resume never replays a pair onto changed ones
@@ -328,11 +414,9 @@ func redArgs(args []string, flags Flags) (sets []redSet, grouped bool, command [
 	if pairsFile != "" {
 		want = 1
 	}
-	if command == nil {
-		want++
-	}
-	if len(before) != want {
-		return nil, false, nil, usageFail("expected <file> <anchor> <replacement> <test>, <file> --pairs <pairs> <test>, --pairs <pairs> with @ <file> <test> lines, or any with -- <command> for <test>", verifyRedHelp)
+	// beside a command the test is free to stand or not: the command is the run either way
+	if len(before) != want+1 && (command == nil || len(before) != want) {
+		return nil, false, nil, usageFail("expected <file> <anchor> <replacement> <test>, <file> --pairs <pairs> <test>, --pairs <pairs> with @ <file> <test> lines, or any with -- <command>, <test> then optional", verifyRedHelp)
 	}
 	set := redSet{file: before[0]}
 	if command == nil {
@@ -347,25 +431,43 @@ func redArgs(args []string, flags Flags) (sets []redSet, grouped bool, command [
 }
 
 // the last tab splits a pair, so an anchor keeps its leading tabs (go is tab-indented); a replacement holds none
-// a line `@ <file> <test>` (`@ <file>` beside a -- command) opens a set; a file with none is one set, its file and test the call's
+// an anchor of several lines is a block: `<<<`, the anchor, `===`, the replacement, `>>>`, each mark alone on its line, all between as it stands
+// a line `@ <file> <test>` (`@ <file>` is enough beside a -- command) opens a set; a file with none is one set, its file and test the call's
 func readPairs(path string, hasCommand bool) ([]redSet, error) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return nil, usageFail("no pairs file "+path, verifyRedHelp)
 	}
 	var sets []redSet
-	for i, line := range strings.Split(strings.TrimSuffix(string(body), "\n"), "\n") {
-		line = strings.TrimSuffix(line, "\r")
+	add := func(pair redPair) {
+		if len(sets) == 0 {
+			sets = append(sets, redSet{})
+		}
+		last := &sets[len(sets)-1]
+		last.pairs = append(last.pairs, pair)
+	}
+	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(body), "\r\n", "\n"), "\n"), "\n")
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
+		if line == blockOpen {
+			pair, length, wrong := readBlock(lines[i+1:])
+			if wrong != "" {
+				return nil, usageFail(fmt.Sprintf("%s:%d opens a block that %s: %s", path, i+1, wrong, blockShape), verifyRedHelp)
+			}
+			add(pair)
+			i += length
+			continue
+		}
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		if head, ok := strings.CutPrefix(line, "@ "); ok {
-			words, want := strings.Fields(head), "@ <file> <test>"
-			if hasCommand {
-				want = "@ <file>, the test being the -- command"
+			words := strings.Fields(head)
+			if len(words) != 2 && (!hasCommand || len(words) != 1) {
+				return nil, usageFail(fmt.Sprintf("%s:%d reads «%s», want @ <file> <test>", path, i+1, line), verifyRedHelp)
 			}
-			if len(words) != 2 && !hasCommand || len(words) != 1 && hasCommand {
-				return nil, usageFail(fmt.Sprintf("%s:%d reads «%s», want %s", path, i+1, line, want), verifyRedHelp)
+			if hasCommand {
+				words = words[:1]
 			}
 			if len(sets) > 0 && sets[len(sets)-1].file == "" {
 				return nil, usageFail(fmt.Sprintf("%s:%d opens a set after pairs that belong to none: put an @ line first", path, i+1), verifyRedHelp)
@@ -375,16 +477,12 @@ func readPairs(path string, hasCommand bool) ([]redSet, error) {
 		}
 		cut := strings.LastIndex(line, "\t")
 		if cut < 0 {
-			return nil, usageFail(fmt.Sprintf("%s:%d has no tab between anchor and replacement", path, i+1), verifyRedHelp)
+			return nil, usageFail(fmt.Sprintf("%s:%d has no tab between anchor and replacement; for an anchor of several lines, %s", path, i+1, blockShape), verifyRedHelp)
 		}
 		if cut == 0 {
 			return nil, usageFail(fmt.Sprintf("%s:%d has an empty anchor", path, i+1), verifyRedHelp)
 		}
-		if len(sets) == 0 {
-			sets = append(sets, redSet{})
-		}
-		last := &sets[len(sets)-1]
-		last.pairs = append(last.pairs, redPair{line[:cut], line[cut+1:]})
+		add(redPair{line[:cut], line[cut+1:]})
 	}
 	for _, set := range sets {
 		if len(set.pairs) == 0 {
@@ -395,6 +493,32 @@ func readPairs(path string, hasCommand bool) ([]redSet, error) {
 		return nil, usageFail(path+" holds no pairs", verifyRedHelp)
 	}
 	return sets, nil
+}
+
+const (
+	blockOpen  = "<<<"
+	blockSplit = "==="
+	blockClose = ">>>"
+	blockShape = "a block is <<<, the anchor, ===, the replacement, >>>, each mark alone on its line"
+)
+
+// the pair of a block and the lines it takes after its opening one; wrong says what the block lacks
+func readBlock(lines []string) (pair redPair, length int, wrong string) {
+	closes := slices.Index(lines, blockClose)
+	if closes < 0 {
+		return pair, 0, "never closes"
+	}
+	inside := lines[:closes]
+	split := slices.Index(inside, blockSplit)
+	switch {
+	case split < 0:
+		return pair, 0, "has no === line"
+	case slices.Contains(inside[split+1:], blockSplit):
+		return pair, 0, "has two === lines"
+	case split == 0:
+		return pair, 0, "has an empty anchor"
+	}
+	return redPair{strings.Join(inside[:split], "\n"), strings.Join(inside[split+1:], "\n")}, closes + 1, ""
 }
 
 func pairLabel(anchor string) string {
@@ -411,7 +535,7 @@ func cleanHolds(file string, got redRun, picked bool) error {
 	switch {
 	case got.broken != "":
 		return &Fail{Refused: true, Msg: "the clean run is broken, nothing mutated: " + got.broken, Next: "fix " + file + " until its own check passes", Log: nonBlank(got.log)}
-	case !got.ok:
+	case !got.ok && !(read.none && !read.ran):
 		names := failedNames(read)
 		msg := "the clean run is red, nothing mutated: " + strings.Join(names, ", ")
 		if len(names) == 0 {
@@ -452,27 +576,31 @@ func judgeMutant(got redRun) pairRow {
 			asserted = append(asserted, failed)
 		}
 	}
-	// a load word inside an assertion's own output is what the test compared, never the runner saying a file did not load
-	load := ""
-	if read.load != "" {
-		inLog := false
-		for line := range strings.SplitSeq(ansiColor.ReplaceAllString(got.log, ""), "\n") {
-			// a t.Fatalf message runs on over indented lines until the runner's next row
-			inLog = goTestLog.MatchString(line) || inLog && strings.HasPrefix(line, " ") && failedName(line) == "" && !strings.HasPrefix(strings.TrimSpace(line), "=== ")
-			if inLog {
-				continue
-			}
-			isTitle := failedName(line) != "" && failedName(line) != "the file did not load" && !strings.Contains(failedName(line), " [ ")
-			quoted := slices.ContainsFunc(asserted, func(failed failedTest) bool { return strings.Contains(failed.output, line+"\n") })
-			if loadError.MatchString(line) && !isTitle && !quoted && firstRowName(passedRows, line) == "" && !strings.Contains(line, "JSON") {
-				load = strings.TrimSpace(line)
-				break
-			}
+	// a load word inside an assertion's own output is what the test compared, never the runner saying a file did not load; go's own
+	// row for a package that did not build stands after a red row's output, and is the runner's all the same
+	load := read.load
+	for _, line := range read.loads {
+		load = ""
+		isQuoted := func(failed failedTest) bool { return strings.Contains(failed.output, line+"\n") }
+		if goUnbuilt.MatchString(line) || !slices.ContainsFunc(asserted, isQuoted) {
+			load = strings.TrimSpace(line)
+			break
 		}
 	}
 	switch {
 	case load != "":
-		return pairRow{Verdict: verdictBroken, Why: load}
+		// a test of another package may print a line of the compiler's shape above the compiler's own
+		said := got.log
+		if at := goBuildHeader.FindStringIndex(said); at != nil {
+			said = said[at[0]:]
+		}
+		if line := goCompileLine.FindString(said); line != "" && slices.ContainsFunc(read.loads, goUnbuilt.MatchString) {
+			if vetted := goVetLine.FindStringSubmatch(got.log); vetted != nil && vetted[1] == line {
+				return pairRow{Verdict: verdictBroken, Why: swapUnvetted + line}
+			}
+			return pairRow{Verdict: verdictBroken, Why: swapUncompiled + line}
+		}
+		return pairRow{Verdict: verdictBroken, Why: swapUnloaded + load}
 	case len(asserted) > 0:
 		return pairRow{Verdict: verdictRed, Tests: names}
 	case slices.ContainsFunc(read.failed, func(failed failedTest) bool { return hookTimedOut.MatchString(failed.output) }):
@@ -553,14 +681,20 @@ func pickHarness(file, test string, command []string, flags Flags) (redHarness, 
 	case isModTest(test):
 		return newModHarness(abs, test)
 	case testFile.MatchString(test):
-		vitest := []string{"vitest", "run", "--bail=1"}
+		runner := []string{"vitest", "run", "--bail=1"}
 		if testsOnBun(filepath.Dir(abs)) {
-			vitest = append([]string{"bun", "--bun", "x", "--no-install"}, vitest...)
+			runner = []string{"bun", "run", "test", "--bail=1"}
+			// the runner takes part of a path, and a whole one names this file alone; the copy's twin replaces it at the run
+			if whole, err := filepath.Abs(test); err == nil {
+				if test, err = filepath.EvalSymlinks(whole); err != nil {
+					test = whole
+				}
+			}
 		}
 		if name != "" {
-			vitest = append(vitest, "-t", name)
+			runner = append(runner, "-t", name)
 		}
-		return newCopyHarness(abs, append(vitest, test), "", false)
+		return newCopyHarness(abs, append(runner, test), "", false)
 	}
 	return nil, usageFail("x picks no runner for "+test+": a _test.go, a mod's test or a .test.ts", "x verify red <file> <anchor> <replacement> -- <command>")
 }
@@ -603,524 +737,15 @@ func (g *goHarness) run(content []byte) (redRun, error) {
 	c.Dir = g.dir
 	c.Env = append(os.Environ(), "GOFLAGS="+strings.TrimSpace(os.Getenv("GOFLAGS")+" -overlay="+overlay))
 	got := runTestCmd(c)
-	return redRun{ok: got.ok, log: got.log}, nil
-}
-
-// any other runner reads a copy of the repo: apfs clones of its files, each node_modules a real dir of links to the real
-// entries, its shims and plain files the copy's own, so a cache a runner writes and a shim an install relinks land in the copy.
-// the git-crypt set stays out: plain text never leaves the tree
-type copyHarness struct {
-	root, copy, file, cwd string
-	// the dir of package manager shims put first on the command's PATH; empty for a runner x picked
-	guard   string
-	command []string
-	// the clean run's type errors: a mutant is broken only by one it adds, so a repo already red on tsc still proves
-	typeErrors []string
-	typed      bool
-	// the tsconfig whose program holds the file, found on the clean file; unchecked says why none does
-	project, unchecked string
-}
-
-// each package manager's subcommands that only run a command or a script; bunx is `bun x`, a run as its own name
-var managerRuns = map[string]map[string]bool{
-	"bun":  {"run": true, "x": true},
-	"pnpm": {"exec": true, "run": true, "run-script": true, "test": true, "t": true, "tst": true},
-}
-
-// the tools that install a package, each of which may write a store
-var packageManagers = map[string]bool{"pnpm": true, "pnpx": true, "npm": true, "npx": true, "yarn": true, "corepack": true, "bun": true, "bunx": true}
-
-// whether a command may write the store. what passes is a leading bun or pnpm with a plain run as its first word, since a list of
-// pnpm's writes leaked one per read (`pnpm m install`, `pnpm with <version> install`, a flag's value that reads as a
-// subcommand); past it no word, and no word of a shell line, may name a package manager (`env X=1 pnpm i`, `npx pnpm i`)
-func mayWriteStore(command []string) bool {
-	head := strings.ToLower(filepath.Base(command[0]))
-	// bun's --bun only picks the runtime the bin starts on
-	if head == "bun" && len(command) > 1 && command[1] == "--bun" {
-		command = slices.Concat(command[:1], command[2:])
-	}
-	words := command
-	if runs, ok := managerRuns[head]; ok {
-		if len(command) < 2 || !runs[command[1]] {
-			return true
-		}
-		words = command[2:]
-	} else if head == "bunx" {
-		words = command[1:]
-	}
-	for _, arg := range words {
-		// a shell glues a word to an operator or a quote (`true;pnpm i`, `"pnpm"`), so a word ends at any of them
-		for word := range strings.FieldsFuncSeq(arg, isShellBreak) {
-			if packageManagers[strings.ToLower(filepath.Base(word))] {
-				return true
-			}
+	// go's parser names the overlay's own file, whole or from the dir it runs in, and that file is gone once the call ends
+	overlaid := regexp.MustCompile(`\S*` + regexp.QuoteMeta(filepath.Base(g.scratch)+"/"+filepath.Base(mutant)))
+	shown := g.file
+	if cwd, err := os.Getwd(); err == nil {
+		if rel, err := filepath.Rel(cwd, g.file); err == nil {
+			shown = rel
 		}
 	}
-	return false
-}
-
-// a word a path or a package name may hold; anything else ends one
-func isShellBreak(r rune) bool {
-	return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("/._-@+", r)
-}
-
-// runDir is where the command starts in the copy; empty, the cwd's twin. guarded puts the package manager shims first on
-// its PATH: a command the caller wrote is guarded, a runner x picks for a test file is not
-func newCopyHarness(file string, command []string, runDir string, guarded bool) (redHarness, error) {
-	if mayWriteStore(command) {
-		return nil, usageFail("«"+strings.Join(command, " ")+"» may write the store under node_modules, which the copy shares with the real tree: only a leading bun run, bun x or bunx (pnpm exec, run or test) may name a package manager",
-			"run the test itself: x verify red <file> <anchor> <replacement> -- bun x <runner> <test>")
-	}
-	root, err := mustGitIn(filepath.Dir(file), "rev-parse", "rev-parse", "--show-toplevel")
-	if err != nil {
-		return nil, err
-	}
-	root, _ = filepath.EvalSymlinks(root)
-	file, _ = filepath.EvalSymlinks(file)
-	cwd := runDir
-	if cwd == "" {
-		cwd, _ = os.Getwd()
-	}
-	cwd, _ = filepath.EvalSymlinks(cwd)
-	switch {
-	case !inside(root, cwd):
-		return nil, usageFail("the cwd "+cwd+" is outside the repo "+root+", so the command would read the real tree", "cd "+root+" and run it again")
-	case !inside(root, file):
-		return nil, usageFail(file+" resolves outside the repo "+root+", so its mutant would land on the real file", "name the file the link points at, from its own repo")
-	}
-	scratch, err := os.MkdirTemp("", "x-verify-copy-")
-	if err != nil {
-		return nil, err
-	}
-	h := &copyHarness{root: root, copy: filepath.Join(scratch, filepath.Base(root)), file: file, cwd: cwd, command: command}
-	err = copyRepo(root, h.copy)
-	if err == nil {
-		err = seedGit(root, h.copy)
-	}
-	if guarded && err == nil {
-		h.guard = filepath.Join(scratch, "guard")
-		err = writeGuard(h.guard)
-	}
-	if err != nil {
-		h.close()
-		return nil, err
-	}
-	return h, nil
-}
-
-// the line a guard shim prints when it refuses
-const guardRefused = "x verify red refused: "
-
-// a shim per package manager, first on the command's PATH, so one a script calls is refused as it runs; bun's and pnpm's own
-// plain runs, and bunx, pass on to the real one. a package manager called by its absolute path, by "$npm_execpath", or after a PATH= reset
-// in a shell line is never seen
-func writeGuard(dir string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	refuse := `echo "` + guardRefused + `«$(basename "$0") $*» may write the store under node_modules, which the copy shares with the real tree" >&2; exit 97` + "\n"
-	for name := range packageManagers {
-		body := "#!/bin/sh\n" + refuse
-		real, err := exec.LookPath(name)
-		switch {
-		case err != nil:
-		case name == "bunx":
-			body = "#!/bin/sh\nexec " + quote(real) + " \"$@\"\n"
-		case managerRuns[name] != nil:
-			runs := strings.Join(slices.Sorted(maps.Keys(managerRuns[name])), "|")
-			// bun's --bun before the run word picks the runtime, nothing more
-			word := `"${1-}"`
-			if name == "bun" {
-				word = `"$( [ "${1-}" = --bun ] && echo "${2-}" || echo "${1-}" )"`
-			}
-			body = "#!/bin/sh\ncase " + word + " in " + runs + ") exec " + quote(real) + " \"$@\" ;; esac\n" + refuse
-		}
-		if err := writeFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// writeFile is os.WriteFile with no fork in flight: on linux a child forked by another goroutine holds this file's write
-// descriptor until its exec, and running the written script then fails «text file busy» (golang/go#22315; the CI-only reds of
-// 20 Nov, TestShimTurnsTheCollectorOffUnlessTheCallerSetOne and TestShimFiveShellsAtOnceStartOneBuild, and the guard shim's
-// of 1 Dec). A fork takes syscall.ForkLock for reading, so the write holds it for writing; every test write goes through it too
-func writeFile(path string, body []byte, mode os.FileMode) error {
-	syscall.ForkLock.Lock()
-	defer syscall.ForkLock.Unlock()
-	return os.WriteFile(path, body, mode)
-}
-
-func (h *copyHarness) close() { _ = os.RemoveAll(filepath.Dir(h.copy)) }
-
-func (h *copyHarness) inCopy(path string) string {
-	if inside(h.root, path) {
-		rel, _ := filepath.Rel(h.root, path)
-		return filepath.Join(h.copy, rel)
-	}
-	return path
-}
-
-// a path under root, never one that only opens with `..` in its name
-func inside(root, path string) bool {
-	rel, err := filepath.Rel(root, path)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
-}
-
-func (h *copyHarness) run(content []byte) (redRun, error) {
-	// the baseline is the real file's errors, read first, so a resumed round's first mutant never stands in for the clean file
-	if !h.typed && typedSource.MatchString(h.file) {
-		original, err := os.ReadFile(h.file)
-		if err == nil {
-			err = os.WriteFile(h.inCopy(h.file), original, 0o644)
-		}
-		if err != nil {
-			return redRun{}, err
-		}
-		h.typed, h.typeErrors = true, h.typeErrorsNow()
-		// the clean run's own content is the baseline just read, so its check is already done
-		if bytes.Equal(original, content) {
-			return h.runCommand(), nil
-		}
-	}
-	if err := os.WriteFile(h.inCopy(h.file), content, 0o644); err != nil {
-		return redRun{}, err
-	}
-	if added := h.newTypeErrors(); added != "" {
-		return redRun{broken: "a type error: " + added}, nil
-	}
-	return h.runCommand(), nil
-}
-
-// the command on the copy as it holds the file now
-func (h *copyHarness) runCommand() redRun {
-	command := make([]string, len(h.command))
-	for i, arg := range h.command {
-		command[i] = arg
-		// a path as its own arg or as a flag's value, `--root=/repo/x`, both read the copy
-		if flag, value, isFlag := strings.Cut(arg, "="); isFlag && strings.HasPrefix(flag, "-") && filepath.IsAbs(value) {
-			command[i] = flag + "=" + h.inCopy(value)
-		} else if filepath.IsAbs(arg) {
-			command[i] = h.inCopy(arg)
-		}
-	}
-	dir := h.inCopy(h.cwd)
-	// the copy's own bin, never npx: a copy missing its node_modules would fetch a runner from the registry
-	if bin := nearestBin(dir, command[0]); bin != "" && !strings.Contains(command[0], "/") {
-		command[0] = bin
-	}
-	c := exec.Command(command[0], command[1:]...)
-	c.Dir = dir
-	// pnpm installs before a run or an exec on a tree it reads as out of date, as it always reads frame's, and that install
-	// would relink the store's own shims, which the copy shares. pnpm takes the setting in either case and the upper one
-	// wins, so the caller's own spelling goes first; never CI=1, which reaches vitest and refuses a new snapshot
-	const noInstall = "pnpm_config_verify_deps_before_run"
-	// a hook's GIT_DIR or GIT_INDEX_FILE would point git in the copy back at the real repo
-	c.Env = append(slices.DeleteFunc(os.Environ(), func(pair string) bool {
-		key, _, _ := strings.Cut(pair, "=")
-		return strings.EqualFold(key, noInstall) || strings.HasPrefix(key, "GIT_")
-	}), noInstall+"=false")
-	// a script or a shell line can still reach a package manager past the argv check; a runner x picked keeps the real
-	// PATH, so a test that calls one on purpose still runs it
-	if h.guard != "" {
-		c.Env = append(slices.DeleteFunc(c.Env, func(pair string) bool { return strings.HasPrefix(pair, "PATH=") }),
-			"PATH="+h.guard+string(os.PathListSeparator)+os.Getenv("PATH"))
-	}
-	got := runTestCmd(c)
-	if _, refused, found := strings.Cut(got.log, guardRefused); found {
-		line, _, _ := strings.Cut(refused, "\n")
-		return redRun{broken: "the command called a package manager: " + line, log: got.log}
-	}
-	return redRun{ok: got.ok, log: got.log, note: h.unchecked}
-}
-
-var (
-	typedSource = regexp.MustCompile(`\.[cm]?tsx?$`)
-	// a swap that moves lines moves every error below it, so errors compare without their position
-	tscPosition = regexp.MustCompile(`\(\d+,\d+\)`)
-	// a go test's own t.Log or t.Fatal line, which -v prints apart from its --- FAIL row when tests run in parallel
-	goTestLog = regexp.MustCompile(`^\s+\S+_test\.go:\d+: `)
-)
-
-// a type error the clean file did not have, counted, so a second error worded like a clean one still reads; no tsconfig, no check
-func (h *copyHarness) newTypeErrors() string {
-	if !typedSource.MatchString(h.file) {
-		return ""
-	}
-	clean := map[string]int{}
-	for _, err := range h.typeErrors {
-		clean[tscPosition.ReplaceAllString(err, "")]++
-	}
-	for _, err := range h.typeErrorsNow() {
-		key := tscPosition.ReplaceAllString(err, "")
-		if clean[key] == 0 {
-			return err
-		}
-		clean[key]--
-	}
-	return ""
-}
-
-// tsc --noEmit on the nearest tsconfig whose program holds the file: a tsconfig whose include misses it checks nothing
-func (h *copyHarness) typeErrorsNow() []string {
-	if h.unchecked != "" {
-		return nil
-	}
-	rel, _ := filepath.Rel(h.root, h.file)
-	// tsc lists each file by its full path, resolved or as reached, so the file is its copy's path in either form
-	target := h.inCopy(h.file)
-	resolved, _ := filepath.EvalSymlinks(target)
-	for dir := filepath.Dir(target); inside(h.copy, dir); dir = filepath.Dir(dir) {
-		tsc := nearestBin(dir, "tsc")
-		if (h.project != "" && dir != h.project) || !exists(filepath.Join(dir, "tsconfig.json")) || tsc == "" {
-			continue
-		}
-		// a `.ts` import path is plain code in a mod, though its engine tsconfig leaves the option out: a planted one reads as the mutant, never TS5097
-		c := exec.Command(tsc, "--noEmit", "--allowImportingTsExtensions", "--listFiles", "-p", dir)
-		c.Dir = dir
-		// tsc prints its errors and its file list on stdout; stderr holds its own crash, never a type error
-		out, _ := c.Output()
-		holds := false
-		var errs []string
-		for line := range strings.SplitSeq(string(out), "\n") {
-			listed := strings.TrimSpace(line)
-			holds = holds || listed == target || listed == resolved
-			if strings.Contains(line, "error TS") {
-				errs = append(errs, strings.TrimSpace(line))
-			}
-		}
-		if holds || h.project != "" {
-			h.project = dir
-			return errs
-		}
-	}
-	h.unchecked = "no tsconfig above " + rel + " includes it, so its types go unchecked"
-	return nil
-}
-
-// whether the nearest package.json with a test script runs vitest on the bun runtime, as frame's does; bytes' stays on node
-func testsOnBun(dir string) bool {
-	for ; ; dir = filepath.Dir(dir) {
-		var manifest struct {
-			Scripts map[string]string `json:"scripts"`
-		}
-		if data, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil && json.Unmarshal(data, &manifest) == nil {
-			if test, ok := manifest.Scripts["test"]; ok {
-				return strings.HasPrefix(test, "bun --bun ")
-			}
-		}
-		if dir == filepath.Dir(dir) {
-			return false
-		}
-	}
-}
-
-func nearestBin(dir, name string) string {
-	for ; ; dir = filepath.Dir(dir) {
-		if bin := filepath.Join(dir, "node_modules/.bin", name); exists(bin) {
-			return bin
-		}
-		if dir == filepath.Dir(dir) {
-			return ""
-		}
-	}
-}
-
-func copyRepo(root, to string) error {
-	locked, err := gitCryptSet(root)
-	if err != nil {
-		return err
-	}
-	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(root, path)
-		dest := filepath.Join(to, rel)
-		switch name := entry.Name(); {
-		case entry.IsDir() && (name == ".git" || rel == ".claude"):
-			return filepath.SkipDir
-		case name == "node_modules" && path != root:
-			// WalkDir knows SkipDir only bare, never joined to a nil
-			if err := linkEntries(root, to, path, dest); err != nil {
-				return err
-			}
-			return skipIfDir(entry)
-		case entry.IsDir():
-			return os.MkdirAll(dest, 0o755)
-		case name == ".git" || locked[filepath.ToSlash(rel)]:
-			return nil
-		case entry.Type()&fs.ModeSymlink != 0:
-			target, err := os.Readlink(path)
-			if err != nil {
-				return err
-			}
-			return os.Symlink(intoCopy(root, to, target), dest)
-		}
-		return cloneFile(path, dest)
-	})
-}
-
-// seedGit gives the copy a repo of its own at the real HEAD, its objects borrowed read-only, so a test that runs git reads
-// the copy as it reads the tree (FRM-572) and no git there can write the real .git; no template, so no hook comes along
-func seedGit(root, to string) error {
-	git := func(dir string, args ...string) (string, error) {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = dir
-		cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GIT_") })
-		out, err := cmd.Output()
-		if err != nil {
-			return "", gitFailure(args[0], err)
-		}
-		return strings.TrimSpace(string(out)), nil
-	}
-	objects, err := git(root, "rev-parse", "--path-format=absolute", "--git-path", "objects")
-	if err != nil {
-		return err
-	}
-	index, err := git(root, "rev-parse", "--path-format=absolute", "--git-path", "index")
-	if err != nil {
-		return err
-	}
-	branch, _ := git(root, "symbolic-ref", "-q", "--short", "HEAD")
-	if _, err := git(to, "init", "-q", "--template=", "--initial-branch="+cmp.Or(branch, "detached")); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(to, ".git/objects/info/alternates"), []byte(objects+"\n"), 0o644); err != nil {
-		return err
-	}
-	// an unborn HEAD keeps the empty init; a staged file stays staged, since the index is the tree's own
-	if head, err := git(root, "rev-parse", "--verify", "-q", "HEAD"); err == nil {
-		ref := "HEAD"
-		if branch != "" {
-			ref = "refs/heads/" + branch
-		}
-		if _, err := git(to, "update-ref", "--no-deref", ref, head); err != nil {
-			return err
-		}
-	}
-	if raw, err := os.ReadFile(index); err == nil {
-		return os.WriteFile(filepath.Join(to, ".git/index"), raw, 0o644)
-	}
-	return nil
-}
-
-func skipIfDir(entry fs.DirEntry) error {
-	if entry.IsDir() {
-		return filepath.SkipDir
-	}
-	return nil
-}
-
-// an absolute link into the repo would read the real tree from the copy, so it points at the copy's twin
-func intoCopy(root, to, target string) string {
-	if filepath.IsAbs(target) && inside(root, target) {
-		rel, _ := filepath.Rel(root, target)
-		return filepath.Join(to, rel)
-	}
-	return target
-}
-
-// a node_modules link straight to the real one lets a runner write its caches there; a real dir of links per entry keeps them
-// here, and an entry that resolves to a workspace package of the repo points at the copy's package. what an install rewrites
-// in place is the copy's own: .bin a real dir of its shims, and each plain file, pnpm's state files among them, a clone
-func linkEntries(root, to, modules, dest string) error {
-	real, err := filepath.EvalSymlinks(modules)
-	if err != nil {
-		return err
-	}
-	entries, err := os.ReadDir(real)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(dest, 0o755); err != nil {
-		return err
-	}
-	for _, entry := range entries {
-		// a runner's caches and pnpm's dir of run records are a run's own: the copy starts without them
-		if strings.HasPrefix(entry.Name(), ".vite") || entry.Name() == ".vitest-cache" || entry.Name() == ".cache" || entry.Name() == ".pnpm-task-run-state-v1" {
-			continue
-		}
-		link, own := filepath.Join(real, entry.Name()), filepath.Join(dest, entry.Name())
-		resolved, resolveErr := filepath.EvalSymlinks(link)
-		switch {
-		case entry.Name() == ".bin" && entry.IsDir():
-			err = copyShims(root, to, link, own)
-		case entry.Type().IsRegular():
-			err = cloneFile(link, own)
-		case entry.Name() == ".bin" && resolveErr == nil:
-			// a .bin that links to another level's points at the copy's own there: its shims find their packages from that level
-			err = os.Symlink(intoCopy(root, to, resolved), own)
-		default:
-			if resolveErr == nil && !strings.Contains(resolved, "/node_modules/") {
-				link = intoCopy(root, to, resolved)
-			}
-			err = os.Symlink(link, own)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// pnpm's shim is a script, npm's a link beside the package it runs: a script is cloned, a link made again, so either runs the
-// copy's entry of that package
-func copyShims(root, to, bin, dest string) error {
-	shims, err := os.ReadDir(bin)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(dest, 0o755); err != nil {
-		return err
-	}
-	for _, shim := range shims {
-		from, own := filepath.Join(bin, shim.Name()), filepath.Join(dest, shim.Name())
-		if shim.Type()&fs.ModeSymlink == 0 {
-			err = cloneFile(from, own)
-		} else if target, linkErr := os.Readlink(from); linkErr != nil {
-			err = linkErr
-		} else {
-			err = os.Symlink(intoCopy(root, to, target), own)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func gitCryptSet(root string) (map[string]bool, error) {
-	// nul-separated both ways: a quoted non-ascii path would never match the walk's raw one; an untracked file counts too
-	list := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-	list.Dir = root
-	files, err := list.Output()
-	if err != nil {
-		return nil, gitFailure("ls-files", err)
-	}
-	check := exec.Command("git", "check-attr", "-z", "filter", "--stdin")
-	check.Dir, check.Stdin = root, strings.NewReader(string(files))
-	out, err := check.Output()
-	if err != nil {
-		return nil, gitFailure("check-attr", err)
-	}
-	locked := map[string]bool{}
-	// each answer is three fields: the path, the attribute, its value
-	fields := strings.Split(string(out), "\x00")
-	for i := 0; i+2 < len(fields); i += 3 {
-		if fields[i+2] == "git-crypt" {
-			locked[fields[i]] = true
-		}
-	}
-	return locked, nil
-}
-
-func gitFailure(verb string, err error) error {
-	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
-		return fmt.Errorf("git %s: %w: %s", verb, err, exit.Stderr)
-	}
-	return err
+	return redRun{ok: got.ok, log: overlaid.ReplaceAllLiteralString(got.log, shown)}, nil
 }
 
 // a mod runs as `x mods edit test` runs it: the mod copied off the tree, validated, then claude plugin test on the copy
@@ -1172,7 +797,7 @@ func (m *modHarness) run(content []byte) (redRun, error) {
 	for _, report := range reports {
 		got.log += report.log + "\n"
 		if report.Validate != "ok" {
-			got.broken = "the mod does not validate: " + report.Validate
+			got.broken = modInvalid + report.Validate
 		}
 		got.ok = got.ok && !report.isRed()
 	}

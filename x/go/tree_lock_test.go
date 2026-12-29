@@ -113,7 +113,7 @@ func TestDecampReadsATreeLockAgainstItsHolder(t *testing.T) {
 			if stale := strings.Contains(said, "stale") && strings.Contains(said, "git worktree unlock "+tree); stale != c.stale {
 				t.Errorf("stale and naming the unlock: %v, want %v: %s", stale, c.stale, said)
 			}
-			if held := strings.Contains(said, "a live session holds it"); held == c.stale {
+			if held := strings.Contains(said, "a live session holds it") || strings.Contains(said, "locked by hand"); held == c.stale {
 				t.Errorf("reads as held: %v, want %v: %s", held, !c.stale, said)
 			}
 		})
@@ -147,9 +147,24 @@ func TestLandedReadsATreeLockAgainstItsHolder(t *testing.T) {
 			if named := strings.Contains(said, "stale") && strings.Contains(said, "unlock"); named != c.stale {
 				t.Errorf("names the stale lock: %v, want %v:\n%s", named, c.stale, said)
 			}
-			if held := strings.Contains(said, "a live session holds it"); held == c.stale {
+			if held := strings.Contains(said, "a live session holds it") || strings.Contains(said, "locked by hand"); held == c.stale {
 				t.Errorf("reads as held: %v, want %v:\n%s", held, !c.stale, said)
 			}
 		})
+	}
+}
+
+// a lock put on between the plan and the yes is somebody's: it is left, and the tree with it
+func TestUnlockStaleLeavesALockPutOnSinceThePlan(t *testing.T) {
+	t.Parallel()
+	main, path := sweepWorld(t)
+	lockTree(t, main, path, "held by hand")
+	tree := laneTree{path: path, staleLock: "pid 1 is gone"}
+
+	if said, err := unlockStale(main, tree); err != nil || said == "unlocked" {
+		t.Fatalf("said %q, err %v", said, err)
+	}
+	if listed, _ := treesOf(main); !listed[1].locked {
+		t.Error("the new lock was taken off")
 	}
 }

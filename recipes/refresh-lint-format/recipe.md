@@ -9,7 +9,7 @@ draft: true
 
 # refresh-lint-format
 
-keeps the fleet's linter and formatter choice true: Biome, oxlint + oxfmt, ESLint + Prettier, and Bun's own `bun lint` and `bun fmt`. born 2026-12-21 from BYT-38.
+keeps the fleet's linter and formatter choice true: oxlint + oxfmt, our pick, ESLint + Prettier, and Bun's own `bun lint` and `bun fmt`. born 2026-12-21 from BYT-38.
 
 ## the want
 
@@ -37,6 +37,8 @@ his standing calls:
 4. **log** — the line in `log.md`. done: the line is there. (template)
 
 ## vectors
+
+papers: no — it picks a linter and a formatter
 
 ### research
 - `bun lint` and `bun fmt` a month in: who moved, who moved back, open bugs, what Hacker News, Reddit and GitHub say

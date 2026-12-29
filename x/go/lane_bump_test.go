@@ -165,18 +165,16 @@ func TestCommitBumpIsTakenBackBeforeTheTurnIsLeft(t *testing.T) {
 	}
 }
 
-// the bump is in HEAD once the commit lands, so a restore that fails after it takes nothing back
-func TestCommitBumpStandsWhenTheRestoreFailsAfterTheCommit(t *testing.T) {
+// the bump is in HEAD once the commit lands, so a refresh that fails after it takes nothing back
+func TestCommitBumpStandsWhenTheRefreshFailsAfterTheCommit(t *testing.T) {
 	t.Parallel()
 	dir, _, _, env := pluginFixture(t)
-	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\necho peer > loose/note.txt\n")
-	write(t, filepath.Join(dir, "loose/note.txt"), "held\n")
 	write(t, filepath.Join(dir, "plug/skill.md"), "a changed skill\n")
 
-	got := xIn(t, dir, env("1.2.4"), "lane", "commit", "--hold-unstaged", "--bump", "demo", message(t), "--", "plug/skill.md")
+	got := xIn(t, dir, env(""), "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
 
-	if got.code != 1 || !strings.Contains(got.stdout, "changed during the hold") {
-		t.Fatalf("exit %d, want the restore to fail after the commit\n%s", got.code, got.stdout)
+	if got.code != 1 || !strings.Contains(gitT(t, dir, "show", "HEAD:plug/.claude-plugin/plugin.json"), `"1.2.4"`) {
+		t.Fatalf("exit %d, want the bump in HEAD and the refresh to fail after it\n%s", got.code, got.stdout)
 	}
 	if status := gitT(t, dir, "status", "--porcelain", "--", "plug"); status != "" {
 		t.Errorf("the landed bump was taken back: %q", status)
@@ -203,5 +201,26 @@ func TestCommitDryBumpLeavesNoTrace(t *testing.T) {
 	}
 	if read(t, manifest) != was || gitT(t, dir, "ls-files", "-s") != index {
 		t.Errorf("a dry run left the manifest %q, the index %q", read(t, manifest), gitT(t, dir, "ls-files", "-s"))
+	}
+}
+
+// a peer's commit of the same manifest, made while this call's tests ran, is not this call's
+func TestACutBumpNamesOnlyItsOwnCommit(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	for name, c := range map[string]struct {
+		ends string
+		says bool
+	}{"cut in its hook, a peer committed": {"exit 1", false}, "cut after its own commit": {"exit 0", true}} {
+		t.Run(name, func(t *testing.T) {
+			write(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json"), name)
+			gitT(t, dir, "add", ".")
+			gitT(t, dir, "commit", "-q", "-m", "a peer's bump")
+			held := &heldBump{tree: dir, target: &bumpTarget{manifest: filepath.Join(dir, "plug/.claude-plugin/plugin.json")}, rel: "plug/.claude-plugin/plugin.json", inHead: "what stood before"}
+			_, _, err := lockedGitFed("", &held.gitRuns, held.commitMade, "-C", dir, "-c", "core.hooksPath=/dev/null", "-c", "user.name=fixture", "-c", "user.email=fixture@example.com", "-c", "alias.end=!git commit --allow-empty -m mine && "+c.ends, "end")
+			if err != nil || (held.made != "") != c.says {
+				t.Errorf("made %q, %v", held.made, err)
+			}
+		})
 	}
 }

@@ -53,7 +53,7 @@
     },
     {
       "automerge": false,
-      "description": "a bumped action runs with the repo's secrets, so these never automerge and never ride another group: a pr of its own on wednesday, which x lane merge-auto holds for a clean (frame#135 automerged one inside patches). after the tiers on purpose, later rules win; a major still waits on the dashboard",
+      "description": "a bumped action runs with the repo's secrets, so these never automerge and never ride another group: a pr of its own on wednesday, which x lane land-on-main holds for a clean (frame#135 automerged one inside patches). after the tiers on purpose, later rules win; a major still waits on the dashboard",
       "groupName": "github-actions",
       "matchManagers": ["github-actions"],
       "schedule": ["* 7-23 * * 3"]

@@ -45,12 +45,16 @@ type thread struct {
 	// the time a summon or a dispatch last wrote this record: `at` is the heartbeat each sync moves, so a reader asking
 	// «did this lane's card end after its dispatch» compares against this one
 	DispatchedAt int64 `json:"dispatchedAt,omitempty"`
+	// when its lane began: a dispatch to the lane's next ticket leaves it, a member that joins takes the lane's
+	LaneSince int64 `json:"laneSince,omitempty"`
 	// the main whose seat this coordinator took and when, in ms: x-mod-holds gives it that session's older holds
 	SeatTakenFrom string `json:"seatTakenFrom,omitempty"`
 	// a lane takeover (FRM-368): the stopped coordinator's session and when, ms; its unread messages count for the new one
 	CoordinatorFrom    string `json:"coordinatorFrom,omitempty"`
 	CoordinatorTakenAt int64  `json:"coordinatorTakenAt,omitempty"`
 	SeatTakenAt        int64  `json:"seatTakenAt,omitempty"`
+	// the app this member serves for its lane, which the lane's glide card links
+	App *laneApp `json:"app,omitempty"`
 }
 
 type threadStore struct {
@@ -193,12 +197,10 @@ func pidAlive(pid int) bool {
 
 // each pid's start time as one ps reads it, in the registry's own form (utc, the c locale, spaces folded); nil when
 // ps does not answer, so a row stands on its live pid alone
-func procStarts(threads []thread, starts []string) map[int]string {
+func procStarts(entries []registryEntry) map[int]string {
 	pids := []string{}
-	for i, t := range threads {
-		if starts[i] != "" {
-			pids = append(pids, strconv.Itoa(t.Pid))
-		}
+	for _, e := range entries {
+		pids = append(pids, strconv.Itoa(e.Pid))
 	}
 	if len(pids) == 0 {
 		return map[int]string{}
@@ -237,7 +239,19 @@ func readThreadStore(path string) (threadStore, error) {
 }
 
 // a summon's record and a refresh each read, change and rewrite the whole store, so one runs at a time
+// a store named in the env is a test build's alone; a real build says so before it writes the live one instead (a probe
+// that named its copy left a dead app in the fleet's store, 23 Dec)
+func fixtureStoreRefusal(isFixtureOn bool, fixture string) error {
+	if isFixtureOn || fixture == "" {
+		return nil
+	}
+	return &Fail{Refused: true, Msg: "X_THREADS=" + fixture + " is read by a test build alone, so this would write the live thread store: nothing is written", Next: "unset X_THREADS"}
+}
+
 func lockThreadStore(path string) (unlock func(), err error) {
+	if err := fixtureStoreRefusal(mergeTestEnvOn() || isInProcessTest, os.Getenv("X_THREADS")); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
@@ -286,58 +300,33 @@ func joinThreads(now time.Time, stored []thread) []thread {
 			}
 		}
 	}
-	threads, starts, from := []thread{}, []string{}, []string{}
-	// a registry file named by its pid that did not read whole: a torn write, never a gone session
+	threads, seen := []thread{}, map[string]bool{}
 	torn := map[int]bool{}
-	if dir := sessionsDir(); dir != "" {
-		files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-		for _, file := range files {
-			raw, err := os.ReadFile(file)
-			if err != nil || !json.Valid(raw) {
-				if pid, err := strconv.Atoi(strings.TrimSuffix(filepath.Base(file), ".json")); err == nil {
-					torn[pid] = true
-				}
-				continue
-			}
-			var entry struct {
-				SessionID string `json:"sessionId"`
-				Pid       int    `json:"pid"`
-				Name      string `json:"name"`
-				Cwd       string `json:"cwd"`
-				ProcStart string `json:"procStart"`
-			}
-			if json.Unmarshal(raw, &entry) != nil || entry.SessionID == "" || !pidAlive(entry.Pid) {
-				continue
-			}
-			start := strings.Join(strings.Fields(entry.ProcStart), " ")
-			key := entry.SessionID
-			if _, ok := records[key]; !ok && start != "" {
-				if old, ok := byProcess[strconv.Itoa(entry.Pid)+" "+start]; ok {
-					key = old
-				}
-			}
-			t := records[key]
-			t.SessionID, t.Pid, t.Name, t.Cwd, t.ProcStart = entry.SessionID, entry.Pid, entry.Name, entry.Cwd, start
-			if t.Role != "" {
-				t.At = now.UnixMilli()
-			}
-			threads, starts, from = append(threads, t), append(starts, start), append(from, key)
+	for _, entry := range readSessions(sessionsDir(), nil) {
+		if entry.state == sessionTorn {
+			torn[entry.Pid] = true
 		}
-	}
-	// a row outlives a crash and its pid comes back as another process, so a row's start time must be its pid's
-	running := procStarts(threads, starts)
-	kept, seen := threads[:0], map[string]bool{}
-	for i, t := range threads {
-		if starts[i] == "" || running == nil || running[t.Pid] == starts[i] {
-			kept = append(kept, t)
-			seen[t.SessionID], seen[from[i]] = true, true
+		if !entry.isAlive() {
+			continue
 		}
+		key := entry.SessionID
+		if _, ok := records[key]; !ok && entry.ProcStart != "" {
+			if old, ok := byProcess[strconv.Itoa(entry.Pid)+" "+entry.ProcStart]; ok {
+				key = old
+			}
+		}
+		t := records[key]
+		t.SessionID, t.Pid, t.Name, t.Cwd, t.ProcStart = entry.SessionID, entry.Pid, entry.Name, entry.Cwd, entry.ProcStart
+		if t.Role != "" {
+			t.At = now.UnixMilli()
+		}
+		threads = append(threads, t)
+		seen[t.SessionID], seen[key] = true, true
 	}
-	threads = kept
 	// a record never seen live waits out its launch; one seen live (its start known) stays only through a torn read
 	for sid, t := range records {
 		isWaiting := now.Sub(time.UnixMilli(t.At)) < threadLaunchWait
-		if !seen[sid] && isWaiting && (t.ProcStart == "" || torn[t.Pid]) {
+		if !seen[sid] && (isWaiting && t.ProcStart == "" || torn[t.Pid] && !t.isGone()) {
 			threads = append(threads, t)
 		}
 	}
@@ -391,11 +380,10 @@ func writeThreadStore(path string, now time.Time, threads []thread) error {
 // who may give a role: dima at his own terminal, or a coordinator by its record's role, the session found by the
 // registry file of the nearest claude x runs under (an ancestor pid), never by a name or an id the line could pass
 func callerIsCoordinator() bool {
-	table, err := readProcessTable()
+	chain, err := callers()
 	if err != nil {
 		return false
 	}
-	chain := callerChain(table, powerSessionsDir())
 	if len(chain) == 0 {
 		return isOwnTerminal(chain)
 	}
@@ -419,42 +407,41 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 			if t.Role == role {
 				return nil
 			}
-			return &Fail{Refused: true, Msg: sid + " is already a " + t.Role + ": x keeps a thread's role once it is given", Next: "x thread show " + sid}
+			return &Fail{Refused: true, Msg: sid + " is already a " + t.Role + ": x keeps a thread's role once it is given", Next: "x thread list --json"}
 		}
 	}
-	if !sessionLive(sid) {
+	entry, isKnown := registeredSession(sid)
+	if !isKnown {
+		return &Fail{Refused: true, Msg: errRegistryTorn.Error() + ": " + sid + "; nothing was written", Next: "x thread list, then the same call"}
+	}
+	if !entry.isAlive() {
 		return &Fail{Refused: true, Msg: sid + " names no thread: a role goes to a thread x brief summon started or one already running", Next: "x thread list"}
 	}
 	return nil
 }
 
 // a thread once seen running whose process ended; a summon's record waiting for its session has no pid yet
-func (t thread) isGone() bool { return t.Pid > 0 && !pidAlive(t.Pid) }
+func (t thread) isGone() bool { return goneThreads([]thread{t})[t.SessionID] }
 
-func sessionLive(sid string) bool {
-	_, isLive := liveNames()[sid]
-	return isLive
-}
-
-// every live session's own cc name, by its id
-func liveNames() map[string]string {
-	names := map[string]string{}
-	dir := sessionsDir()
-	if dir == "" {
-		return names
-	}
-	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	for _, file := range files {
-		var entry struct {
-			SessionID string `json:"sessionId"`
-			Pid       int    `json:"pid"`
-			Name      string `json:"name"`
-		}
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID != "" && pidAlive(entry.Pid) {
-			names[entry.SessionID] = entry.Name
+// which of the threads are gone, by session id, one ps for them all
+func goneThreads(threads []thread) map[string]bool {
+	gone := map[string]bool{}
+	var claimed []registryEntry
+	for _, t := range threads {
+		switch {
+		case t.Pid > 0 && !pidAlive(t.Pid):
+			gone[t.SessionID] = true
+		case t.Pid > 0 && t.ProcStart != "":
+			claimed = append(claimed, registryEntry{SessionID: t.SessionID, Pid: t.Pid, ProcStart: t.ProcStart})
 		}
 	}
-	return names
+	running := procStarts(claimed)
+	for _, t := range claimed {
+		if running != nil && running[t.Pid] != t.ProcStart {
+			gone[t.SessionID] = true
+		}
+	}
+	return gone
 }
 
 // brief summon and lane dispatch write a thread's role, lane and ticket under its session id, before it runs; a summon's id
@@ -479,7 +466,7 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 		}
 	}
 	// only a write naming a lane dispatches into it: one naming none keeps the summon's lane and its dispatch time
-	named := record.Lane
+	named, before := record.Lane, slices.Clone(store.Threads)
 	// a record for a live thread keeps what the registry gave it, and a dispatch naming no lane keeps the summon's
 	if i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.SessionID == record.SessionID }); i >= 0 {
 		live := store.Threads[i]
@@ -491,6 +478,10 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 		}
 		if record.Lane == "" {
 			record.Lane, record.DispatchedBy = live.Lane, live.DispatchedBy
+		}
+		// an app is its lane's: a dispatch into another lane leaves it behind
+		if record.Lane == live.Lane {
+			record.App = live.App
 		}
 		// a kind the call named (a dispatch reads it off the ticket) outranks the record's old one
 		record.LaneKind = cmp.Or(record.LaneKind, live.LaneKind)
@@ -506,6 +497,7 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 	if isMinted || named != "" && record.Lane == named {
 		record.DispatchedAt = now.UnixMilli()
 	}
+	record.LaneSince = laneSince(record, before, now.UnixMilli())
 	drawNames(&record)
 	store.Threads = append(store.Threads, record)
 	return writeThreadStore(path, now, store.Threads)
@@ -561,20 +553,4 @@ func threadRows(threads []thread, width int) []string {
 		rows[i] = clip(row.String()+cell[3], width)
 	}
 	return rows
-}
-
-// one thread by session id or pid: what a reader asks instead of parsing a name
-func threadShow(r *Run, args []string, _ Flags) (any, error) {
-	key := args[0]
-	threads, err := refreshThreads(time.Now())
-	if err != nil {
-		return nil, &Fail{Msg: "the thread store was not written: " + err.Error(), Next: "x thread list"}
-	}
-	for _, t := range threads {
-		if t.SessionID == key || (t.Pid != 0 && strconv.Itoa(t.Pid) == key) {
-			r.Done(t.Display, "")
-			return t, nil
-		}
-	}
-	return nil, &Fail{Msg: "no live thread " + key, Next: "x thread list"}
 }

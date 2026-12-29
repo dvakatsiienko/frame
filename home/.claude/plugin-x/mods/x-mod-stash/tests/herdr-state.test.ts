@@ -22,7 +22,6 @@ import {
   TOOL,
 } from './herdr-world.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
-import { THREADS_FILE, threadsFile } from './threads.ts';
 
 // FRM-568: what herdr draws for each session, written to the shelf, since herdr reads no private store
 const orbit = ($: Engine, input: Record<string, unknown>) =>
@@ -70,8 +69,8 @@ test("a session's state file holds its asks, plan, wait, taken, ctx and model", 
   });
 });
 
-// FRM-729:W3: a member asks dima straight, on his board; herdr's deck draws the ask under the thread's name
-test("a codie's ask lands in its own state file, under its name, for dima's board", async ($, on) => {
+// FRM-729:W3: a member asks dima straight, on his deck; herdr's deck draws the ask under the thread's name
+test("a codie's ask lands in its own state file, under its name, for dima's deck", async ($, on) => {
   const s = await session($, on);
   const name = '⚡ 🔧 herdr | FRM-736';
   s.files.set(
@@ -1059,6 +1058,353 @@ test("a session's state file carries its state and since", async ($, on) => {
 });
 
 // a reload restarts the module: the state and its since come from what the session kept, so «idle 54m» never jumps back
+// FRM-784:W6: the hour herdr draws ❄️ from, the one a cold send is refused by
+test('the state file says when the cache is gone, by the newest of its replies and pings, never in a turn', async ($, on) => {
+  const s = await session($, on);
+  const at = async () => {
+    await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+
+    return s.read(A).coldAt;
+  };
+  const none = await at();
+  s.store.set(`reply:${ A }`, { at: 1000, pingedAt: 5000 });
+  const rested = await at();
+  s.store.set('shown', { 'stash.cold': false });
+  const off = await at();
+  s.store.delete('shown');
+  await say($);
+  expect([ none, rested, off, s.read(A).coldAt ]).toEqual([
+    null,
+    5000 + 3_600_000,
+    null,
+    null,
+  ]);
+});
+
+const DAY = 86_400_000;
+test('a thread resumed two days after its quit is cold from its last reply on', async ($, on) => {
+  const s = await session($, on, { now: 3 * DAY });
+  s.store.set(`reply:${ A }`, { at: DAY, ended: DAY });
+  await $.session.start({
+    cwd:           '/tmp',
+    isInteractive: true,
+    surface:       'terminal',
+  });
+  await orbit($, { lines: [ 'now: a' ], op: 'plan' });
+  expect(s.read(A).coldAt).toBe(DAY + 3_600_000);
+});
+
+// round 1: a start dropped every reply a day past its exit, so a thread resumed later read «no turn on record» and was
+// woken unasked
+test("a thread's start keeps the last reply of another that quit a day ago", async ($, on) => {
+  const s = await session($, on, { now: 3 * DAY });
+  s.store.set(`reply:${ B }`, { at: DAY, ended: DAY });
+  await $.session.start({
+    cwd:           '/tmp',
+    isInteractive: true,
+    surface:       'terminal',
+  });
+  expect(s.store.has(`reply:${ B }`)).toBe(true);
+});
+
+for (const [ reason, isKept ] of [
+  [ 'resume', true ],
+  [ 'other', true ],
+  [ 'clear', false ],
+] as const)
+  test(`a thread left by ${ reason } ${ isKept ? 'keeps' : 'loses' } its last reply, wait and handoff`, async ($, on) => {
+    const s = await session($, on);
+    const keys = [ 'reply:', 'round-wait:', 'handoff:' ].map((k) => k + A);
+    s.store.set(`reply:${ A }`, { at: 1 });
+    s.store.set(`round-wait:${ A }`, { name: '🔎 it', sid: B });
+    s.store.set(`handoff:${ A }`, { file: 'it.md' });
+    await $.session.end({ reason, sessionId: A } as never);
+    expect(keys.map((k) => s.store.has(k))).toEqual(keys.map(() => isKept));
+  });
+
+test('a thread says when its youngest job still running began', async ($, on) => {
+  let started: string | undefined;
+  on(
+    'tool.call',
+    () =>
+      ({
+        result: started ? { backgroundTaskId: started } : {},
+        text:   '',
+      }) as never,
+  );
+  const s = await session($, on, { now: DAY });
+  const run = async (id: string) => {
+    started = id;
+    await $.tool.call({ command: 'x', tool: 'Bash' } as never);
+    started = undefined;
+    await s.clock.advance(60_000);
+  };
+  let said = 'it runs.';
+  const since = async (...ids: string[]) => {
+    await $.classic.Stop({
+      background_tasks: ids.map((id) => ({
+        description: id.startsWith('m') ? 'the pr' : 'the suite',
+        id,
+        status:      'running',
+        type:        id.startsWith('m') ? 'monitor' : 'shell',
+      })),
+      last_assistant_message: said,
+      session_id:             A,
+      stop_hook_active:       false,
+    });
+    await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+
+    return s.read(A).jobSince;
+  };
+  await run('b1');
+  await run('b2');
+  expect(await since('b1', 'b2')).toBe(DAY + 60_000);
+  // a reply's own line of what it waits on hides no job
+  said = 'it runs.\n\n🔭 waiting on the suite';
+  expect(await since('b1', 'b2')).toBe(DAY + 60_000);
+  expect(await since('b1')).toBe(DAY);
+  // one it never saw begin counts from the first reply that lists it, a watch armed again too
+  expect(await since('b9', 'm1')).toBe(DAY + 120_000);
+  await s.clock.advance(60_000);
+  expect(await since('b9', 'm2')).toBe(DAY + 120_000);
+  expect(await since()).toBe(null);
+});
+
+test("a thread its coordinator parked says until when, a lifted park's word already past", async ($, on) => {
+  const s = await session($, on, { now: DAY });
+  const until = async (park?: object) => {
+    if (park) s.store.set(`called-park:${ A }`, park);
+    await orbit($, { lines: [ `now: ${ JSON.stringify(park) }` ], op: 'plan' });
+
+    return s.read(A).parkedUntil;
+  };
+  const park = { at: DAY, resetsAt: DAY + 3_600_000 };
+  expect(await until()).toBe(null);
+  expect(await until(park)).toBe(park.resetsAt);
+  expect(await until({ ...park, isLifted: true })).toBe(park.at);
+  // dima sets it to work himself: its park is over, so a stall after it is told
+  expect(await until(park)).toBe(park.resetsAt);
+  await say($);
+  expect(s.read(A).parkedUntil).toBeLessThan(park.resetsAt);
+});
+
+test('a compact warms a cold thread', async ($, on) => {
+  on('session.compact', (_$, e) => ({ messages: e.messages }) as never);
+  const s = await session($, on, { now: DAY });
+  s.store.set(`reply:${ A }`, { at: 1000 });
+  await $.session.compact({
+    messages: [{ role: 'user', text: 'the talk so far', toolUses: [] }],
+    trigger:  'manual',
+  } as never);
+  await orbit($, { lines: [ 'now: a' ], op: 'plan' });
+  expect(s.read(A).coldAt).toBe(DAY + 3_600_000);
+});
+
+// FRM-784:W8: what a cold thread's «no handoff» stands on
+const HANDOFFS = '/home/.claude/shelf/handoffs';
+test('the file says whether the thread left a handoff: until work, a later turn, or whoever takes it over', async ($, on) => {
+  const START = Date.UTC(2026, 11, 23, 14, 0, 0);
+  const s = await session($, on, { now: START });
+  const has = async () => {
+    await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+
+    return s.read(A).handoff;
+  };
+  let stamp = 140_000;
+  const write = async (
+    slug: string,
+    { audience = 'codie', author = 'codie', named = slug } = {},
+  ) => {
+    await s.clock.advance(1000);
+    stamp += 1;
+    s.sends.onCall = async () => {
+      s.files.set(
+        `${ HANDOFFS }/${ audience }--code--${ named }--by-${ author }--20261223T${ stamp }Z.md`,
+        'x',
+      );
+    };
+    await $.tool.call({
+      command: `x handoff write --slug ${ slug } --author codie --json <<'E' | tail -1`,
+      tool:    'Bash',
+    });
+    s.sends.onCall = undefined;
+  };
+  const none = await has();
+  await say($);
+  await write('lane-1');
+  const written = await has();
+  await endTurn($);
+  const rested = await has();
+  await say($);
+  await endTurn($);
+  const talked = await has();
+  await say($);
+  await write('lane-2');
+  await $.tool.call({
+    command: 'git commit -m "the handoff write door"',
+    tool:    'Bash',
+  });
+  const worked = await has();
+  await write('lane-3');
+  s.files.delete(
+    [ ...s.files.keys() ].find((f) => f.includes('--lane-3--')) ?? '',
+  );
+  const taken = await has();
+  await write('lane-4', { named: 'another-thread' });
+  // a twin slug another thread wrote, and one left for another member
+  await write('lane-5', { audience: 'any', author: 'designer' });
+  await write('lane-6', { audience: 'sixth-sense' });
+  await s.clock.advance(60_000);
+  await $.tool.call({ command: 'x handoff write --slug lane-1', tool: 'Bash' });
+  expect([ none, written, rested, talked, worked, taken, await has() ]).toEqual([
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+  ]);
+});
+
+const FINAL = 'next: FRM-1 main:31d9ae1c final: 19bb3051 spec: a';
+const WAITS = [ 'waiting', 'waiting on **🔎 it**' ];
+const RESTS = [ 'idle', null ];
+type RoundRow = {
+  // what comes after the send, and what the row says then
+  after?:    'answer' | 'clear' | 'clio' | 'die' | 'quit' | 'reopen';
+  // its words, a verdict unless named
+  answer?:   string;
+  isFailed?: boolean;
+  message?:  string;
+  // the sender's role, and the receiver's
+  roles?:    readonly [string, string];
+  says?:     readonly unknown[];
+  waits?:    boolean;
+};
+const rounds: Record<string, RoundRow> = {
+  'at a round, until its answer': {
+    after:   'answer',
+    message: 'round 2 on 19bb3051',
+    says:    RESTS,
+  },
+  "at a pr lane's final": {
+    message: 'final: https://github.com/a/b/pull/7 19bb3051',
+  },
+  // real first lines of 13 to 23 Dec
+  'at a final that names its base': {
+    message:
+      'next: FRM-763 step 46, vitest leaves · base 07cde5c1, final 0f7dfdc7, spec a',
+  },
+  'at a final with its sha glued on': {
+    message: 'slice C new: main:2efc2309 final:2d351a82, exit 3',
+  },
+  'at a final on the look': {
+    message:
+      'next: FRM-614 · final on the look: https://a.b/pull/237, head 5e2664bd',
+  },
+  'at an asked final': {
+    message:
+      '[ask] final: vellum slice 1a is ready for round 1. https://a.b/pull/237 , head 583a026b',
+  },
+  'at a done with «final» last': {
+    message:
+      '[done] vellum slice 1b is ready for your round: https://a.b/pull/237 head 8dd0d4291f0d «final»',
+  },
+  'never at a final still to come': {
+    message: 'final is not final yet: head 8dd0d4291f0d, exit 5 is being built',
+    waits:   false,
+  },
+  'never at words on an old final': {
+    message: 'the two numbers my «final» on 87360953 left open, both in now.',
+    waits:   false,
+  },
+  "through its mod's own line": {
+    after:  'answer',
+    answer: `held: 🔎 it is compacting; your message joins its next turn`,
+    says:   WAITS,
+  },
+  'until it dies':                    { after: 'die', says: RESTS },
+  "through clio's word":              { after: 'clio', says: WAITS },
+  'through its own quit':             { after: 'quit', says: WAITS },
+  'when it resumed as a new process': { after: 'reopen', says: WAITS },
+  'never after a plain word':         {
+    message: 'one more commit, then the final',
+    waits:   false,
+  },
+  'never for a round sent to clio': {
+    roles: [ 'codie', 'coordinator' ],
+    waits: false,
+  },
+  'never for a sender that is no codie': {
+    roles: [ 'coordinator', 'sixth-sense' ],
+    waits: false,
+  },
+  'never for a send that failed': { isFailed: true, waits: false },
+};
+
+for (const [ what, r ] of Object.entries(rounds))
+  test(`a codie waits on its sixth sense ${ what }`, async ($, on) => {
+    on('session.receive', (_$, e) => ({ text: e.text }));
+    if (r.isFailed)
+      on(
+        'tool.call',
+        () => ({ result: { success: false }, text: '' }) as never,
+      );
+    const s = await session($, on);
+    const [ mine, its ] = r.roles ?? [ 'codie', 'sixth-sense' ];
+    const live = (pid: number, name: string, sessionId: string) => {
+      s.alive.add(pid);
+      s.files.set(
+        `/home/.claude/sessions/${ pid }.json`,
+        JSON.stringify({ name, pid, sessionId, status: 'idle' }),
+      );
+    };
+    live(100, '🔧 it', A);
+    live(200, '🔎 it', B);
+    live(300, '🦉 clio', 'c3c3c3c3-0000');
+    s.files.set(
+      '/home/.claude/shelf/fleet/threads.json',
+      JSON.stringify({
+        threads: [
+          { display: '🔧 it', role: mine, sessionId: A },
+          { display: '🔎 it', role: its, sessionId: B },
+        ],
+      }),
+    );
+    const now = async () => {
+      await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+      const { round, roundSince, state, wait } = s.read(A);
+      expect(typeof roundSince).toBe(round ? 'number' : 'object');
+      // hang-heal reads the round's own field, the row its words: one never stands without the other
+      expect(round === B).toBe(wait === WAITS[ 1 ]);
+
+      return [ state, wait ];
+    };
+    const at = (pid: number) => `uds:/tmp/cc-socks/${ pid }.sock`;
+    await $.tool.call({
+      message: r.message ?? FINAL,
+      to:      at(200),
+      tool:    'SendMessage',
+    } as never);
+    expect(await now()).toEqual(r.waits === false ? RESTS : WAITS);
+    if (!r.after) return;
+    s.store.set(`called-park:${ A }`, { at: 1, resetsAt: 9e15 });
+    if (r.after === 'die' || r.after === 'reopen') s.alive.delete(200);
+    if (r.after === 'reopen') live(400, '🔎 it', B);
+    if (r.after === 'quit')
+      await $.session.end({ reason: 'other', sessionId: A } as never);
+    if (r.after === 'answer' || r.after === 'clio')
+      await $.session.receive({
+        origin: { kind: 'peer' },
+        text:   `<cross-session-message from="${ at(r.after === 'clio' ? 300 : 200) }" from-name="x">\n${ r.answer ?? 'round 1 on 19bb3051' }\n</cross-session-message>`,
+      });
+    expect(await now()).toEqual(r.says);
+    expect(s.read(A).parkedUntil < 9e15).toBe(
+      r.after === 'answer' && r.says !== WAITS,
+    );
+  });
+
 test('a kept idle state keeps its since through a reload', async ($, on) => {
   const s = await session($, on);
   s.state.set('activity', { since: 42, state: 'idle' });
@@ -1173,16 +1519,22 @@ const STATE_FIELDS = [
   'asks',
   'at',
   'bandTaken',
+  'coldAt',
   'ctx',
+  'handoff',
   'hiddenAsks',
   'hot',
   'hotHours',
+  'jobSince',
   'joins',
   'label',
   'model',
   'name',
+  'parkedUntil',
   'pid',
   'plan',
+  'round',
+  'roundSince',
   'sid',
   'since',
   'state',
@@ -1403,151 +1755,6 @@ test('a hot grade joins its text whole, under the hot nudge', () => {
       /^🔥 dima graded a reply hot: open this reply on its case/u,
     ),
   ]);
-});
-
-// FRM-696 slice A: x's watcher writes its events to the shelf; the main clio delivers them behind the `deliver` switch
-const HANG_DIR = '/home/.claude/shelf/logs/hang-heal';
-const event = (id: number, to: string, extra: Record<string, unknown> = {}) =>
-  JSON.stringify({
-    id,
-    kind: 'dialog',
-    name: '🦉 clio',
-    text: 'stands on a permission dialog 3 min',
-    to,
-    ...extra,
-  });
-
-async function mainClio($: Engine, on: Parameters<typeof session>[ 1 ]) {
-  const s = await session($, on);
-  s.files.set(
-    THREADS_FILE,
-    threadsFile([{ role: 'coordinator', sessionId: A }]),
-  );
-  const watcher = (
-    deliver: boolean,
-    lines: string[],
-    stamp = s.clock.now(),
-  ) => {
-    s.files.set(`${ HANG_DIR }/status.json`, JSON.stringify({ deliver, stamp }));
-    s.files.set(`${ HANG_DIR }/events.jsonl`, lines.join('\n'));
-  };
-  // the open asks as the store keeps them for every board
-  const asks = () =>
-    (
-      s.store.get(`asks:${ A }`) as {
-        items?: { id: string; title?: string }[];
-      }
-    )?.items ?? [];
-
-  return { ...s, asks, watcher };
-}
-
-test("a dialog alarm for dima stands on the main clio's orbit, no resolve clears it", async ($, on) => {
-  const s = await mainClio($, on);
-  s.watcher(true, [ event(1, 'dima') ]);
-  await s.clock.advance(4_000);
-  s.watcher(true, [ event(1, 'dima'), event(2, 'dima') ]);
-  await s.clock.advance(4_000);
-  const [ alarm ] = s.asks();
-  const resolved = await $.tool.call({
-    ids:  [ alarm?.id ],
-    op:   'resolve',
-    tool: TOOL,
-  } as never);
-  expect([ alarm?.title, s.asks().length ]).toEqual([ '🩺 🦉 clio: dialog', 1 ]);
-  expect(JSON.stringify(resolved)).toContain('only dima');
-});
-
-test("dima's alarm with orbit switched off wakes the main clio to say it", async ($, on) => {
-  const s = await mainClio($, on);
-  s.store.set('shown', { 'stash.orbit': false });
-  s.watcher(true, []);
-  await s.clock.advance(4_000);
-  s.watcher(true, [ event(1, 'dima') ]);
-  await s.clock.advance(4_000);
-  await s.clock.advance(4_000);
-  expect(s.sent.filter((t) => t.includes('orbit refused it'))).toHaveLength(1);
-});
-
-test('deliver off, then on again, tells nothing written while it was off', async ($, on) => {
-  const s = await mainClio($, on);
-  s.watcher(true, []);
-  await s.clock.advance(4_000);
-  s.watcher(false, [ event(1, 'dima') ]);
-  await s.clock.advance(4_000);
-  s.watcher(true, [ event(1, 'dima') ]);
-  await s.clock.advance(4_000);
-  s.watcher(true, [ event(1, 'dima'), event(2, 'dima', { name: 'later' }) ]);
-  await s.clock.advance(4_000);
-  expect(s.asks().map((a) => a.title)).toEqual([ '🩺 later: dialog' ]);
-});
-
-test('with deliver off, nothing reaches the board', async ($, on) => {
-  const s = await mainClio($, on);
-  s.watcher(false, [ event(1, 'dima') ]);
-  await s.clock.advance(4_000);
-  s.watcher(false, [ event(1, 'dima'), event(2, 'dima') ]);
-  await s.clock.advance(4_000);
-  expect(s.asks()).toEqual([]);
-});
-
-test("an event for the main clio and dima's hint reach its next prompt, once", async ($, on) => {
-  const s = await mainClio($, on);
-  s.watcher(true, []);
-  await s.clock.advance(4_000);
-  s.watcher(true, [
-    event(1, 'clio-main', { text: 'codie is gone' }),
-    event(2, 'dima', {
-      hint: true,
-      kind: 'tool',
-      text: 'one call open 30 min',
-    }),
-  ]);
-  await s.clock.advance(4_000);
-  await say($);
-  await endTurn($);
-  await say($);
-  const told = (i: number) =>
-    (s.contexts[ i ] ?? []).filter((l) => l.startsWith('🩺'));
-  expect([ told(0), told(1) ]).toEqual([
-    [ '🩺 hang-heal: codie is gone', '🩺 hang-heal hint: one call open 30 min' ],
-    [],
-  ]);
-});
-
-// the parked wake's turn leaves at the cutover: an idle clio is woken for what she acts on, never for a plain tell
-for (const [ what, kind, hint, turns ] of [
-  [ 'a resume-due', 'resume-due', false, 1 ],
-  [ 'a parked lane', 'parked', false, 1 ],
-  [ "dima's hint", 'tool', true, 0 ],
-  [ 'a dialog told', 'dialog', false, 0 ],
-] as const)
-  test(`${ what } for an idle main clio: ${ turns } turn`, async ($, on) => {
-    const s = await mainClio($, on);
-    s.watcher(true, []);
-    await s.clock.advance(4_000);
-    s.watcher(true, [
-      event(1, hint ? 'dima' : 'clio-main', {
-        hint,
-        kind,
-        text: 'codie is gone',
-      }),
-    ]);
-    await s.clock.advance(4_000);
-    await s.clock.advance(4_000);
-    expect(s.sent.filter((t) => t.startsWith('🩺'))).toEqual(
-      turns ? [ '🩺 hang-heal: codie is gone' ] : [],
-    );
-  });
-
-test('a watcher stopped 3 min wakes the main clio once', async ($, on) => {
-  const s = await mainClio($, on);
-  s.watcher(true, [], s.clock.now() - 4 * 60_000);
-  await s.clock.advance(4_000);
-  await s.clock.advance(4_000);
-  await endTurn($);
-  await s.clock.advance(4_000);
-  expect(s.sent.filter((t) => t.includes('watcher is down'))).toHaveLength(1);
 });
 
 // a poll between the new id and the kept orbit's restore wrote «no asks», and herdr let his steers go (FRM-768)

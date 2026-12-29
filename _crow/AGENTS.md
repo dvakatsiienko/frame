@@ -15,7 +15,6 @@
 
 - contract and scripts: `home/.claude/plugin-x/skills/crew-adviser/` — `SKILL.md`, `scripts/` (every `crow:*` verb below, its tests and fixtures)
 - session cwd and state: `~/.local/state/crow/` (`notes.jsonl`, `verdicts.jsonl`, `packets/`, `harvest.log`), outside frame on purpose
-- dima's steers: `steers.md` beside this file
 
 ## how it runs
 
@@ -34,10 +33,10 @@
   `packets/<id>/`, writes one line to crow's inbox socket, and leaves a detached `harvest.ts`
   to log the note. live from day 1 (dima, 2026-10-06; the 3 silent days were cut after day 1 proved the notes worth reading live); a silent phase would have the other arm answer the same
   packet as a `claude -p` one-shot.
-- **each clio session is a thread** (FRM-516): `clioThreadOf` reads `main` or `wing-<N>` off the registry name; a thread has its own `lastWakeAt` clock, a `w<N>` wake id suffix, its own ledger and held notes, and a `reply to` thread in its wake line. a wing's `crow:decision` fires only spawn and proposal; `crow:unvetted` asks a thread only for its notes; a skip logs thread and reason in `harvest.log`
-- every packet carries `## receipts`: one line per clio tool call since dima's last line, with its exit (`echo "exit $?"` read too), first error line and `[image: <path>]`; crow reads them and never re-runs one (FRM-502, `receiptsOf`)
-- `bun crow:decision` — clio's `PreToolUse` hook on every Bash and browser act, no `if`, since a wrapper (`op-run.sh`, `sh -c`) slips past a filter (110 ms; FRM-380, FRM-502). these get a `mode decision` wake outside the gates, `lastWakeAt` untouched:
-  - held ≤ 90 s for the note: `merge <repo>#<n> · verified · head · note <path>` (the verified sha: `shelf/fleet/pr-verified.json`, sixth sense writes it through `watch-pr.sh --verified`), `paid` (an api url through curl, the batch verb, a script or `pnpm` verb whose source sends to one), `console` (a console or billing page, once a turn); an expired hold lets the call through, with a `timed out` row in `decisions/log.jsonl`
+- **each clio session is a thread**: `clioThreadOf` reads `main`, `wing-<N>` or `tilde` off the thread's record; `_tilde/.claude/settings.json` wakes her; a thread has its own `lastWakeAt` clock, a `w<N>` wake id suffix, its own ledger and held notes, and a `reply to` thread in its wake line. a wing's `crow:decision` fires only spawn and proposal; `crow:unvetted` asks a thread only for its notes; a skip logs thread and reason in `harvest.log`
+- every packet carries `## receipts`: one line per clio tool call since dima's last line, with its exit (`echo "exit $?"` read too), first error line and `[image: <path>]`; crow never re-runs one
+- `bun crow:decision` — clio's `PreToolUse` hook on every Bash and browser act, no `if`, since a wrapper (`op-run.sh`, `sh -c`) slips past a filter. these get a `mode decision` wake outside the gates, `lastWakeAt` untouched:
+  - held ≤ 90 s for the note: `merge <repo>#<n> · verified · head · note <path>` (the verified sha: `~/.claude/shelf/pr-verified.json`, sixth sense writes it through `watch-pr.sh --verified`), `paid` (an api url through curl, the batch verb, a script or `pnpm` verb whose source sends to one), `console` (a console or billing page, once a turn); an expired hold lets the call through, with a `timed out` row in `decisions/log.jsonl`
   - waiting for nothing: `spawn`, `post`, `close`; a push to main wakes nothing
   - a `--bg` crow gets the line on its socket; a tab gets none, so the first held call is denied with the line for clio to send with SendMessage by crow's registry name, and a rerun within 10 min (a marker in `decisions/`) waits for the note. every failure exits 0 with a context line: a PreToolUse exit 2 or timeout would block the call.
   the same script is clio's `PostToolUse` hook (FRM-396), where only a proposal counts, so a summon wakes once: a write to `.scratch/**/*-proposal.md` gets a
@@ -46,7 +45,7 @@
   turn by clio's last prompt line, so a draft's later Edits stay quiet until her next prompt. a proposal wake that ends `none` sends
   nothing: clio's wait reads the wake id in `notes.jsonl` (a script's socket line stood behind cc's Deliver/Deny dialog, dima o7, 2 Dec).
 - every wake line carries `charter <sha8> <path>`; a hash off the one in `state.json` puts the fresh text under `## charter changed` in that packet (`readCharter`)
-- a cadence wake skips while the 5h ladder parks, a `skipped: park` line in `harvest.log` (`isParked`); decision wakes still go
+- a cadence wake skips while the 5h ladder parks, a `skipped: park` line in `harvest.log` (`isParked`); decision wakes and `x hang-heal`'s lane wakes (`wake-lane.ts`) go
 - every packet opens with crow's ledger line: notes sent today, the last send's time, today's ok verdicts — `ledgerLine` in `lib.ts`
 - every packet whose delta lost older blocks or capped a tool output opens with one `cut:` line naming the
   transcript; crow reads its tail only then.

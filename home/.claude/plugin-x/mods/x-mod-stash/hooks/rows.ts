@@ -1,4 +1,4 @@
-// 🚦 the board's session rows (FRM-662): each live session from the registry with what its own stash wrote — asks,
+// 🚦 the deck's session rows (FRM-662): each live session from the registry with what its own stash wrote — asks,
 // context, held pings, 🔥, model, its wait and its wind — sorted with the coordinator leading, her adviser second
 
 import type { EngineInterface } from 'claude-code';
@@ -31,7 +31,7 @@ import {
   WING_ROLE,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
-import { MODEL, REPLY, type Reply } from './store-keys.ts';
+import { MODEL, REPLY, type Reply, warmSinceOf } from './store-keys.ts';
 import { CONTEXT } from './usage.ts';
 import { STALE_MS, text } from './util.ts';
 import { windShown } from './wind.ts';
@@ -80,7 +80,7 @@ export async function members($: EngineInterface): Promise<Member[]> {
       isHot:      Boolean(hotOf(await $.store.get(HOT + r.sid))),
       model:      text(await $.store.get(MODEL + r.sid)),
       offPattern: bg && !isSeated(roleOfRow(r.sid)),
-      // an idle row counts from the session's last own turn, never a later keep-hot ping, as the parked wake does: cc
+      // an idle row counts from the session's last own turn, never a later keep-hot ping: cc
       // restamps the registry whenever a thread is opened, which read «idle 55m» on a thread quiet for 9 h (PK-77)
       statusSince:
         !statusOf(r.status).isWorking && reply?.at !== undefined
@@ -88,17 +88,14 @@ export async function members($: EngineInterface): Promise<Member[]> {
           : r.statusSince,
       tip:
         pinOf(roleOfRow(r.sid)) === 1 ? await crowTip($, home, now) : undefined,
-      // the band says «first +n»; the board has the room to name every wait (dima's o75)
+      // the band says «first +n»; the deck has the room to name every wait (dima's o75)
       wait:
         reply?.waits && reply.waits.length > 1
           ? `waiting on ${ reply.waits.join('; ') }`
           : reply?.wait,
       // the ❄️ reads the cache, which a ping warms
-      warmSince:
-        reply?.at === undefined
-          ? undefined
-          : Math.max(reply.at, reply.turnAt ?? 0, reply.pingedAt ?? 0),
-      wind: await windShown($, r.sid),
+      warmSince: warmSinceOf(reply),
+      wind:      await windShown($, r.sid),
     });
   }
 
@@ -111,7 +108,7 @@ export async function members($: EngineInterface): Promise<Member[]> {
 }
 
 // each live clio, main and wings, with its own orbit asks that wait on dima: unmarked, as it last published them; read at
-// the poll into $.state, since the board draws with no file read
+// the poll into $.state, since the deck draws with no file read
 let clioAsksShown = '';
 export async function showClioAsks($: EngineInterface) {
   if (!(await isOpen($)) || !(await partsShown($))('stash.orbit')) return;

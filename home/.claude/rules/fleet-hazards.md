@@ -23,6 +23,7 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 ## the shared working tree
 
 - **a parallel agent in a repo with a repo-wide commit gate writes to scratch until it compiles, then moves in** — per-path ownership does not hold against a per-repo typecheck hook. guard: `script/index-run.sh` in frame (the gates run on a private copy that sees only the commit, so a peer's staged file never reds yours — FRM-367, PK-97) and `x lane commit` waits out a peer's index lock; bytes checks staged files only at commit, a push type-checks the changed packages as they sit in the tree
+- **a practice repo loses its real remote first: `git remote remove origin`, or a local bare one** — dima's git config sends every https github push over his ssh key, so a throwaway clone's `git push` went for the real frame (24 Dec). guard: github's refusal alone
 
 ## the bash sandbox
 
@@ -34,7 +35,7 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 
 ## the bash tool
 
-- **a cli new to you is probed with a bare `<cli> --help`, never `<cli> <verb> --help`** — some clis run the verb and ignore the flag. guard: `x-mod-guard` refuses it for obsidian and hints it, with the first run, for every other cli new to the session (FRM-428); partial, a hint never stops the run
+- **a cli new to you is probed with a bare `<cli> --help`, never `<cli> <verb> --help`** — some clis run the verb and ignore the flag. guard: `x-mod-guard` hints it, with the first run, for every cli new to the session, obsidian included (FRM-428, FRM-729); partial, a hint never stops the run
 - **cc asks before a Bash call it cannot parse, bypass included** — a zsh parameter or subscript flag does it (`${(j:,:)arr}`; cc 2.1.330, FRM-684); such a line goes in a script file run by path. guard: `shelf/hooks/permission-request-bypass-allow.py` refuses a delete, kill or truncation call (naming its door), allows the rest
 - **a hand edit goes through `Edit`/`Write`; a bulk transform may script** — the tools fire the hooks (oxc-polish, the `x-mod-holds` lock, read-before-write) and fail loud; a script sees no hook and fails silent. a change across many files (a rename, a date shift, 40 files) stays one script call, never 40 Edits. a Bash write takes no hold and fires no format hook. guard: partial, `x-mod-guard` hints it
 - **a delete names the file the grep proved, never its dir** — the unit of a delete is the path the evidence named. guard: none · FRM-220

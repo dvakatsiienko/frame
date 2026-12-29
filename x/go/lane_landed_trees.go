@@ -10,8 +10,13 @@ import (
 // it never holds this landing. a verify tree whose sha is not on main is another lane's under review, and is never read (FRM-649)
 type laneTree struct {
 	path, reason string
-	// another lane's spent verify tree: it never holds this ticket's landing, only named when it stays
-	other bool
+	// what the sweep's lines and its branch step read: the branch it holds, what goes to the Trash before it
+	branch  string
+	trashed []string
+	// only ignored files nobody named hold it: its work is finished
+	isIgnoredAlone bool
+	// the rule that let it go, run on the tree as it is then
+	again func() string
 	// why the tree's lock is stale, when that lock alone held it: unlocked on --apply
 	staleLock string
 }
@@ -51,7 +56,7 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 			return short != "" && strings.HasPrefix(sha, short)
 		})
 		verify := detached && (name == "verify-"+id || (refs.pr != "" && name == "verify-pr-"+refs.pr) || (refs.headSha != "" && sha == refs.headSha) || atCommit)
-		if !strings.HasPrefix(resolved(path), under) || !(ours || verify || spentVerifyTree(main, name, sha, detached)) {
+		if !strings.HasPrefix(resolved(path), under) || !(ours || verify) {
 			continue
 		}
 		// a lock whose pid is gone keeps no tree: landed unlocks it, named, on --apply; a reused pid only names the unlock
@@ -62,7 +67,8 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if stale != "" {
 			entry.locked = false
 		}
-		reason := treeStayAged(entry, !ours && !verify, main, selves, mergedHead)
+		stay := func(e worktreeEntry) string { return treeStay(e, main, selves, mergedHead) }
+		reason := stay(entry)
 		if stale != "" && reason != "" {
 			reason += ", its lock is stale, " + stale + ": git worktree unlock " + path
 			stale = ""
@@ -70,9 +76,26 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if verify && refs.underReview {
 			reason = strings.TrimSuffix("its lane is still under review, "+reason, ", ")
 		}
-		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, other: !ours && !verify})
+		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, again: treeAgain(main, path, stay)})
 	}
 	return trees, nil
+}
+
+const treeIsGone = "no longer a worktree"
+
+// a tree's stay rule over its entry as git lists it at the call, its lock and its head fresh
+func treeAgain(main, tree string, stay func(e worktreeEntry) string) func() string {
+	return func() string {
+		listed, err := treesOf(main)
+		if err != nil {
+			return "the worktree list did not read"
+		}
+		i := slices.IndexFunc(listed, func(e worktreeEntry) bool { return e.path == tree })
+		if i < 0 {
+			return treeIsGone
+		}
+		return stay(listed[i])
+	}
 }
 
 type worktreeEntry struct {

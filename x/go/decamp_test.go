@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -51,6 +52,21 @@ func TestDecampFailsWhenTheShimStillPointsElsewhere(t *testing.T) {
 
 	if got.code != 1 {
 		t.Fatalf("a shim naming another tree must fail decamp, exit %d\n%s", got.code, got.stdout)
+	}
+}
+
+// the next of a failed seed runs as printed: the hook gets the tree, on a path that needs quotes too
+func TestAFailedSeedHandsItsHookTheTree(t *testing.T) {
+	t.Parallel()
+	main := repo(t)
+	write(t, filepath.Join(main, "package.json"), `{"scripts":{"worktree:seed":"exit 1"}}`)
+	commitAll(t, main)
+	tree := filepath.Join(main, ".claude/worktrees/it's a tree")
+	gitT(t, main, "worktree", "add", "-q", tree, "-b", "codie/seeded")
+	failed := xIn(t, main, nil, "lane", "seed", tree)
+	again := exec.Command("sh", "-c", strings.Replace(failed.next, "| sh ", "| cat # ", 1))
+	if said, _ := again.Output(); failed.code != 1 || string(said) != `{"tool_response":{"worktreePath":"`+resolved(tree)+`"}}` {
+		t.Errorf("exit %d, next %q hands the hook %q, want the tree's own payload\n%s", failed.code, failed.next, said, failed.stdout)
 	}
 }
 

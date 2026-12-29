@@ -52,9 +52,14 @@ func liveSessionIn(tree string) (who, unread string) {
 		if err := syscall.Kill(session.Pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 			continue
 		}
-		for _, at := range []string{cmp.Or(processCwd(session.Pid), session.Cwd), transcriptCwd(session.ID)} {
-			if cwd := resolved(at); at != "" && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator))) {
-				return fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid), ""
+		who := fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid)
+		last, err := transcriptCwd(session.ID)
+		if err != nil {
+			unread = "the transcript of " + who + " did not read"
+		}
+		for _, at := range []string{cmp.Or(processCwd(session.Pid), session.Cwd), last} {
+			if at != "" && isInTree(realPathOf(at), root) {
+				return who, ""
 			}
 		}
 	}
@@ -62,58 +67,81 @@ func liveSessionIn(tree string) (who, unread string) {
 }
 
 // a Bash cd moves no process (probed on a bare cc, 2026-11-05); cc stamps the cwd it carried on every transcript row, so the last row says where the session went
-func transcriptCwd(id string) string {
-	newest := newestTranscript(id)
+func transcriptCwd(id string) (string, error) {
+	newest, err := newestTranscript(id)
 	if newest == "" {
-		return ""
+		return "", err
 	}
 	return lastCwdIn(newest)
 }
 
-// a session moved between trees can leave a transcript under two project dirs: the newest is where it sits
-func newestTranscript(id string) string {
+// a session moved between trees can leave a transcript under two project dirs: the newest is where it sits. a folder that does not open
+// may hold it, so that is an error, never «no transcript yet»
+func newestTranscript(id string) (newest string, err error) {
 	if id == "" {
-		return ""
+		return "", nil
 	}
-	files, _ := filepath.Glob(filepath.Join(projectsDir(), "*", id+".jsonl"))
-	newest, at := "", time.Time{}
-	for _, file := range files {
-		if info, err := os.Stat(file); err == nil && info.ModTime().After(at) {
+	folders, err := os.ReadDir(projectsDir())
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	at := time.Time{}
+	for _, folder := range folders {
+		file := filepath.Join(projectsDir(), folder.Name(), id+".jsonl")
+		info, err := os.Stat(file)
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.ModTime().After(at) {
 			newest, at = file, info.ModTime()
 		}
 	}
-	return newest
+	return newest, nil
 }
 
 const transcriptTail = 256 * 1024
 
-// the end of the file first: transcripts run to tens of MB, and this runs per session per tree. a cut first line fails
-// its parse and is skipped; a tail with no cwd widens, since a last row past its size would read as no session in the tree
-func lastCwdIn(path string) string {
+// the end of the file first: transcripts run to tens of MB, and this runs per session per tree. a cut first line is
+// left out; a tail with no cwd widens, since a last row past its size would read as no session in the tree. a row that does not parse,
+// one caught halfway through its write, may name the tree, so it is an error, never the row before it
+func lastCwdIn(path string) (string, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return ""
+		return "", err
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
-		return ""
+		return "", err
 	}
 	for size := min(info.Size(), transcriptTail); ; size = min(info.Size(), size*4) {
 		tail := make([]byte, size)
 		if _, err := file.ReadAt(tail, info.Size()-size); err != nil {
-			return ""
+			return "", err
 		}
-		for _, raw := range slices.Backward(bytes.Split(tail, []byte("\n"))) {
+		rows := bytes.Split(tail, []byte("\n"))
+		if size < info.Size() {
+			rows = rows[1:]
+		}
+		for _, raw := range slices.Backward(rows) {
 			var row struct {
 				Cwd string `json:"cwd"`
 			}
-			if json.Unmarshal(raw, &row) == nil && row.Cwd != "" {
-				return row.Cwd
+			if len(bytes.TrimSpace(raw)) == 0 {
+				continue
+			}
+			if err := json.Unmarshal(raw, &row); err != nil {
+				return "", err
+			}
+			if row.Cwd != "" {
+				return row.Cwd, nil
 			}
 		}
 		if size == info.Size() {
-			return ""
+			return "", nil
 		}
 	}
 }

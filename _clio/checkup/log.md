@@ -49,3 +49,14 @@ one line per check per run: `YYYY-MM-DD · <id> · 🟢 | 🔴 <what> · fixed: 
 - 2026-11-24 · skill-shape · 🔴 one strength-3 split: boot's mini mode and weekday lines (about 3,500 chars) load on every full boot · asked: orbit
 - 2026-11-24 · install-census · 🔴 46 of our and vendored skills with 0 uses in 30 days (358 KB, most of them in bytes); stale plugin version folders, 90 of x and 133 of clio (845 MB by a helper's read); fast-jev-compaction's cache is back (61 MB); x-cloud-chat and context7 unused · fixed on his ticks: 171 old folders trashed (800 → 152 MB and 45 → 14 MB), jev compaction removed and folded into FRM-681, the greptile-cli skill trashed
 - 2026-11-24 · cli-purpose · 🟡 4 verbs at 0 calls in 14 days: lane unlock (an emergency tool, kept), gh repo-slug, events log, events day · asked: orbit
+- 2026-12-26 · after-macos-27.3.1 · 🟢 every launchd job, n8n, the five local servers, the Duet door, chord hearing, speak's grants, 1password, the go vm up since the 01:41 reboot; x-shelf-ledger-clean not loaded, never was (FRM-777) · —
+- 2026-12-26 · hook-health · 🟡 SessionStart:compact p95 2.4 s on 18 runs, PostToolUse:Edit p95 1.4 s on 10, no errors · —
+- 2026-12-29 · hook-health · 🔴 33 hook errors in a week, two causes: the memory hook died on the Trash folder, the repo's start hook was not found from a subfolder · fixed: both, each shown failing, then passing; two hooks over 1 s or cancelled, SessionStart:compact p95 3 s and UserPromptSubmit 3 cancelled, left
+- 2026-12-29 · boot-digest · 🟢 no FAIL, no ci red in 48 h, frame and bytes in sync, 3 wish-cover reds on finished drafts · —
+- 2026-12-29 · pocket · 🟢 5 tasks, all checks green · —
+- 2026-12-29 · go-vulns · 🟢 no vulnerabilities found · —
+- 2026-12-29 · beside the four · 🔴 the Mac has no Time Machine disk, so no backup of what git and iCloud don't hold · asked: orbit; `x verify red` died on a dead link in .scratch · fixed; 49 studio commits not on github · pushed; the background jobs run, 5 local servers answer
+- 2026-12-29 · sitting 1, rerun 13:12 · 🟢 hooks (last error 02:21, before the 12:18 fix), boot-digest, pocket, go-vulns · —
+- 2026-12-29 · lint-memory · 🟡 the bare run checked nothing and read green; over all 192 files: 0 errors, 37 warnings, nearly all history lines · fixed: --all, in the rename
+- 2026-12-29 · lint-naming-family-first · 🔴 385 names, 1 out of order: reminders-check · asked: with the group's report
+- 2026-12-29 · groom-skill-shape · 🔴 5 strong finds in 65 skills: handoff, github-contrib, pm, siesta, crew-lead · asked: with the group's report

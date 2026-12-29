@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -82,6 +83,103 @@ func TestAFollowStartsOnlyForAPlaceThatDidNotTakeTheName(t *testing.T) {
 
 	if followed, _ := os.ReadFile(follow); string(followed) != "thread sync s2\n" {
 		t.Errorf("followed %q, want only s2", followed)
+	}
+}
+
+// a herdr that did not answer one call may well hold the thread, so a follow starts and the name lands once it answers; a machine
+// with no herdr holds none, and starts none
+func TestARenameWaitsForAHerdrThatDidNotAnswer(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, verb string
+		hasNone    bool
+	}{
+		{"hc ls is silent", "ls", false},
+		{"hc get is silent", "get", false},
+		{"no hc on this machine", "", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
+			follow := filepath.Join(t.TempDir(), "follow.log")
+			// two calls of a rename ask herdr, the tab's and the name's: both silent, and a try of the sync after them; the caller never waits
+			// on a silent herdr, the follow does
+			env := append(w.env, "X_RENAME_FOLLOW="+follow, "SILENT_VERB="+c.verb, "SILENT=3", "X_RENAME_WAIT=5", "X_SYNC_WAIT=5")
+			if c.hasNone {
+				env = append(env, "X_HC=/nowhere/hc")
+			}
+
+			renamed := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "rename", "s1", "a new name")
+			started, early := readOr(follow, ""), readOr(w.hcLog, "")
+			synced := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "sync", "s1")
+
+			if want := map[bool]string{false: "thread sync s1\n", true: ""}[c.hasNone]; started != want || early != "" {
+				t.Fatalf("follow log %q, want %q, hc told %q\n%s", started, want, early, renamed.stdout)
+			}
+			if sent := readOr(w.hcLog, ""); !c.hasNone && (synced.code != 0 || !strings.Contains(sent, "send t9 /rename a new name\n") || !strings.Contains(readOr(w.tabs, ""), `"name":"a new name"`)) {
+				t.Errorf("exit %d, hc told %q: want the tab and the name once herdr answered\n%s", synced.code, sent, synced.stdout)
+			}
+		})
+	}
+}
+
+// herdr-app silent is asked again like hc, and a call that never ends is cut, so neither leaves a name behind nor holds the sync
+func TestASyncOutlivesASilentWindowAndAHangingCall(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, cli, bin, verb, first string }{
+		{"herdr-app is silent", "X_HERDR_APP", "herdr-app", "", "exit 1"},
+		{"herdr-app hangs", "X_HERDR_APP", "herdr-app", "", "sleep 30"},
+		{"hc hangs", "X_HC", "hc", "", "sleep 30"},
+		{"hc hangs as it makes the tab", "X_HC", "hc", "label", "sleep 30"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, c.verb == "label", 0)
+			real := filepath.Join(filepath.Dir(w.tabs), c.bin)
+			late := filepath.Join(t.TempDir(), "late")
+			write(t, late, `#!/bin/sh
+case "$1" in `+cmp.Or(c.verb, "*")+`) ;; *) exec "`+real+`" "$@" ;; esac
+n=$(cat "$0.n" 2>/dev/null || echo 0); echo $((n+1)) > "$0.n"
+[ "$n" -lt 2 ] && `+c.first+`
+exec "`+real+`" "$@"
+`)
+			if err := os.Chmod(late, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+
+			got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), c.cli+"="+late, "X_HERDR_DEADLINE=1", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+			sent, tabs := readOr(w.hcLog, ""), readOr(w.tabs, "")
+			if took := time.Since(start); got.code != 0 || took > 15*time.Second || !strings.Contains(sent, "send t9 /rename ") || !strings.Contains(tabs, `"name":"⚡ ⭐ starry | chores"`) {
+				t.Errorf("exit %d in %s, hc told %q, herdr-app %q: want both names once herdr answered\n%s", got.code, took, sent, tabs, got.stdout)
+			}
+		})
+	}
+}
+
+// a screen that never reads is a silent herdr, no draft of his: a sync that took it for one asked as long as the thread lived
+func TestASyncEndsOnAScreenThatNeverReads(t *testing.T) {
+	t.Parallel()
+	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
+	start := time.Now()
+
+	got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), "SILENT_VERB=read", "SILENT=1000", "X_HERDR_SILENCE=0.3", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+	if took := time.Since(start); got.code != 1 || took > 10*time.Second || readOr(w.hcLog, "") != "" {
+		t.Errorf("exit %d after %s, hc told %q: want it to end once herdr stayed silent, with nothing sent\n%s", got.code, took, readOr(w.hcLog, ""), got.stdout)
+	}
+}
+
+// a follow that waited out a long turn asks again when herdr then misses one call: the silence is counted from its own start
+func TestASyncOutlivesASilenceAfterALongTurn(t *testing.T) {
+	t.Parallel()
+	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 1000)
+
+	got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), "BUSY_UNTIL_SILENT=1", "SILENT_VERB=ls", "SILENT_AFTER=6", "SILENT=1", "X_HERDR_SILENCE=0.3", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+	if sent := readOr(w.hcLog, ""); got.code != 0 || !strings.Contains(sent, "send t9 /rename ") {
+		t.Errorf("exit %d, hc told %q: want the name once herdr answered again\n%s", got.code, sent, got.stdout)
 	}
 }
 
@@ -205,7 +303,7 @@ func TestARenameWaitReadsTheNameAgainBeforeEachTry(t *testing.T) {
 			names = names[1:]
 		}
 		return name
-	}, time.Second, time.Minute, renamePoll())
+	}, time.Second, time.Minute, 0, renamePoll())
 
 	if sent, _ := os.ReadFile(w.hcLog); !placeTook(row) || string(sent) != "send t9 /rename ⚡ ⭐ starry | FRM-2\n" {
 		t.Errorf("row %v, hc was told %q: want the name read again after the busy try", row, sent)
@@ -260,5 +358,64 @@ func TestARenameToTheRecordsOwnNamePinsNoTitle(t *testing.T) {
 	written, _ := readThreadStore(w.store)
 	if got.code != 0 || len(written.Threads) != 1 || written.Threads[0].Title != "" {
 		t.Errorf("exit %d, records %+v: want no title pinned, so a later chunk redraws the name:\n%s", got.code, written.Threads, got.stdout)
+	}
+}
+
+// FRM-784 exit 6: a lane plan stepped past its last ticket, so the member's record, tab and cc name take the next one
+func TestThreadSyncTicketMovesTheRecordAndItsNames(t *testing.T) {
+	t.Parallel()
+	const member = `{"sessionId":"s1","role":"codie","lane":"mods-lane-9","laneKind":"quick","ticket":"FRM-1","area":"mods","what":"the old chunk","dispatchedBy":"clio-main","dispatchedAt":7`
+	for _, c := range []struct{ name, record, wantTitle, wantName string }{
+		{"a title that only spells its role name goes", member + `,"title":"⚡ 🔧 mods | FRM-1"}`, "", "⚡ 🔧 cli | FRM-2"},
+		{"a title dima typed stays", member + `,"title":"the drag coder"}`, "the drag coder", "the drag coder"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+c.record+`]}`, false, false, 0)
+			server := newFakeLinear(t, func(gqlCall) string {
+				return `{"data":{"issue":{"title":"cli: the next chunk","project":{"name":"mods"}}}}`
+			})
+			env := append(asCaller(t, w.env, "tilde"), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+
+			got := xIn(t, t.TempDir(), env, "thread", "sync", "s1", "--ticket", "FRM-2", "--dispatched-at", "7")
+
+			written, _ := readThreadStore(w.store)
+			if got.code != 0 || len(written.Threads) != 1 {
+				t.Fatalf("exit %d, records %+v:\n%s", got.code, written.Threads, got.stdout)
+			}
+			r := written.Threads[0]
+			if r.Ticket != "FRM-2" || r.What != "the next chunk" || r.Title != c.wantTitle || r.Display != c.wantName || r.Lane != "mods-lane-9" || r.DispatchedAt != 7 {
+				t.Errorf("record %+v, want FRM-2 and its words, the lane and the dispatch's time as they were", r)
+			}
+			if tabs, _ := os.ReadFile(w.tabs); !strings.Contains(string(tabs), `"name":"`+c.wantName+`"`) {
+				t.Errorf("herdr-app was told %q, want the tab on %q", tabs, c.wantName)
+			}
+		})
+	}
+}
+
+func TestThreadSyncTicketRefusesBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
+	const record = `{"v":1,"threads":[` + quickCodie + `]}`
+	for _, c := range []struct{ name, caller, sid, ticket, at, answer string }{
+		{"a member's own call", "codie", "s1", "FRM-2", "0", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a session with no record", "coordinator", "s9", "FRM-2", "0", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a record a newer dispatch wrote", "coordinator", "s1", "FRM-2", "5", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a ticket that is none", "coordinator", "s1", "next", "0", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a ticket linear does not hold", "coordinator", "s1", "FRM-2", "0", `{"data":{"issue":null}}`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, record, false, false, 0)
+			server := newFakeLinear(t, func(gqlCall) string { return c.answer })
+			env := append(asCaller(t, w.env, c.caller), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+
+			got := xIn(t, t.TempDir(), env, "thread", "sync", c.sid, "--ticket", c.ticket, "--dispatched-at", c.at)
+
+			held, _ := os.ReadFile(w.store)
+			if tabs, _ := os.ReadFile(w.tabs); got.code == 0 || string(held) != record || len(tabs) > 0 {
+				t.Errorf("exit %d, store %s, tab told %q: want a refusal and nothing moved:\n%s", got.code, held, tabs, got.stdout)
+			}
+		})
 	}
 }

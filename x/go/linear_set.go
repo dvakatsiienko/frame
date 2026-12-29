@@ -39,18 +39,13 @@ type setLookup struct {
 			States connection[idName] `json:"states"`
 		} `json:"team"`
 	} `json:"issue"`
-	Labels connection[struct {
-		idName
-		Team *struct {
-			ID string `json:"id"`
-		} `json:"team"`
-	}] `json:"labels"`
-	OwnerLabels connection[ownerLabelNode]       `json:"ownerLabels"`
+	Labels      connection[labelNode]            `json:"labels"`
+	OwnerLabels connection[labelNode]            `json:"ownerLabels"`
 	Parent      *struct{ ID, Identifier string } `json:"parent"`
 	Place       *placedIssue                     `json:"place"`
 	Projects    connection[projectRef]           `json:"projects"`
 	Users       connection[idName]               `json:"users"`
-	Body        struct{ Description string }     `json:"body"`
+	Body        struct{ Description *string }    `json:"body"`
 }
 
 func splitNames(value any) []string {
@@ -74,7 +69,7 @@ func pickByName(options []idName, name, kind string) (idName, error) {
 	for _, option := range options {
 		valid = append(valid, option.Name)
 	}
-	return idName{}, &Fail{Refused: true, Msg: fmt.Sprintf("no %s named %q — the %ss are: %s", kind, name, kind, strings.Join(valid, ", ")),
+	return idName{}, &Fail{Refused: true, Msg: fmt.Sprintf("no %s named %q — %s", kind, name, knownNames(kind, valid, false)),
 		Next: "x linear set <id> --" + kind + " <one of them>"}
 }
 
@@ -117,6 +112,9 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 		if strings.EqualFold(place, id) {
 			return nil, usageFail(id+" cannot sit "+side+" itself", "x linear set --help")
 		}
+	}
+	if (flagString(flags, "tell") != "" || flags["needs-him"] == true) && !closes(given["state"]) {
+		return nil, usageFail("--tell and --needs-him tell dima of a close: they go with --state Done or Canceled", "x operator-updates add --help")
 	}
 	actor, err := actorOf(flags)
 	if err != nil {
@@ -171,8 +169,9 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	}
 
 	var data map[string]json.RawMessage
+	var errs []gqlError
 	r.Wait("resolving "+id, func() {
-		data, _, err = gql(actor, "query("+strings.Join(params, ", ")+") {\n"+strings.Join(fields, "\n")+"\n}", vars)
+		data, errs, err = gql(actor, "query("+strings.Join(params, ", ")+") {\n"+strings.Join(fields, "\n")+"\n}", vars)
 	})
 	if err != nil {
 		return nil, err
@@ -185,7 +184,8 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 		return nil, &Fail{Msg: id + ": not found", Next: "x linear list --search " + id}
 	}
 
-	reds, err := closeChecks(r, found, given["state"])
+	verb, _, _ := findVerb([]string{"linear", "set"})
+	reds, err := closeChecks(r, actor, found, errs, given["state"], callAsTyped(verb, args, flags))
 	if err != nil {
 		return nil, err
 	}
@@ -221,16 +221,9 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	}
 	for _, field := range []string{"priority", "estimate"} {
 		if value := given[field]; value != "" {
-			if field == "estimate" {
-				if i := slices.Index(sizes, strings.ToUpper(value)); i >= 0 {
-					value = strconv.Itoa(i + 1)
-				} else if _, err := strconv.ParseFloat(value, 64); err != nil {
-					return nil, usageFail(fmt.Sprintf("--estimate takes a size, %s, or a number — not %q", strings.Join(sizes, " · "), value), "x linear set --help")
-				}
-			}
-			number, err := strconv.ParseFloat(value, 64)
-			if err != nil || number < 0 || field == "priority" && (number > 4 || number != float64(int(number))) {
-				return nil, usageFail(fmt.Sprintf("--%s takes a number%s, not %q", field, map[string]string{"priority": " 0–4"}[field], value), "x linear set --help")
+			number, err := ticketNumber(field, value)
+			if err != nil {
+				return nil, usageFail(err.Error(), "x linear set --help")
 			}
 			input[field] = number
 			old := strconv.Itoa(issue.Priority)
@@ -240,7 +233,7 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 					old = strconv.FormatFloat(*issue.Estimate, 'g', -1, 64)
 				}
 			}
-			change(field, old, value)
+			change(field, old, strconv.FormatFloat(number, 'g', -1, 64))
 		}
 	}
 	if given["parent"] != "" {
@@ -328,6 +321,7 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
 		return nil, &Fail{Msg: "linear did not take the update to " + id, Next: "x linear read " + id}
 	}
+	tellOfClose(flags, actor, issue.State.Name, given["state"], issue.Identifier, issue.Title)
 	if r.human {
 		lines := []string{ui.ok.Render("✓ ") + ui.fg.Render("set "+id+" as "+actor)}
 		for _, c := range changes {
@@ -373,29 +367,32 @@ func isOwnerLabel(name string) bool {
 	return strings.EqualFold(name, ownerMain) || strings.HasPrefix(strings.ToLower(name), ownerWingPrefix)
 }
 
-type ownerLabelNode struct {
+type labelNode struct {
 	idName
 	Team *struct {
 		ID string `json:"id"`
 	} `json:"team"`
 }
 
-// ownerDelta is a claim's label change: the caller's owner added, every other clio owner dropped (a handover); a owner
-// linear holds no label for changes nothing, so a missing label never stops the write it rides on
-func ownerDelta(owner string, current []idName, found []ownerLabelNode, teamID string) (adds, removes []idName) {
+// the label a name means on a team's ticket: the team's own first, else the workspace's; another team's is never taken
+func labelNamed(name, teamID string, nodes []labelNode) idName {
 	chosen := idName{}
-	for _, label := range found {
-		if !strings.EqualFold(label.Name, owner) {
-			continue
-		}
-		if label.Team != nil && label.Team.ID == teamID {
-			chosen = label.idName
-			break
-		}
-		if label.Team == nil && chosen.ID == "" {
+	for _, label := range nodes {
+		switch {
+		case !strings.EqualFold(label.Name, name):
+		case label.Team != nil && label.Team.ID == teamID:
+			return label.idName
+		case label.Team == nil && chosen.ID == "":
 			chosen = label.idName
 		}
 	}
+	return chosen
+}
+
+// ownerDelta is a claim's label change: the caller's owner added, every other clio owner dropped (a handover); a owner
+// linear holds no label for changes nothing, so a missing label never stops the write it rides on
+func ownerDelta(owner string, current []idName, found []labelNode, teamID string) (adds, removes []idName) {
+	chosen := labelNamed(owner, teamID, found)
 	if owner == "" || chosen.ID == "" {
 		return nil, nil
 	}
@@ -454,19 +451,7 @@ func labelDelta(current []idName, found setLookup, teamID string, adds, removes 
 	}
 	var added []string
 	for _, name := range adds {
-		chosen := ""
-		for _, label := range found.Labels.Nodes {
-			if !strings.EqualFold(label.Name, name) {
-				continue
-			}
-			if label.Team != nil && label.Team.ID == teamID {
-				chosen = label.ID
-				break
-			}
-			if label.Team == nil && chosen == "" {
-				chosen = label.ID
-			}
-		}
+		chosen := labelNamed(name, teamID, found.Labels.Nodes).ID
 		if chosen == "" {
 			return nil, nil, nil, &Fail{Refused: true, Msg: fmt.Sprintf("no label named %q on this ticket's team or the workspace", name),
 				Next: "x linear api 'query { issueLabels(first: 250) { nodes { name } } }'"}

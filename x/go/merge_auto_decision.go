@@ -25,7 +25,7 @@ type mergeDecision struct {
 	Merged   string       `json:"merged,omitempty"`
 	Sign     string       `json:"sign,omitempty"`
 	Brake    string       `json:"brake,omitempty"`
-	// set while operator-override prs is on: every check below the hold goes unread; the brake warns
+	// set while operator-override prs is on: every check below the hold but a risky path's security pass goes unread; the brake warns
 	Override *overrideUsed `json:"override,omitempty"`
 	// --override-off's scopes, and whether it clears only a shift's
 	Cleared   []string `json:"cleared,omitempty"`
@@ -35,12 +35,16 @@ type mergeDecision struct {
 	layered   bool
 	heads     map[string]string // a stack's every gated head, pr → sha
 	signs     map[string]chunkSign
-	dimaOK    bool // --dima-ok named this pr; x-mod-guard proved it against his last typed prompt
+	dimaOK    bool // --dima-ok named this pr, taken as typed: nothing proves his word behind it
 	landed    string
 	headRef   string
+	base      string // the branch it lands on: its own base, a stack's trunk
 	holds     []string
 	Trees     []string `json:"trees,omitempty"`
 	Holds     string   `json:"holds,omitempty"`
+	Undo      string   `json:"undo,omitempty"`
+	CI        ordered  `json:"ci,omitempty"`
+	Deploy    string   `json:"deploy,omitempty"`
 }
 
 type pullHead struct {
@@ -86,34 +90,32 @@ func decide(brake, selfWait string, checks ...mergeCheck) (decision, wait string
 func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err error) {
 	if read.layers == nil {
 		r.skip("layers")
-		return read.pr.Base.Ref, nil
+		d.base = read.pr.Base.Ref
+		return d.base, nil
 	}
 	api := githubBase() + "/repos/" + d.Repo
 	trunk, d.layered = read.layers.trunk, true
+	d.base = trunk
 	d.heads = map[string]string{d.PR: d.Head}
 	if err := r.Step("layers", "gating every layer under the pr", func() (string, error) {
 		for _, below := range read.layers.below {
 			if stop := holdStop(d.Repo, below, read.held, read.holdErr); stop != "" && !d.dimaOK {
 				return "", holdRefusal(d.PR, stop+" — a stack merges all of its layers at once")
 			}
+			readLayer := layerWait
 			if d.Override != nil {
-				var layer pullHead
-				if _, err := ghFetch(asDima, api+"/pulls/"+below, &layer); err != nil {
-					return "", err
-				}
-				d.heads[below] = layer.Head.Sha
-				continue
+				readLayer = layerSecurityWait
 			}
-			wait, err := layerWait(d.Repo, api, trunk, below, d)
+			wait, err := readLayer(d.Repo, api, trunk, below, d)
 			if err != nil {
 				return "", err
 			}
 			if wait != "" {
-				return "", &Fail{Refused: true, Msg: "wait: " + wait + " — a stack merges all of its layers at once", Next: "x lane merge-auto " + d.PR}
+				return "", &Fail{Refused: true, Msg: "wait: " + wait + " — a stack merges all of its layers at once", Next: "x lane land-on-main " + d.PR}
 			}
 		}
 		if d.Override != nil {
-			return "under the override, no layer's checks read", nil
+			return "under the override, a layer's security pass alone read", nil
 		}
 		if len(read.layers.below) == 0 {
 			return "the bottom layer, onto " + trunk, nil
@@ -123,6 +125,27 @@ func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err err
 		return "", err
 	}
 	return trunk, nil
+}
+
+// all the override leaves of a layer's gate: the security pass its own risky paths ask
+func layerSecurityWait(repo, api, _, n string, d *mergeDecision) (string, error) {
+	var pr pullHead
+	paths, err := headAndPaths(api, n, &pr)
+	if err != nil {
+		return "", err
+	}
+	d.heads[n] = pr.Head.Sha
+	risky, _ := riskyOf(paths)
+	for _, path := range risky {
+		d.Risky = append(d.Risky, "#"+n+" "+path)
+	}
+	if !tierOf(paths).asks("security") {
+		return "", nil
+	}
+	if security := securityCheck(repo, n, pr.Head.Sha, pr.Base.Ref, pr.Head.Ref); !security.OK {
+		return "#" + n + " (" + pr.Head.Ref + ") — security: " + security.Detail, nil
+	}
+	return "", nil
 }
 
 // why a layer under the merged pr holds the merge, as the same gate reads it; "" when it passes
@@ -203,7 +226,7 @@ func (d *mergeDecision) summary() string {
 		lines = append(lines, mark+" "+c.Name+": "+c.Detail)
 	}
 	if len(d.Risky) > 0 {
-		lines = append(lines, "risky: "+strings.Join(d.Risky, ", "))
+		lines = append(lines, "risky: "+printable(strings.Join(d.Risky, ", ")))
 	}
 	if d.Brake != "" {
 		lines = append(lines, brakeWarning(d.Override.Scope, d.Brake))

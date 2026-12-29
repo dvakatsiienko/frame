@@ -33,8 +33,14 @@ export const sideRowId = (id, shownAt) => `${ id }#side-${ shownAt }`;
 
 /** a message in Claude Code's queue: no transcript line has this id @param {number} n */
 export const waitingRowId = (n) => `waiting-${ n }`;
-/** a waiting message, or a row under one @param {string} id */
-export const isWaitingId = (id) => /^waiting-\d+$/.test(ownerOf(id));
+/** words that left the quill and wait in the chat for a turn, by their join row's id @param {string} join */
+export const unloadedRowId = (join) => `unloaded-${ join }`;
+/** the join row's id of such a message or of a row under it, null for any other @param {string} id */
+export const unloadedIdOf = (id) =>
+  /^unloaded-(.+)$/.exec(ownerOf(id))?.[ 1 ] ?? null;
+/** a waiting message, or a row under one: the transcript holds neither kind @param {string} id */
+export const isWaitingId = (id) =>
+  /^waiting-\d+$/.test(ownerOf(id)) || unloadedIdOf(id) !== null;
 
 /** @param {string} id */
 export const isSentRow = (id) => id.endsWith(SENT);

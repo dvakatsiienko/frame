@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -13,6 +15,7 @@ import (
 // .scratch/lane-1/, and a state dir for the traces
 type landedWorld struct {
 	repo, state string
+	env         []string
 	server      *fakeLinear
 	comments    *string           // the ticket's comments as linear's json nodes
 	body        *string           // the ticket's body
@@ -35,7 +38,7 @@ func newLandedWorld(t *testing.T) landedWorld {
 	gitT(t, w.repo, "add", "x.txt")
 	gitT(t, w.repo, "commit", "-q", "-m", "the change", "-m", "- ticket: FRM-1")
 	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-	write(t, filepath.Join(w.repo, wishCoverScript), "// the script, which the stub node stands in for\n")
+	write(t, filepath.Join(w.repo, wishCoverScript), "// the script, which the stub bun stands in for\n")
 	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-1 — the chunk\n\n### exit lines\n\n1. `x lane unlock` prints ok\n")
 	w.server = newFakeLinear(t, func(call gqlCall) string {
 		if strings.Contains(call.Query, "i0: issue(") {
@@ -65,10 +68,10 @@ func (w landedWorld) landed(t *testing.T, args ...string) (map[string]any, asRun
 	return w.landedWith(t, wishCoverGreen, args...)
 }
 
-// landedWith runs lane landed with a node that answers as the given shell body does
-func (w landedWorld) landedWith(t *testing.T, node string, args ...string) (map[string]any, asRun) {
+// landedWith runs lane landed with a bun that answers wish-cover as the given shell body does
+func (w landedWorld) landedWith(t *testing.T, wishCover string, args ...string) (map[string]any, asRun) {
 	t.Helper()
-	return runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, node), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
+	return runLinear(t, w.server, append([]string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, wishCover), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, w.env...), append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
 }
 
 func linesOf(envelope map[string]any) string {
@@ -115,8 +118,8 @@ func TestLandedApplyArchivesTheSpecAndNothingElse(t *testing.T) {
 		t.Fatalf("the spec dir did not move into the archive:\n%s", got.stdout)
 	}
 	out := linesOf(envelope)
-	if !strings.Contains(out, "✅ spec") || !strings.Contains(out, "🔴 review-rounds") || got.code != 1 {
-		t.Errorf("exit %d, want the spec green and the other gaps still red:\n%s", got.code, out)
+	if !strings.Contains(out, "✅ spec") || !strings.Contains(out, "🔴 review-rounds") || got.code != 0 {
+		t.Errorf("exit %d, want 0, the spec green and the other gaps still red:\n%s", got.code, out)
 	}
 }
 
@@ -155,8 +158,13 @@ func TestLandedApplyDecampsOnlyTheCleanTrees(t *testing.T) {
 			t.Errorf("want the %s tree's reason %q in:\n%s", name, reason, out)
 		}
 	}
-	if got.code != 1 {
-		t.Errorf("exit %d, want 1: three trees still stand", got.code)
+	data, _ := envelope["data"].(map[string]any)
+	left, _ := data["left"].([]any)
+	isTrees := func(chore any) bool {
+		return strings.Contains(jsonOf(chore), "settle ") && strings.Contains(jsonOf(chore), "loose.txt")
+	}
+	if got.code != 0 || !slices.ContainsFunc(left, isTrees) || envelope["next"] != left[0].(map[string]any)["fix"] {
+		t.Errorf("exit %d, next %v, want 0: the landing worked, the trees that stand are a chore with its fix:\n%s", got.code, envelope["next"], got.stdout)
 	}
 }
 
@@ -176,17 +184,24 @@ func TestLandedApplyTakesATreeOnceItsSessionEnded(t *testing.T) {
 	tree := w.laneTree(t, "stayed")
 	sessions := t.TempDir()
 	session := filepath.Join(sessions, "1.json")
-	body, _ := json.Marshal(map[string]any{"cwd": tree, "pid": processIn(t, tree)})
+	worker := processIn(t, tree)
+	body, _ := json.Marshal(map[string]any{"cwd": tree, "pid": worker})
 	write(t, session, string(body))
-	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t)}
+	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t), readsRealProcesses}
 
 	envelope, _ := runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
-	if !exists(tree) || !strings.Contains(linesOf(envelope), "a live session sits in it") {
-		t.Fatalf("a live session's tree was taken:\n%s", linesOf(envelope))
+	if !exists(tree) || !strings.Contains(linesOf(envelope), "a live session sits in it") || strings.Contains(linesOf(envelope), sittingStay) {
+		t.Fatalf("a live session's tree was taken, or its process named twice:\n%s", linesOf(envelope))
 	}
 
 	body, _ = json.Marshal(map[string]any{"cwd": tree, "pid": 99999999})
 	write(t, session, string(body))
+	envelope, _ = runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
+	if !exists(tree) || !strings.Contains(linesOf(envelope), "stayed stays: a process works in it: sleep") {
+		t.Fatalf("a tree with what the session left running was taken, or its process not named once:\n%s", linesOf(envelope))
+	}
+
+	_ = syscall.Kill(worker, syscall.SIGKILL)
 	envelope, _ = runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 	if exists(tree) {
 		t.Fatalf("the clean tree stayed:\n%s", linesOf(envelope))
@@ -207,20 +222,25 @@ func TestLandedReadsAJointSpecSection(t *testing.T) {
 // FRM-572 exit 6 (FRM-505's rider): an unticked habit line reds, named; every line ticked is met; no section prints none
 func TestLandedReadsTheHabitLines(t *testing.T) {
 	t.Parallel()
+	bodyWith := func(habits string) string { return landedBody + "\n" + habits + "\n## after\n\n- [ ] not a habit\n" }
 	for _, c := range []struct{ name, habits, want string }{
 		{"an unticked line reds, named", "## 🪢 habits\n\n- [x] a kept habit\n- [ ] the open habit\n", "🔴 habits — unticked: «the open habit»"},
 		{"every line ticked is met", "## 🪢 habits\n\n- [x] a kept habit\n", "✅ habits"},
 		{"no section prints no line", "", ""},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			w := newLandedWorld(t)
-			*w.body = landedBody + "\n" + c.habits + "\n## after\n\n- [ ] not a habit\n"
-			out := linesOf(func() map[string]any { e, _ := w.landed(t); return e }())
-			if c.want == "" && strings.Contains(out, "habits") || c.want != "" && !strings.Contains(out, c.want) {
-				t.Errorf("want %q in:\n%s", c.want, out)
-			}
-		})
+		got := ""
+		if line := habitsLine(bodyWith(c.habits), "FRM-1"); line != nil {
+			got = line.String()
+		}
+		if c.want == "" && got != "" || !strings.Contains(got, c.want) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
+	}
+	w := newLandedWorld(t)
+	*w.body = bodyWith("## 🪢 habits\n\n- [ ] the open habit\n")
+	envelope, _ := w.landed(t)
+	if out := linesOf(envelope); !strings.Contains(out, "🔴 habits — unticked: «the open habit»") {
+		t.Errorf("the landing prints no red habit line:\n%s", out)
 	}
 }
 
@@ -230,10 +250,13 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 	for _, c := range []struct {
 		name     string
 		hasSpec  bool
-		wantReds bool
+		repoLine string
+		want     string
 	}{
-		{"a lane ticket with reds", true, true},
-		{"a ticket no lane spec holds", false, false},
+		{"a lane ticket with reds", true, "", "🔴 review-rounds"},
+		{"a ticket no lane spec holds", false, "", ""},
+		{"a lane ticket whose landing did not read", true, "repo: gone\n\n", "the landing was not read: the ticket's repo: gone has no checkout"},
+		{"a ticket no lane spec holds, its landing unread", false, "repo: gone\n\n", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -241,14 +264,14 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 			if !c.hasSpec {
 				write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-9 — another chunk\n")
 			}
-			body, _ := json.Marshal(landedBody)
+			body, _ := json.Marshal(c.repoLine + landedBody)
 			server := newFakeLinear(t, func(call gqlCall) string {
 				if strings.Contains(call.Query, "mutation") {
 					return `{"data":{"issueUpdate":{"success":true}}}`
 				}
 				return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"t","priority":3,"state":{"name":"In Progress"},"labels":{"nodes":[]},
 					"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"}]}},"projectMilestone":null,"description":` + string(body) + `,
-					"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":[]},"relations":{"nodes":[]}}}}`
+					"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":[]},"relations":{"nodes":[]}},"body":{"description":""}}}`
 			})
 			env := asCaller(t, []string{"X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)}, "coordinator")
 
@@ -258,8 +281,8 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 			if got.code != 0 || len(mutations(server)) != 1 {
 				t.Fatalf("exit %d, %d mutations: the move must land:\n%s", got.code, len(mutations(server)), got.stdout)
 			}
-			if hasReds := len(reds) > 0 && strings.Contains(fmt.Sprint(reds), "🔴 review-rounds"); hasReds != c.wantReds {
-				t.Errorf("landed reds %v, want them: %v", reds, c.wantReds)
+			if said := fmt.Sprint(reds); (len(reds) > 0) != (c.want != "") || !strings.Contains(said, c.want) {
+				t.Errorf("landed reds %v, want «%s»", reds, c.want)
 			}
 		})
 	}
@@ -542,60 +565,47 @@ func TestLandedWiredLine(t *testing.T) {
 	}
 }
 
-func TestLandedReadsEveryShapeOfANewVerbLine(t *testing.T) {
+func TestNewVerbsOfReadsEveryShapeOfANewVerbLine(t *testing.T) {
 	t.Parallel()
-	const stats, landed, nameless = "0 calls of x stats", "0 calls of x lane landed", "names no x verb"
-	cases := []struct {
-		line string
-		want []string
-		not  []string
+	for _, c := range []struct {
+		line            string
+		verbs, nameless []string
 	}{
-		{"**new verb:** `x stats`", []string{stats}, []string{nameless}},
-		{"**new verb**: `x stats`", []string{stats}, []string{nameless}},
-		{"new verb: `x stats`, `x lane landed`", []string{stats, landed}, []string{nameless}},
-		{"new verb: x stats, x lane landed", []string{stats, landed}, []string{nameless}},
-		{"new verb: x lane landed, the door", []string{landed}, []string{nameless}},
-		{"new verb: `x stats` — not `x lane landed`", []string{stats}, []string{landed, nameless}},
-		{"new verb: nosuch thing", []string{"🔴 wired", "nosuch thing " + nameless}, nil},
-		{"new verb: `x stats`, `x nosuch`", []string{stats, "x nosuch " + nameless}, nil},
-		{"**new verb: x stats**", []string{stats}, []string{nameless}},
-		{"new verb: **x stats**", []string{stats}, []string{nameless}},
-		{"new verb: `x stats`, with `--days`", []string{stats}, []string{nameless}},
-		{"new verb: `x stats --days 30`", []string{stats}, []string{nameless}},
-		{"new verb: x stats, x lane landd", []string{stats, "x lane landd " + nameless}, nil},
-		{"new verb: `x stats dayly`", []string{"x stats dayly " + nameless}, []string{stats}},
-		{"new verb: x lane landed now wired", []string{landed}, []string{nameless}},
-		{"new verb: x stats, with `--days`", []string{stats}, []string{nameless}},
-		{"new verb: x stats (`--verb` flag)", []string{stats}, []string{nameless}},
-		{"new verb: x stats and x lane landed", []string{stats, landed}, []string{nameless}},
-		{"new verbs: x stats, x lane landed", []string{stats, landed}, []string{nameless}},
-		{"New verb: x stats", []string{stats}, []string{nameless}},
-		{"1. new verb: x stats", []string{stats}, []string{nameless}},
-		{"new verb: none (a fix)", nil, []string{"wired"}},
-		{"new verb: **none**", nil, []string{"wired"}},
-		{"new verb:", nil, []string{"wired"}},
-	}
-	for _, c := range cases {
-		t.Run(c.line, func(t *testing.T) {
-			t.Parallel()
-			w := newLandedWorld(t)
-			*w.milestone = `{"issues":{"nodes":[{"identifier":"FRM-1","state":{"type":"completed"}}]}}`
-			*w.body = "## ⚖️ worth it\n\n* " + c.line + "\n\n" + landedBody
-
-			envelope, _ := w.landed(t)
-
-			out := linesOf(envelope)
-			for _, want := range c.want {
-				if !strings.Contains(out, want) {
-					t.Errorf("want %q in:\n%s", want, out)
-				}
-			}
-			for _, not := range c.not {
-				if strings.Contains(out, not) {
-					t.Errorf("want no %q in:\n%s", not, out)
-				}
-			}
-		})
+		{"**new verb:** `x stats`", []string{"stats"}, nil},
+		{"**new verb**: `x stats`", []string{"stats"}, nil},
+		{"new verb: `x stats`, `x lane landed`", []string{"stats", "lane landed"}, nil},
+		{"new verb: x stats, x lane landed", []string{"stats", "lane landed"}, nil},
+		{"new verb: x lane landed, the door", []string{"lane landed"}, nil},
+		{"new verb: `x stats` — not `x lane landed`", []string{"stats"}, nil},
+		{"new verb: nosuch thing", nil, []string{"nosuch thing"}},
+		{"new verb: `x stats`, `x nosuch`", []string{"stats"}, []string{"x nosuch"}},
+		{"**new verb: x stats**", []string{"stats"}, nil},
+		{"new verb: **x stats**", []string{"stats"}, nil},
+		{"new verb: `x stats`, with `--days`", []string{"stats"}, nil},
+		{"new verb: `x stats --days 30`", []string{"stats"}, nil},
+		{"new verb: x stats, x lane landd", []string{"stats"}, []string{"x lane landd"}},
+		{"new verb: `x stats dayly`", nil, []string{"x stats dayly"}},
+		{"new verb: x lane landed now wired", []string{"lane landed"}, nil},
+		{"new verb: x stats, with `--days`", []string{"stats"}, nil},
+		{"new verb: x stats (`--verb` flag)", []string{"stats"}, nil},
+		{"new verb: x stats and x lane landed", []string{"stats", "lane landed"}, nil},
+		{"new verbs: x stats, x lane landed", []string{"stats", "lane landed"}, nil},
+		{"New verb: x stats", []string{"stats"}, nil},
+		{"1. new verb: x stats", []string{"stats"}, nil},
+		{"new verb: none (a fix)", nil, nil},
+		{"new verb: **none**", nil, nil},
+		{"new verb:", nil, nil},
+		{"new surface: none — a fix, `x stats`", nil, nil},
+		{"new surface: one verb, `x lane landed`", nil, nil},
+		{"the prose names `x lane landed` as new", nil, nil},
+		{"a new verb: `x lane landed`, in a sentence", nil, nil},
+		{"new verb: none", nil, nil},
+		{"new verb: none — a fix", nil, nil},
+	} {
+		body := "## ⚖️ worth it\n\n* " + c.line + "\n* cheaper door turned down: `x lane push`\n\n" + landedBody
+		if verbs, nameless := newVerbsOf(body); !slices.Equal(verbs, c.verbs) || !slices.Equal(nameless, c.nameless) {
+			t.Errorf("%q: verbs %q and nameless %q, want %q and %q", c.line, verbs, nameless, c.verbs, c.nameless)
+		}
 	}
 }
 
@@ -664,6 +674,17 @@ var stepLineCases = []struct {
 	{"a step with a letter", "step 53a of FRM-698, the sixth sense's round 1", "FRM-698", true},
 	{"a range of steps", "steps 51 to 52g of FRM-698", "FRM-698", true},
 	{"a letter and a colon", "step 53a of FRM-698: the two lines its red proofs left green", "FRM-698", true},
+	{"a slice", "slice C of FRM-805, the read side", "FRM-805", true},
+	{"a slice with a number", "slice E2 of FRM-805: the rule", "FRM-805", true},
+	{"a slice's rider", "slice D rider of FRM-805", "FRM-805", true},
+	{"a slice with a letter", "slice 6b of FRM-638: ours", "FRM-638", true},
+	{"two slices", "slices B and C of FRM-678", "FRM-678", true},
+	{"a slice another ticket's step only mentions", "step 3 of FRM-698: builds on slice C of FRM-805", "FRM-805", false},
+	{"a slice of a ticket whose id the id opens", "slice C of FRM-805: theirs", "FRM-80", false},
+	{"a slice of a ticket whose id opens the id asked", "slice C of FRM-80: theirs", "FRM-805", false},
+	{"a step and a slice, the step's ticket", "step 3 of FRM-698: ours\nslice C of FRM-805: theirs", "FRM-698", true},
+	{"a step and a slice, the slice's ticket", "step 3 of FRM-698: theirs\nslice C of FRM-805: ours", "FRM-805", true},
+	{"a step and a slice of two others", "step 3 of FRM-698: theirs\nslice C of FRM-805: theirs", "FRM-69", false},
 	{"another ticket whose id the id opens", "step 2 of FRM-698: theirs", "FRM-69", false},
 	{"a ticket whose id opens the id asked", "step 2 of FRM-69: theirs", "FRM-698", false},
 }
@@ -715,45 +736,39 @@ func TestLandedCountsEveryStepLineShapeInsideTheRange(t *testing.T) {
 	}
 }
 
-func TestLandedPrintsNoWiredLineWhenNoNewVerbIsNamed(t *testing.T) {
-	t.Parallel()
-	for _, line := range []string{"new surface: none — a fix, `x stats`", "new surface: one verb, `x lane landed`", "the prose names `x lane landed` as new", "a new verb: `x lane landed`, in a sentence", "new verb: none", "new verb: none — a fix"} {
-		t.Run(line, func(t *testing.T) {
-			t.Parallel()
-			w := newLandedWorld(t)
-			*w.body = "## ⚖️ worth it\n\n* " + line + "\n* cheaper door turned down: `x lane push`\n\n" + landedBody
-
-			envelope, _ := w.landed(t)
-
-			if out := linesOf(envelope); strings.Contains(out, "wired") {
-				t.Errorf("no new verb, no wired line:\n%s", out)
-			}
-		})
-	}
-}
-
 func TestLandedPrintsOneWiredLinePerNewVerb(t *testing.T) {
 	t.Parallel()
 	w := newLandedWorld(t)
 	*w.milestone = `{"issues":{"nodes":[{"identifier":"FRM-1","state":{"type":"completed"}}]}}`
-	*w.body = "## ⚖️ worth it\n\n* new verb: `x lane landed` — the close\n* new verb: lane push (the door)\n\n" + landedBody
+	*w.body = "## ⚖️ worth it\n\n* new verb: `x lane landed` — the close\n* new verb: lane push (the door)\n* new verb: nosuch thing\n\n" + landedBody
 	plant(t, w.state, 0, planted{name: "lane landed", ms: 1, caller: "cc"})
 
 	envelope, _ := w.landed(t)
 
-	if out := linesOf(envelope); !strings.Contains(out, "✅ wired — 1 call of x lane landed") || !strings.Contains(out, "🔴 wired — 0 calls of x lane push in 30 days") {
+	if out := linesOf(envelope); !strings.Contains(out, "✅ wired — 1 call of x lane landed") || !strings.Contains(out, "🔴 wired — 0 calls of x lane push in 30 days") || !strings.Contains(out, "🔴 wired — nosuch thing names no x verb") {
 		t.Errorf("want a line per verb:\n%s", out)
+	}
+}
+
+func TestLandedPrintsNoWiredLineForNoNewVerb(t *testing.T) {
+	t.Parallel()
+	w := newLandedWorld(t)
+	*w.body = "## ⚖️ worth it\n\n* new verb: none\n\n" + landedBody
+
+	envelope, _ := w.landed(t)
+
+	if out := linesOf(envelope); strings.Contains(out, "wired") {
+		t.Errorf("no new verb, no wired line:\n%s", out)
 	}
 }
 
 func stubPackageManager(t *testing.T) string { return stubTools(t, wishCoverGreen) }
 
-// a PATH whose bun does nothing and whose node answers as `wish-cover.ts` would: a lane's W-lines are cited unless a case says otherwise
-func stubTools(t *testing.T, node string) string {
+// a PATH whose bun answers as `wish-cover.ts` would and does nothing else: a lane's W-lines are cited unless a case says otherwise
+func stubTools(t *testing.T, wishCover string) string {
 	t.Helper()
 	bin := t.TempDir()
-	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\nexit 0\n")
-	write(t, filepath.Join(bin, "node"), "#!/bin/sh\n"+node)
+	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\ncase ${1-} in */wish-cover.ts) ;; *) exit 0 ;; esac\n"+wishCover)
 	return "PATH=" + bin + ":" + os.Getenv("PATH")
 }
 
@@ -850,49 +865,57 @@ func TestLandedReadsAChunksClosingSlice(t *testing.T) {
 	cases := []struct {
 		name, plan string
 		want       []string
-		absent     string
 	}{
 		{"no closing slice reds and names the line to add", "- [x] 01 · FRM-1 the build\n",
-			[]string{"🔴 closing", "- [ ] NN · FRM-1 reviewed and closed"}, ""},
+			[]string{"🔴 closing", "- [ ] NN · FRM-1 reviewed and closed"}},
 		{"an open closing slice reds with the apply door", "- [x] 01 · FRM-1 the build\n- [ ] 02 · FRM-1 reviewed and closed\n",
-			[]string{"🔴 closing", "x lane landed FRM-1 --apply"}, ""},
+			[]string{"🔴 closing", "x lane landed FRM-1 --apply"}},
 		{"a ticked closing slice is met", "- [x] 01 · FRM-1 the build\n- [x] 02 · FRM-1 reviewed and closed\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 		{"another chunk's closing slice never stands in", "- [x] 01 · FRM-1 the build\n- [x] 02 · FRM-11 reviewed and closed\n",
-			[]string{"🔴 closing"}, ""},
-		{"a plan with no slice of this chunk says nothing", "- [ ] 01 · FRM-2 the build\n", nil, "closing"},
+			[]string{"🔴 closing"}},
 		{"a slice that only mentions the words is no closing slice", "- [x] 01 · FRM-1 reviewed and closed the door\n",
-			[]string{"🔴 closing"}, ""},
+			[]string{"🔴 closing"}},
 		{"a second round's own closing line is the one read", "- [x] 01 · FRM-1 reviewed and closed\n- [ ] 02 · FRM-1 round 3 reviewed and closed\n",
-			[]string{"🔴 closing", "is open"}, ""},
+			[]string{"🔴 closing", "is open"}},
 		{"a plan's own closing wording reads", "- [x] 01 · FRM-1 FRM-1 closes\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 		{"a build line ending in a closing word is no closer when steps follow it", "- [x] 01 · FRM-1 the sheet closes\n- [x] 02 · FRM-1 the rest\n",
-			[]string{"🔴 closing", "holds no closing slice"}, ""},
+			[]string{"🔴 closing", "holds no closing slice"}},
 		{"an open closer ahead of the last one reds, naming it", "- [ ] 01 · FRM-1 reviewed and closed\n- [x] 02 · FRM-1 round 3 reviewed and closed\n",
-			[]string{"🔴 closing", "sits open ahead"}, ""},
+			[]string{"🔴 closing", "sits open ahead"}},
 		{"a chunk named mid-line still needs its closing slice", "- [x] 01 · quiet reads FRM-1\n",
-			[]string{"🔴 closing", "holds no closing slice"}, ""},
-		{"a line that leads with another ticket is that ticket's", "- [ ] 01 · FRM-2 fixes FRM-1\n", nil, "closing"},
+			[]string{"🔴 closing", "holds no closing slice"}},
 		{"a closing slice with a trailing note reads", "- [x] 01 · FRM-1 the build\n- [x] 02 · FRM-1 reviewed and closed (round 2, merged 18:37)\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 		{"a crlf plan reads its closing slice", "- [x] 01 · FRM-1 the build\r\n- [x] 02 · FRM-1 reviewed and closed\r\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 	}
 	for _, c := range cases {
+		line, _ := closingOf("lane-plan.md", strings.Split(c.plan, "\n"), "FRM-1")
+		for _, want := range c.want {
+			if out := line.String(); !strings.Contains(out, want) {
+				t.Errorf("%s: want %q in %s", c.name, want, out)
+			}
+		}
+	}
+}
+
+// the landing prints the closing line of a plan that holds a slice of the chunk, and none for a plan of other chunks
+func TestLandedPrintsTheClosingLineOfItsOwnChunk(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, plan, want string }{
+		{"an open closing slice", "- [x] 01 · FRM-1 the build\n- [ ] 02 · FRM-1 reviewed and closed\n", "🔴 closing"},
+		{"a plan with no slice of this chunk", "- [ ] 01 · FRM-2 the build\n", ""},
+		{"a line that leads with another ticket is that ticket's", "- [ ] 01 · FRM-2 fixes FRM-1\n", ""},
+	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newLandedWorld(t)
 			w.lanePlan(t, c.plan)
 			envelope, _ := w.landed(t)
-			out := linesOf(envelope)
-			for _, want := range c.want {
-				if !strings.Contains(out, want) {
-					t.Errorf("want %q in:\n%s", want, out)
-				}
-			}
-			if c.absent != "" && strings.Contains(out, c.absent) {
-				t.Errorf("want no %q in:\n%s", c.absent, out)
+			if out := linesOf(envelope); !strings.Contains(out, c.want) || c.want == "" && strings.Contains(out, "closing") {
+				t.Errorf("want %q in:\n%s", c.want, out)
 			}
 		})
 	}
@@ -1052,7 +1075,7 @@ func TestLandedRefusesAPrThatIsNotTheTickets(t *testing.T) {
 func TestLandedDecampsOnlyBuildAndSeedOutputAmongIgnoredFiles(t *testing.T) {
 	t.Parallel()
 	w := newLandedWorld(t)
-	write(t, filepath.Join(w.repo, ".git/info/exclude"), ".env.local\nnode_modules/\ndist/\n.DS_Store\n.worktree-offset\nnotes/\n")
+	write(t, filepath.Join(w.repo, ".git/info/exclude"), ".env.local\nnode_modules/\ndist/\n.DS_Store\n.worktree-offset\nnotes/\nindex.d.ts\n")
 	write(t, filepath.Join(w.repo, ".env.local"), "KEY=the main checkout's\n")
 	// an ignored dir no build makes: its notes are dima's
 	notes := w.laneTree(t, "notes")
@@ -1065,6 +1088,9 @@ func TestLandedDecampsOnlyBuildAndSeedOutputAmongIgnoredFiles(t *testing.T) {
 	write(t, filepath.Join(built, ".env.local"), "KEY=the main checkout's\n")
 	write(t, filepath.Join(built, "node_modules/pkg/index.js"), "module.exports = 1\n")
 	write(t, filepath.Join(built, "dist/app.js"), "built\n")
+	write(t, filepath.Join(w.repo, "dist/app.js"), "built before\n")
+	// cc writes these, and git names each alone
+	write(t, filepath.Join(built, "mod/.claude-plugin/types/claude-code/index.d.ts"), "cc's\n")
 	write(t, filepath.Join(built, ".DS_Store"), "finder\n")
 	write(t, filepath.Join(built, ".worktree-offset"), "3\n")
 
@@ -1100,7 +1126,7 @@ func TestLandedKeepsATreeALiveSessionLocked(t *testing.T) {
 
 	_, got := w.landed(t, "--apply")
 
-	if !exists(tree) || !strings.Contains(got.stdout, "a live session holds it") {
+	if !exists(tree) || !strings.Contains(got.stdout, "locked by hand: claude session 5a21e87f") {
 		t.Errorf("a locked tree must stay, named as held:\n%s", got.stdout)
 	}
 }
@@ -1111,13 +1137,17 @@ func TestLandedApplyRefusesALaneThatHasNotMerged(t *testing.T) {
 	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD~1")
 	tree := w.laneTree(t, "early")
 
-	envelope, got := w.landed(t, "--apply")
+	for _, args := range [][]string{nil, {"--apply"}} {
+		envelope, got := w.landed(t, args...)
 
-	if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) || !exists(tree) {
-		t.Fatal("--apply wrote before the lane merged")
-	}
-	if !strings.Contains(jsonOf(envelope["error"]), "has not landed") || got.code == 0 {
-		t.Errorf("exit %d, want a refusal naming the missing merge:\n%s", got.code, got.stdout)
+		if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) || !exists(tree) {
+			t.Fatal("--apply wrote before the lane merged")
+		}
+		// the look is how an agent reads an unmerged lane, so the refusal holds the whole list and offers no --apply
+		if said := jsonOf(envelope["error"]); got.code != 1 || !strings.Contains(said, "has not landed") || strings.Contains(jsonOf(envelope["next"]), "--apply") ||
+			!strings.Contains(jsonOf(envelope["data"]), "🔴 review-rounds") {
+			t.Errorf("%v: exit %d, want a refusal naming the missing merge, with every line:\n%s", args, got.code, got.stdout)
+		}
 	}
 }
 

@@ -90,7 +90,7 @@ describe('what the skills say today is green', () => {
     'send a [link][ref]',
     'send his question on while the work is in progress',
     'a route dir is `[slug]/page.tsx`, a table `[profile]`',
-    'send only `[ask]`, `[done]` or `[escalate]`, `[🪜 escalate]` too',
+    'send only `[ask]`, `[done]`, `[hold]` or `[escalate]`, `[🪜 escalate]` too',
     '- [ ] 03 · a step',
     'tick `[x]` at each commit',
     'see [the table](quiet.ts) and **[bench]**',
@@ -111,11 +111,11 @@ const dna = (tags: string) =>
   ).map(({ line, reason }) => [ line, reason ]);
 
 test('crew-dna’s section holds every pushing tag', () => {
-  expect(dna('`[ask]`, `[done]`, `[escalate]`')).toEqual([]);
+  expect(dna('`[ask]`, `[done]`, `[hold]`, `[escalate]`')).toEqual([]);
 });
 
 test('crew-dna’s section without a pushing tag is red', () => {
-  expect(dna('`[ask]`, `[done]`')).toEqual([
+  expect(dna('`[ask]`, `[done]`, `[hold]`')).toEqual([
     [ 3, 'the section names no [escalate], a pushing tag' ],
   ]);
 });
@@ -124,7 +124,7 @@ test('crew-dna’s section may leave out a riding tag', () => {
   expect(
     contractRefusals(
       CREW_DNA,
-      '# dna\n\n**messages to clio**, the home\n- send `[ask]`, `[done]`, `[escalate]`\n',
+      '# dna\n\n**messages to clio**, the home\n- send `[ask]`, `[done]`, `[hold]`, `[escalate]`\n',
       TAGS,
       PUSHING,
     ),
@@ -132,7 +132,7 @@ test('crew-dna’s section may leave out a riding tag', () => {
 });
 
 test('crew-dna’s section naming a tag the table lacks is red', () => {
-  expect(dna('`[ask]`, `[done]`, `[escalate]`, [wish]')).toEqual([
+  expect(dna('`[ask]`, `[done]`, `[hold]`, `[escalate]`, [wish]')).toEqual([
     [ 3, 'the section names [wish], no tag of the contract' ],
   ]);
 });

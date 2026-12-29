@@ -1,7 +1,7 @@
 import {
-  board,
   CODIE_NAME,
   create,
+  deck,
   denied,
   FILE,
   kept,
@@ -524,7 +524,7 @@ test('a plan line leading with its ticket keeps it once, as the link', async ($,
 test('the card draws a leading ticket once', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await linkedPlan($, w);
   await lineStep(w, 'FRM-501', 'quiet reads the prompt');
   expect([
@@ -576,7 +576,7 @@ test('a create naming a plan of eleven steps is taken, never refused', async ($,
 test('a card of eleven steps draws the current one with its neighbours and says where it is', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await linkedPlan($, w, `${ 'x'.repeat(4) }${ ' '.repeat(7) }`);
   await poll(w);
   const text = (await laneText(ui)) ?? '';
@@ -597,7 +597,7 @@ test('a lane whose data breaks its draw blanks alone, the next lane draws', asyn
     ),
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await w.clock.advance(5_000);
   expect([
     (await ui.find({ key: 'broken:lane l1', type: 'Box' }))?.text,
@@ -611,7 +611,7 @@ test('a lane whose data breaks its draw blanks alone, the next lane draws', asyn
 test('a card of seven steps draws all of them with no window label', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await linkedPlan($, w, 'x'.repeat(3) + ' '.repeat(4));
   await poll(w);
   expect(await laneText(ui)).not.toContain(' of 7');
@@ -625,7 +625,7 @@ test('a missing plan file keeps the last state marked «plan file gone»', async
   await poll(w);
   const l = kept(w)[ 0 ];
   expect([ l?.current, l?.isPlanGone ]).toEqual([ 1, true ]);
-  expect(await laneText(await board($))).toContain('· plan file gone');
+  expect(await laneText(await deck($))).toContain('· plan file gone');
 });
 
 // FRM-570 rule 7: x parses the plan, spawned only when the file moved
@@ -681,7 +681,7 @@ test('a failed x lane plan-steps keeps the last steps marked stale', async ($, o
   await poll(w);
   const l = kept(w)[ 0 ];
   expect([ l?.current, l?.isPlanStale ]).toEqual([ 1, true ]);
-  expect(await laneText(await board($))).toContain(
+  expect(await laneText(await deck($))).toContain(
     '· steps stale, x lane plan-steps failed',
   );
 });
@@ -791,12 +791,12 @@ test('a glide steer clio took while he was away is not offered back over a newer
         isPlaced:  true,
         isShown:   true,
         plugin:    'x-mod-stash',
-        title:     'fleet board',
+        title:     'fleet deck',
       },
     ],
   }));
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -806,7 +806,7 @@ test('a glide steer clio took while he was away is not offered back over a newer
   await say($, 'go');
   store.set('lane-steer:l1', { steer: 'bars first' });
   await $.session.attach(client);
-  const back = await board($);
+  const back = await deck($);
   await back.redraw();
   expect(await back.find({ key: 'kept:lane:l1:steer', type: 'Button' })).toBe(
     undefined,

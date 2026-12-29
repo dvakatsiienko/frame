@@ -50,12 +50,16 @@ func renameFixture(t *testing.T, records string, herdrFails, noTab bool, busy in
 	write(t, filepath.Join(bin, "screen.txt"), "❯ an old prompt\n\n● an answer\n\n"+rule+"\n❯ \n"+rule+"\n  the status line\n")
 	write(t, filepath.Join(bin, "draft.txt"), "❯ an old prompt\n\n● an answer\n\n"+rule+"\n❯ half a prompt\n"+rule+"\n  the status line\n")
 	write(t, filepath.Join(bin, "hc"), fmt.Sprintf(`#!/bin/sh
+if [ "$1" = "${SILENT_VERB:-none}" ]; then
+s=$(cat "$0.silent" 2>/dev/null || echo 0); echo $((s+1)) > "$0.silent"
+[ "$s" -ge "${SILENT_AFTER:-0}" ] && [ "$s" -lt $((${SILENT_AFTER:-0}+${SILENT:-0})) ] && { echo "no daemon" >&2; exit 1; }
+fi
 case "$1" in
 ls) echo '{"terminals":[{"address":"t9","agent":"claude-code"}]}' ;;
-get) n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; state=done; [ "$n" -lt %d ] && state=${BUSY_STATE:-working}; echo '{"pid":%d,"status":{"state":"'$state'"}}' ;;
+get) n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; state=done; [ "$n" -lt %d ] && state=${BUSY_STATE:-working}; [ -n "$BUSY_UNTIL_SILENT" ] && [ "$(cat "$0.silent")" -gt "$SILENT_AFTER" ] && state=done; echo '{"pid":%d,"status":{"state":"'$state'"}}' ;;
 read) r=$(cat %s 2>/dev/null || echo 0); echo $((r+1)) > %s; if [ -n "$DRAFT" ] && [ "$r" -ge "${DRAFT_AFTER:-0}" ]; then cat %s; else cat %s; fi ;;
 label) echo "label $2 $3 $4" >> %s ;;
-send) echo "send $2 $3" >> %s; case "$3" in /rename*) [ -z "$FAIL_RENAME" ] || exit 1 ;; esac ;;
+send) echo "send $2 $3" >> %s; [ -z "$HANG_ON" ] || case "$3" in "$HANG_ON"*) exec sleep 30 ;; esac; case "$3" in /rename*) [ -z "$FAIL_RENAME" ] || exit 1 ;; esac ;;
 esac
 `, filepath.Join(bin, "gets"), filepath.Join(bin, "gets"), busy, os.Getpid(), filepath.Join(bin, "reads"), filepath.Join(bin, "reads"), filepath.Join(bin, "draft.txt"), filepath.Join(bin, "screen.txt"), w.tabs, w.hcLog))
 	tab := `[{"id":"tbA","terminals":[{"terminal":"t9"}]}]`

@@ -9,7 +9,7 @@
 
 - decision: the guard stands in for the permission prompt that bypass mode removed, nothing more; cc's auto mode is not it, since it stops and asks after 3 blocks in a row or 20 in all
 - decision: it refuses only work lost for good; a refusal never stops the session: the agent gets its door and carries on
-- 🧭 his words always override it (his 16:01: «my words always override the guard»): today one orbit tick runs a refused command once and `operator override all|prs|off` lifts the floor; under his own `prs` override, by typed word or band press, merge-auto's brake is a warning line (FRM-631, his 16:43: «i want my operator override to override the brake»), while a shift's grant and `all` alone still stop at it, and the guard's own raw-merge brake still stops
+- 🧭 his words always override it (his 16:01: «my words always override the guard»): today one orbit tick runs a refused command once and `operator override all|prs|off` lifts the floor; under his own `prs` override, by typed word or band press, `x lane land-on-main`'s brake is a warning line (FRM-631, his 16:43: «i want my operator override to override the brake»), while a shift's grant and `all` alone still stop at it, and the guard's own raw-merge brake still stops
 - decision: it never guards a process (a sign, a merge, proof of his word, a seat move) and never fences clio's own slips: a thread runs the seat switch only on dima's word; no code check (FRM-596, dima, 2026-11-30 13:03)
 - decision: a new refusal needs a real incident, his word and a kill date; a hint is free
 
@@ -22,11 +22,11 @@
     - decision: the guard catches a model's mistakes, never a determined script (the contract above); every such reader grew from one review round's escape and never caught a mistake, so the next round would have grown one more (the hunt's A4-3)
     - proof: tests/escapes.test.ts (the «runs» rows)
   - when x-mod-guard reads it
-  - then that one command is refused, the reason opening with «nothing in this command ran», then the door: `trash`, `claude stop <id>`, `git stash push -u -- <your paths>`, a run without the flag, `x lane rebase-main` for a force-push, `x lane landed <ticket> --apply` for a `git branch -D` (it takes a lane branch main or its merged pr carries, FRM-660), «ask clio» where no safe door exists
+  - then that one command is refused, the reason opening with «nothing in this command ran», then the door: `trash`, `bun --cwd ~/frame thread:stop <name>` or `claude stop <id>`, `git stash push -u -- <your paths>`, a run without the flag, `x lane rebase-main` for a force-push, `x lane landed <ticket> --apply` for a `git branch -D` (it takes a lane branch main or its merged pr carries, FRM-660), «ask clio» where no safe door exists
   - and every refusal but plain rm names his tick on an orbit ask whose pick quotes the whole command as the way through
   - ⬜ given a kill of a pid read from a file, or a loop over one (`while read p; do kill "$p"; done < .dev.pids`, `for p in $(awk '{print $NF}' pids)`), a branch switch, a new branch from a ref, or a conflict side picked for paths (`--ours`, `--theirs`, `--merge`), then it runs; given `git checkout <ref> <path…>` alone on its line and `git status --ignored` reading every operand clean, an ignored local file (`.env`) counted as work, then it runs; a line with more on it, a work tree moved by `--work-tree` or the env, or a path the shell expands keeps the refusal (FRM-703 H11, dima's o23)
     - proof: tests/floor.test.ts::a kill fed by pgrep through a while loop is refused; … through a for loop …; git checkout <ref> <file> over uncommitted work is refused; git checkout <ref> <file> over clean paths runs; … over a changed file is refused; a checkout over clean paths with more on its line is refused; … with a work tree moved by a flag / by the env / a path the shell expands is refused; a checkout of two paths and no ref looks up both; a kill fed by pgrep through a loop reading a process substitution is refused; a loop over captured pids runs; a loop over pids awk reads from a pid file runs; a branch switch runs; a conflict side picked for two paths runs; a new branch from a ref runs
-  - then every other command runs: a sign, a body write, a merge-auto `--dima-ok`, a write to a shelf or store file, a plain push, an overwrite, a lint shape — no rule reads them any more
+  - then every other command runs: a sign, a body write, a land-on-main `--dima-ok`, a write to a shelf or store file, a plain push, an overwrite, a lint shape — no rule reads them any more
   - decision: the guard was never his ask and locked the fleet out; it keeps only the destructive floor, every other refusal deleted with its tests (dima's o34, 2026-11-12: «floor, and keep other functionality like slipstreamed messages»)
   - decision: a refusal stops one command, never the session (dima, FRM-321)
   - decision: quoted text and comments are never read as commands, and a heredoc body only when a shell consumes it — a commit message may name `rm -rf`
@@ -41,29 +41,41 @@
   - proof: tests/floor.test.ts::<family> in a skill's load is blocked with its door (one per floor family); ::a plain command in a skill's load runs; tests/override.test.ts::with the switch on a skill's load runs a floor command, and a delete stays blocked
 - ✅ a shape with one right spelling is rewritten, never refused
   - given a Bash call holds `pnpm -s` (before the script's name: `pnpm build -s` hands it to the script), an unquoted word led by `=` (`===`, `==q`) outside `[[ … ]]`, or an unquoted option glob (`--include=*.ts`, `--glob=!*.md`) that zsh would abort on
-  - then it runs as `pnpm --silent` / `'==='`, every rule reads the fixed command, and the model gets one context line: «x-mod-guard rewrote this call before it ran: `-s` → `--silent` (…). it ran: <command>»
+  - then it runs as `pnpm --silent` / `'==='`, every rule reads the fixed command, and the model gets one context line: «x-mod-guard rewrote this call before it ran: `-s` → `--silent` (…)»
   - then quoted text, heredoc bodies, a `-s` after `--` and `a=b` run as typed
   - ✅ given a command `linear api …`, then it runs as `x linear api …` with the one context line `` `linear` → `x linear` ``; `x linear api`, `x as <member> -- linear api`, `gh api`, quoted text and a heredoc body run as typed (FRM-370: 60 raw calls against 15 through x on 10-08, each skipping x's actor, ids and trace)
   - proof: tests/rewrite.test.ts::a raw linear api / a raw linear api after a cd / a linear api rewrite is named in one line; tests/linear.test.ts::clio's raw linear api still takes the x linear rewrite
   - decision: x-mod-guard alone covers `=word`: its `tool.call` rewrite runs before any classic PreToolUse hook, so the classic `zsh-equals-guard.py` backstop was dropped (dima's o286, 2026-10-11); 12 `pnpm -s` refusals on 10-07 were a hand rewrite each
-- ⬜ a foreground `x lane commit` or `x lane push` gets one hint naming `run_in_background` (FRM-470)
+- ⬜ a foreground `x lane commit` or `x lane push` gets one hint naming `run_in_background` and `# fg-ok: <why>`, once a session (FRM-470, FRM-729)
   - given the same call in the background, or ending in `# fg-ok: <why>`, then no hint
   - decision: a hint, never a refusal — a one-file doc commit may well stay foreground
   - proof: tests/hint.test.ts::a foreground chain runs with one hint naming run_in_background (x3 forms); no chain hint: …; a chain already in the background gets no hint
+- ⬜ a foreground `while`, `until` or counted `for … && break` (or `exit`) that only sleeps and looks at another job gets one hint naming `run_in_background` and `Monitor`, once a session (FRM-804)
+  - given a loop whose every command looks (a file read, `ps`, `pgrep`, `kill -0`, a `gh` or `x gh pr` read), a `case` on it included, or does nothing, then the hint; given work of its own in it, an unknown command, a single `sleep`, the background, any `&` after the loop on its line, a `Monitor`, a subagent card or `# fg-ok: <why>`, then none
+  - given a loop inside a script file run by its path, then none: the file is not read
+  - decision: a hint, never a refusal
+  - proof: tests/hint.test.ts::a foreground loop that waits on another job runs with one hint: … (17 rows); no wait hint: … (27 rows); a waiting loop … gets no hint (x3)
+- ✅ `x lane commit` or `x lane push` piped into `tail` or `head`, straight or past another pipe, gets one hint: the exit and the error are lost, so run it alone into a file (FRM-729:W29)
+  - given the hint, then the call carries no background hint beside it; a line that reads its pipe's exit (`pipefail`, `pipestatus`), a run sent to a file, `--help`, and `tail` on any other command carry none
+  - proof: tests/hint.test.ts::a lane call cut short gets the pipe hint alone … (8 rows); no pipe hint: … (6 rows)
 - ✅ a raw pr read or a raw git add or commit gets a hint toward its x verb (FRM-374)
   - given a Bash call reads a pr with `gh pr view`, `gh pr checks`, or a `gh api` GET on a `pulls` path
-  - then it runs as typed, and the model gets one context line naming `x gh pr <n>`, once a session (a `/clear` hears it again); a `--json` read gets none (FRM-519 item 11: 187 in one session; proof: tests/hint.test.ts::two raw pr reads in one session hint once; no hint for: …--json…)
+  - then it runs as typed, and the model gets one context line naming `x gh pr <n>`, once a session (a `/clear` hears it again, a subagent hears its own); a `--json` read gets none (FRM-519 item 11: 187 in one session; proof: tests/hint.test.ts::two raw pr reads in one session hint once; no hint for: …--json…)
   - given a `git add` or `git commit` whose repo is frame or bytes (the cwd, a `cd`, or `-C`), then it runs with one line naming `x lane commit`; in any other repo no line is added
   - then `x gh pr`, `x lane commit`, `x as <member> -- gh …`, a `gh api` with a body or a non-GET method, quoted text and a heredoc body get no line
   - decision: a hint, never a rewrite — `x gh pr` covers only reads, and `x lane commit` adds a format step a raw commit lacks
   - proof: tests/hint.test.ts::a raw pr read runs with an x gh pr hint: …; a raw git add or commit in frame or bytes runs with an x lane commit hint: …; no hint for: …
-- ✅ a raw merge is refused, naming `x lane merge-auto` as the door (BYT-94)
+- ✅ a raw merge is refused, naming `x lane land-on-main` as the door (BYT-94)
   - given `gh pr merge`, `gh stack merge`, `gh api -X PUT …/pulls/<n>/merge` or merge-async, or a graphql merge mutation, past gh's own flags, bare, through `github-token-wrap`, under `x as <member>` or in a nested shell, then nothing runs (rule `raw-merge`); `gh pr merge --help`, `--disable-auto` and `x lane merge-auto` pass
   - given a `gh api` whose method, endpoint or query the rule cannot read, then it is refused, the refusal naming an inline spelling as the way on
   - given his tick on an ask quoting the whole merge, or the off switch on, then it runs once the brake reads off; a brake that reads on, or does not read, refuses
-  - given `x lane merge-auto … --release-brake`, then it is refused unless his tick quotes the whole command; the off switch never takes the brake off
-  - proof: tests/ticks.test.ts::his tick on a raw merge runs it while the brake is off; his tick on a raw merge stops at a brake that reads on; his tick on a release of the brake takes it off; tests/override.test.ts::on, the brake still stops a raw merge; on, a release of the brake stays refused
-- ✅ a `gh --jq` call gets a gojq hint (FRM-394)
+  - given `x lane merge-auto … --release-brake`, or the same under the name `land-on-main`, then it is refused unless his tick quotes the whole command; the off switch never takes the brake off
+  - proof: tests/ticks.test.ts::his tick on a raw merge runs it while the brake is off; his tick on a raw merge stops at a brake that reads on; his tick on a release of the brake takes it off; a brake release behind x's own flags is still read: …; tests/override.test.ts::on, the brake still stops a raw merge; on, a release of the brake stays refused
+- ✅ a scripted replace into a repo file gets a hint naming `Edit`, once a session (PK-67, FRM-729)
+  - given `sd`, `sed -i`, `perl -pi` or a python write into a file of frame or bytes, then it runs as typed and the model reads that `Edit` fires the format and hold hooks a script skips, and that a bulk change may stay one script
+  - given a replacer that only reads, an append, or a file outside the repos, then no hint
+  - proof: tests/hint.test.ts::a scripted replace into a repo file names Edit: …; a hint heard once stays quiet for the session: …
+- ✅ a `gh --jq` call gets a gojq hint, once a session (FRM-394, FRM-729)
   - given a Bash call runs `gh … --jq <program>` (also `--jq=…` or `-q`), then it runs as typed and the model reads: `gh --jq` runs gojq, not jq — prove the program through gh itself, or pipe `gh --json …` into `jq`
   - given `gh … --json f | jq …`, then no hint
   - decision: a hint, never a refusal — the program may well be right; the `fleet-hazards.md` line goes to its holder's commit
@@ -87,9 +99,9 @@
 - ✅ a cli's `<verb> --help` gets a bare-help hint, once per cli per session (FRM-428; fleet-hazards § the bash tool)
   - given `railway logs --help` and no bare `railway --help` this session, then it runs as typed and the model reads: `railway --help`, bare, lists its verbs — some clis run the verb under `<verb> --help`
   - given the cli's bare `--help` already ran, or its verb hint already fired this session, then no hint
-  - given `x`, `gh`, `git` or `claude` (every verb parses `--help`), `obsidian` (refused instead), a script runner, or a shell word, then no hint
-  - given `pnpm dlx biome check --help`, `npx biome check --help` or `pnpx biome check --help` (also `bunx`, `pnpm exec`), then the hint names the package's own cli — `biome --help`, bare — never the runner (FRM-426)
-  - proof: tests/help.test.ts (every other clause, and `obsidian --help` / `obsidian x --help` in the no-hint list)
+  - given `x`, `gh`, `git` or `claude` (every verb parses `--help`), a script runner, or a shell word, then no hint
+  - given `pnpm dlx eslint check --help`, `npx eslint check --help` or `pnpx eslint check --help` (also `bunx`, `pnpm exec`), then the hint names the package's own cli — `eslint --help`, bare — never the runner (FRM-426)
+  - proof: tests/help.test.ts (every other clause); ::obsidian gets the verb hint like any new cli
 - ⬜ a whole-tree `git stash` in a checkout another live session works in gets a hint, nothing refused (FRM-729:W23, dima's o13 pick a: codie's 11:02 stash in ~/frame set aside ~10 files of other sessions)
   - given `git stash`, `stash -u`, `stash push` or `stash save`, and another session whose process runs and whose registry record (`~/.claude/sessions/<pid>.json`, its `cwd`) sits in the same checkout by `git rev-parse --show-toplevel`, then it runs as typed and the model reads: another live session works in this checkout, so `git stash` sets its uncommitted work aside too; `git stash push -- <your paths>` takes only yours
   - given `list`, `show`, `pop`, `apply`, a stash limited to paths (a pathspec with or without `--`, `--staged`, `--patch`), a session outside the checkout or only in a worktree of its own, or a dead session's record, then no hint; only a cwd inside the checkout is asked of git, the first 64 records read; `drop` and `clear` keep their floor refusal
@@ -134,8 +146,8 @@
   - 📌 the «names git» refusals the 10-08 retros counted come from cc's own worktree isolation («a worktree-isolated session's git operations must target its own worktree»), which no mod reaches (FRM-356)
   - proof: tests/words.test.ts::a command that only names git runs: …
 - ✅ dima's tick on an orbit ask opens one floor command once (FRM-427)
-  - given dima ticked an ask whose pick, or text, quotes the whole floor command in one backtick span, as the agent typed it or as the rewrite left it (the text's count only when the pick quotes no command, a bare word there being a name, and a span never crosses a line, so one an ask's body turns down never opens: his o9 tick, 25 Nov), spacing aside, any length, on the seat board or on x-herdr-orbit (a press counts only while this seat's orbit holds that ask with his accepted mark, and with the pick the press carries), within 2 h of his press, a record x-mod-stash made of it included
-  - and the tick covers the pick as it stood at his press: a `follow` that swaps it later moves nothing onto the new command; a press row with no pick, an older deck's, opens what the text quotes (FRM-661: a text caps at 90 chars, so a 130-char cleanup could never be ticked)
+  - given dima ticked an ask whose pick, or text, quotes the whole floor command in one backtick span, as the agent typed it or as the rewrite left it (the text's count only when the pick quotes no command, a bare word there being a name, and a span never crosses a line, so one an ask's body turns down never opens: his o9 tick, 25 Nov), spacing aside, any length, on the seat deck or on x-herdr-orbit (a press counts only while this seat's orbit holds that ask with his accepted mark, and with the pick the press carries), within 2 h of his press, a record x-mod-stash made of it included
+  - and the tick covers the pick as it stood at his press: a `follow` that swaps it later moves nothing onto the new command; a press row with no pick, an older herdr deck's, opens what the text quotes (FRM-661: a text caps at 90 chars, so a 130-char cleanup could never be ticked)
   - then the command runs, the escape kept with the ask's id; a second run is refused, a tick quoting another command opens nothing, and plain rm never opens
   - and the tick is spent as it is found, one call at a time, so of two calls waiting on it at once exactly one runs
   - and a run that fails, or a later refusal, hands the tick back for the retry
@@ -215,12 +227,16 @@
   - given his whole prompt `operator-override all`, or `operator-override all until HH:MM`, in any case, a closing period allowed, typed in `composer` or `bridge` (a bg session: `bridge` only) in a session whose registry row reads, then the store gains `all` (`by: word`) and the model is told; bare, it ends when that session's registry row goes or its pid stops; with an until, at the next HH:MM, local
   - given his band 🔓 press, then the `prs` grant x-mod-stash writes (`by: band`) is the switch too, until he presses off, or its until when his band setting asks for the 2 h window; one rule for every reader
   - decision: no timer on his press: «yes, only i decide when override on and off, no timers» (dima, 2026-11-23 15:12, reversing FRM-581's 12 h)
-  - given `operator-override off`, then the store empties, every switch off
+  - given `operator-override off`, then the store empties, every switch off, whoever sent it into the thread's own prompt, a bg session's and one with no registry row included
+  - given a line that opens it (`all`, `prs`, `/clio:shift <plan>`) typed in `composer`, then it opens only when a mouse, a keyboard or a trackpad was touched in the 10 s before it; else the store stays as it was and the model reads why: a script sent it (herdr's `<hc from=…>` wrapper, whatever was touched), the Mac was not touched, or its devices did not read inside 2 s; a line from his phone opens with no read, and no other prompt pays for one (FRM-773)
+    - 📌 the gaps that stay, the engine gives nothing to tell them by: a script's bare line within 10 s of his own touch passes, and one sent into a bg session's attach pane passes at any time, since it comes as his phone's does; this closes the case where he is away from a thread of his own
+    - decision: the stash asks the same rule of a line (`script-line.ts`) of our key listener's file, but leaves a line his when the listener does not read, since there only a badge hangs on it
+    - proof: tests/override.test.ts::«…», last touch …: the switch stays shut, the line says why; ::a device read that hangs is dropped at 2 s: shut, the next command judged as before; ::from his phone it opens with no read of the Mac; ::a prompt that asks nothing of the switch reads no device; ::a … touched 9 s before opens it; ::a light sensor’s event is no touch; ::a wrapped line coming as from his phone stays shut; ::«operator-override off» in … closes it; ::open already, a script's line moves nothing; ::«…» closes it with no touch
   - given the switch on, when any seat runs a floor command, then it runs with a warn line naming the rule, and one «let through» line lands in `~/.local/state/x/operator-override.log`; plain rm stays refused with the trash door, the brake still stops a raw merge, and a release of the brake stays refused
   - and a herdr close whose target the guard cannot read (none, one behind a `$`, a json it cannot parse) stays refused under the switch, its orbit door named, in a Bash call and in a skill's shell command alike; his tick quoting the whole command runs it once; a close with a readable target warns and runs as before (FRM-729 E: herdr picks the target of an unread close, and a bare one killed main and wing 1)
   - proof: tests/override.test.ts::on, an unreadable herdr close stays refused, its door named: …; ::on, his tick quoting the unreadable close runs it once: …; ::on, a readable herdr close runs with a warn as before
   - and the switch is read before any rule, so a rule that throws or hangs never locks him out
-  - given `operator-override prs` typed, then x lands every pr through merge-auto; the floor still refuses
+  - given `operator-override prs` typed, then x lands every pr through land-on-main, a risky one once its security pass is recorded; the floor still refuses
   - decision: the store's path comes from `id -P`, the system's user record, never `HOME`, read once a process, never a spawn per call (FRM-703 H10; proof: tests/override.test.ts::three calls cost at most one user record read)
   - 📌 every seat runs as one macos user, so a seat's own write to the store would turn it on: the log is what shows it
   - proof: tests/override.test.ts

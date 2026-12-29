@@ -213,6 +213,13 @@ function laneCreate(
   if (!Array.isArray(items)) return items;
   const id = `l${ 1 + Math.max(0, ...lanes.map((l) => Number(l.id.slice(1)) || 0)) }`;
   const stepped = pointed(items, 0);
+  // a plan whose card ended goes on from its last tick, so a pair done with its ticket moves on with the new card too
+  const tickedAt = Math.max(
+    0,
+    ...lanes
+      .filter((l) => plan && expanded(l.plan) === expanded(plan))
+      .map((l) => l.tickedAt ?? 0),
+  );
   const lane: StashLane = {
     current: stepped.current,
     history: [
@@ -228,6 +235,7 @@ function laneCreate(
     members: {},
     movedAt: turns,
     ...(plan ? { plan } : {}),
+    ...(tickedAt ? { tickedAt } : {}),
     ticket:  titleTicket(title),
     title,
   };
@@ -253,7 +261,24 @@ type PlanSteps = {
 }[];
 // the one step of a card whose plan file is not written yet; the file's steps take its place
 export const PLAN_UNWRITTEN = 'the lane plan';
-export type PlanRead = { steps: PlanSteps } | { state: 'gone' | 'stale' };
+// the ticket a member's record holds by its lane's plan (FRM-784): its own while the plan has an open step of it, or names it
+// nowhere (a dispatch the plan has not caught up with), else the first open step's past the ticket's first one, a held step
+// passed over: a fix line of the ticket stands at the plan's end, past the steps still to come.
+// an older chunk's open close line is behind it, so it is passed over, as the card's pointer does
+export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
+  const own = ticket ? steps.filter((s) => s.ticket === ticket) : [];
+  if (ticket && (!own.length || own.some((s) => !s.done))) return ticket;
+  const from = ticket
+    ? steps.findIndex((s) => s.ticket === ticket)
+    : steps.findLastIndex((s) => s.done) + 1;
+  const next = steps.slice(from).find((s) => !s.done && !s.held);
+
+  return next ? next.ticket : ticket;
+}
+// changedAt: the plan file's mtime
+export type PlanRead =
+  | { changedAt: number; steps: PlanSteps }
+  | { state: 'gone' | 'stale' };
 
 // ended cards past a week leave the shelf file for the archive; the newest card stays at any age, the next id counts
 // from it, and a week keeps a dispatch's compare with an ended card (FRM-743)
@@ -379,6 +404,7 @@ export function plansFollowed(
     }
     isChanged = true;
     const { isPlanGone: _, isPlanStale: __, ...rest } = lane;
+    const doneOf = (list: LaneItem[]) => list.filter((x) => x.isDone).length;
     next.push({
       ...rest,
       current: at,
@@ -391,11 +417,14 @@ export function plansFollowed(
                 act:     'plan',
                 at:      now,
                 current: at,
-                done:    items.filter((x) => x.isDone).length,
+                done:    doneOf(items),
               },
             ],
       items,
       movedAt: at === lane.current ? lane.movedAt : turns,
+      ...(doneOf(items) > doneOf(lane.items)
+        ? { tickedAt: read.changedAt }
+        : {}),
     });
   }
 
@@ -481,7 +510,7 @@ function laneSummary(
   { current, done, items }: ReturnType<typeof pointed>,
 ) {
   return current >= items.length
-    ? `lane ${ id } «${ title }» done: it stays on every board, all done, until act end at the next siesta`
+    ? `lane ${ id } «${ title }» done: it stays on every deck, all done, until act end, or by itself once its members are gone`
     : `lane ${ id } «${ title }»: ${ done } of ${ items.length } done, on «${ items[ current ]?.text }»`;
 }
 

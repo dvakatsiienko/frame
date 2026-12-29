@@ -154,7 +154,7 @@ export const runnerOf = (t: ThreadRecord) => t.roleName ?? t.display ?? '';
 export const WING_ROLE = 'wing';
 // the roles x summons, never a clio's, crow's or helga's
 const MEMBER_ROLES = [ 'codie', 'designer', 'sixth-sense' ] as const;
-export type MemberRole = (typeof MEMBER_ROLES)[ number ];
+type MemberRole = (typeof MEMBER_ROLES)[ number ];
 export const isMember = (role: string | undefined): role is MemberRole =>
   MEMBER_ROLES.some((r) => r === role);
 export const ADVISER_ROLE = 'adviser';
@@ -254,7 +254,7 @@ async function readThreadRecords($: EngineInterface): Promise<ThreadRecord[]> {
   try {
     const { threads } = JSON.parse(raw) as { threads?: unknown };
     if (!Array.isArray(threads)) throw new Error('no threads list');
-    // a board render reads this often: the store is written only when the list moved
+    // a deck render reads this often: the store is written only when the list moved
     if (
       JSON.stringify(await $.store.get(THREADS_KEPT)) !==
       JSON.stringify(threads)

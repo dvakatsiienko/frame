@@ -150,6 +150,8 @@ test('a meter whose reset trails the limit’s owes no second line and no alarm'
   await w.clock.advance(MIN);
   w.state.limitRows = cutRow('five_hour', RESET);
   await endTurn($, 'error');
+  // an alarm that repeats comes 5 min on: those polls are walked, the hours after them are not
+  await w.clock.advance(6 * MIN);
   await w.skipTo(RESET);
   await w.clock.advance(MIN);
   await endTurn($);
@@ -419,6 +421,8 @@ for (const name of [ '🦉 clio', '🪼 tilde' ])
     await endTurn($);
     const atOnce = rungs(w);
     const mark = w.store.get(`waker-limit:${ SID }`);
+    // an alarm that repeats comes 5 min on: those polls are walked, the hours after them are not
+    await w.clock.advance(6 * MIN);
     await w.skipTo(RESET + 8 * HOUR);
     await w.clock.advance(MIN);
     await endTurn($);

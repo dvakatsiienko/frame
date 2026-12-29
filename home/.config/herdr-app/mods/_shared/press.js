@@ -1,7 +1,7 @@
 // an ask's press, one record per ask, moved only by named events (FRM-648, x:guide-code § state): his press is local
 // until its write lands, written until a read of the shelf shows it, then read; a turn that takes it catches it, a write
 // that fails is failed with its reason until his next press, and a press the session never answers is given up. the
-// board draws from the record alone
+// deck draws from the record alone
 
 import { PITCH, pitchOf } from './pitcher.js';
 

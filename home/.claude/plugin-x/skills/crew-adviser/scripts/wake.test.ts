@@ -15,6 +15,7 @@ import { CROW_RECORD, plantThreads } from './fixtures/threads.ts';
 
 // a fixture home: two clio threads, a --bg crow on a socket this test owns, so the live crow is never touched
 const WAKE = join(import.meta.dirname, 'wake.ts');
+const WAKE_LANE = join(import.meta.dirname, 'wake-lane.ts');
 const servers: Server[] = [];
 afterEach(() => {
   for (const server of servers.splice(0)) server.close();
@@ -52,6 +53,7 @@ function home() {
       sessionId: 'clio-wing',
       wing:      2,
     },
+    { display: '🪼 tilde', role: 'tilde', sessionId: 'tilde-1' },
     CROW_RECORD,
   ]);
   writeFileSync(
@@ -74,29 +76,42 @@ function home() {
     conn.on('end', () => lines.push(JSON.parse(buffer).message.content));
   }).listen(socket);
   servers.push(server);
-  const wake = (thread: keyof typeof threads) =>
+  const run = (script: string, args: string[]) =>
     new Promise<string>((done) => {
       // async, so this process's own socket server can take the wake line
-      const child = spawn(
-        process.execPath,
-        [ WAKE, '--transcript', join(dir, `${ threads[ thread ].sessionId }.jsonl`) ],
-        {
-          env: {
-            ...process.env,
-            CROW_STATE_DIR: state,
-            HOME:           dir,
-            PATH:           `${ join(dir, 'bin') }:${ process.env.PATH }`,
-          },
+      const child = spawn(process.execPath, [ script, ...args ], {
+        env: {
+          ...process.env,
+          CROW_STATE_DIR: state,
+          HOME:           dir,
+          PATH:           `${ join(dir, 'bin') }:${ process.env.PATH }`,
         },
-      );
+      });
       let out = '';
       child.stdout.on('data', (chunk) => {
         out += chunk;
       });
+      child.stderr.on('data', (chunk) => {
+        out += chunk;
+      });
       child.on('close', () => done(out.trim()));
     });
+  const wake = (thread: keyof typeof threads) =>
+    run(WAKE, [
+      '--transcript',
+      join(dir, `${ threads[ thread ].sessionId }.jsonl`),
+    ]);
+  const wakeLane = () =>
+    run(WAKE_LANE, [
+      '--lane',
+      'one',
+      '--coordinator',
+      'tilde',
+      '--event',
+      'one: nobody has worked on it for 20 min',
+    ]);
 
-  return { lines, state, wake };
+  return { dir, lines, state, wake, wakeLane };
 }
 
 test('each clio thread runs on its own 30 min clock', async () => {
@@ -165,4 +180,48 @@ test('a skipped trigger names its thread and reason in harvest.log', async () =>
   expect(existsSync(log) && readFileSync(log, 'utf8')).toMatch(
     / wing-2 skipped: last wake 0 min ago/,
   );
+});
+
+test('a lane that stands reaches crow in its own words, in place of her next wake by the clock', async () => {
+  const fixture = home();
+  const lane = join(fixture.dir, '.local/state/x/lanes/one');
+  mkdirSync(lane, { recursive: true });
+  writeFileSync(join(lane, 'lane.md'), 'now: rests till the vm is back');
+  writeFileSync(
+    join(lane, 'lane-plan.md'),
+    '- [x] 01 built\n- [ ] 02 the next piece\n',
+  );
+  const said = await fixture.wakeLane();
+  const line = fixture.lines.at(-1) ?? '';
+  const packet = readFileSync(
+    /packet (\S+packet\.md)/.exec(line)?.[ 1 ] ?? '',
+    'utf8',
+  );
+  expect({
+    clock: (await fixture.wake('main')).startsWith(
+      'skipped: last wake 0 min ago',
+    ),
+    line:   line.replace(/^.* · thread/, 'thread'),
+    packet: [
+      'nobody has worked on it for 20 min',
+      'now: rests till the vm is back',
+      '- [ ] 02 the next piece',
+      '01 built',
+    ].map((words) => packet.includes(words)),
+    woke: /^woke \d{12}l\d{5}$/.test(said),
+  }).toEqual({
+    clock:  true,
+    line:   'thread main · reply to «🦉 clio» · lane one · also to «🪼 tilde»',
+    packet: [ true, true, true, false ],
+    woke:   true,
+  });
+});
+
+test('a paused crow is not woken for a lane, and the reason is the last line', async () => {
+  const fixture = home();
+  writeFileSync(join(fixture.state, 'paused'), '');
+  expect([ await fixture.wakeLane(), fixture.lines ]).toEqual([
+    'crow is paused',
+    [],
+  ]);
 });

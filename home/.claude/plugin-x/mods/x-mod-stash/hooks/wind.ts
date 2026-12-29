@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code';
 import type { StashWind } from '../types/stash.d.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 
-// 🐦‍🔥 second wind (todo 16): `wind:<sid>`, written by any board's press and read by that session's own stash at its next
+// 🐦‍🔥 second wind (todo 16): `wind:<sid>`, written by any deck's press and read by that session's own stash at its next
 // turn, so the ask rides the turn and never starts one (dima's slipstream)
 export const WIND = 'wind:';
 export async function windOf($: EngineInterface, sid: string) {
@@ -12,14 +12,14 @@ export async function windOf($: EngineInterface, sid: string) {
     | undefined;
 }
 
-// the row a band or a board draws: a cancel the session has heard draws none
+// the row a band or a deck draws: a cancel the session has heard draws none
 export async function windShown($: EngineInterface, sid: string) {
   const row = await windOf($, sid);
 
   return row?.isTold ? undefined : row;
 }
 
-// a board's press on a row: asks, or takes the ask back; a note already delivered is taken back at the next turn, a
+// a deck's press on a row: asks, or takes the ask back; a note already delivered is taken back at the next turn, a
 // press on a cancel not yet delivered asks again, and a session already compacting goes on (no timer cancels, o2)
 export const windAfterPress = (state?: StashWind[ 'state' ]) => {
   if (!state) return 'asked';
@@ -170,7 +170,7 @@ export function windNext(
       return event satisfies never;
   }
 }
-// the one writer of `wind:<sid>`: every door sends its event here, from this session or a board's press in another
+// the one writer of `wind:<sid>`: every door sends its event here, from this session or a deck's press in another
 export async function applyWind(
   $: EngineInterface,
   sid: string,
@@ -190,7 +190,7 @@ export const WIND_EXAMPLE = {
   pending: 'none',
   slug:    'mods-lane-9-4',
 } as const;
-export const WIND_HOW = `write your handoff with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>); its first first-act is your role's init list — every skill your role loads at its start and every file it reads whole (codie: x:crew-codie, x:crew-dna read whole, the tree's AGENTS.md, and its lane's own, plugin-authoring for a mods codie; clio: her boot), since a compact re-attaches only some of your skills. then call ${ ORBIT_TOOL } with its three fields, filled like ${ JSON.stringify(WIND_EXAMPLE) }: slug the handoff you wrote, yours in place of the example's, pending none, or what is still pending (a subagent, a watch, a task not parked; a background command survives the compact and is no pending), which holds the compact until it resolves, never your work: at that turn's end the mod compacts this conversation and ingests the handoff, so your next turn starts fresh from it.`;
+export const WIND_HOW = `take three steps: 1. write your handoff with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>); its first first-act is your role's init list — every skill your role loads at its start and every file it reads whole (codie: x:crew-codie, x:crew-dna read whole, the tree's AGENTS.md, and its lane's own, plugin-authoring for a mods codie; clio: her boot), since a compact re-attaches only some of your skills. 2. call ${ ORBIT_TOOL } with its three fields, filled like ${ JSON.stringify(WIND_EXAMPLE) }: slug the handoff you wrote, pending none, or what is still pending (a subagent, a watch, a task not parked; a background command survives the compact and is no pending), which holds the compact until it resolves, never your work. 3. end the turn: the mod compacts this conversation and ingests the handoff, so your next turn starts fresh from it.`;
 export const WIND_WORDS =
   'a second wind is a graceful context refresh, a request, never urgent — the session and its coders resolve every subagent and park everything before the compact, so nothing is lost.';
 // `compacting:<sid>`: the engine is compacting this session, from the compact's start to its end

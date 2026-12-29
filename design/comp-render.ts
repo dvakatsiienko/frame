@@ -8,7 +8,7 @@ import { $ } from 'bun';
 const usage = `design:comp-render <project dir> <runtime.js> <out dir> — a Claude Design canvas's boards as pngs
 
   <project dir>  the canvas's project files: canvas.json + every *.dc.html (studio keeps them in
-                 jobs/<app>/takes/project/)
+                 designs/<app>/takes/project/)
   <runtime.js>   the canvas's own runtime, read fresh per canvas: Artifact read <canvas url>
                  with path artifact-type/dc-runtime.js — it is pinned per Design-type release
   <out dir>      one <board>.png per board, at the board's size from canvas.json

@@ -12,7 +12,7 @@ import (
 )
 
 // the lane verbs a pr travels through, each proven in both pr modes (FRM-423, dima o129: «a good mvp»)
-var prVerbs = []string{"pr-open", "merge-auto", "push", "restack"}
+var prVerbs = []string{"pr-open", "land-on-main", "push", "restack"}
 
 // a comment names a verb and runs nothing, so the scanner's tokens are read, never the raw text
 func lanePrCases(src []byte) []string {

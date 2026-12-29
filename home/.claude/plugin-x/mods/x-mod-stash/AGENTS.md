@@ -1,6 +1,6 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod; `FTR.md` lists each feature.
+dima's deck, band and orbit in one cc mod; features: `FTR.md`.
 
 ## the rules a move or a change keeps
 
@@ -23,11 +23,11 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 
 ### the draws — one draw over the view each
 - `band.tsx` — the row above the prompt
-- `board.tsx` — the fleet board pane, `/board`, its cards in order
-- `board-glide.tsx` — the glide cards
-- `board-kit.tsx` — the kit every card draws with
-- `board-orbit.tsx` — the orbit card
-- `board-phases.tsx` — the phases card
+- `deck.tsx` — the pane, `/deck`, its cards in order
+- `deck-glide.tsx` — the glide cards
+- `deck-kit.tsx` — the kit every card draws with
+- `deck-orbit.tsx` — the orbit card
+- `deck-phases.tsx` — the phases card
 - `settings-pane.tsx` — the 🎛️ pane's rows and hover cards
 
 ### the view
@@ -46,64 +46,66 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `lanes-owner.ts` — 🛼 who runs a lane
 - `lanes-follow.ts` — 🛼 a step, a plan or a dispatch moving a card
 - `hang-heal.ts` — 🩺 hang-heal's events to their clio
-- `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
-- `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch
-- `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
-- `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
+- `herdr-settings.ts` — a row changed in herdr's 🎛️, saved by its owner
+- `fields.ts` — the steer boxes: drafts, saves, flushes
+- `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks
+- `orbit-tool.ts` — its schema and ops, the ask counter
+- `cold-send.ts` — ❄️ a send to a cold thread, back unsent
 - `crow-relay.ts` — crow's wake line, sent from clio's thread
-- `dialog-wake.ts` — a member or a wing on a cc dialog, due to its clio
-- `parked-wake.ts` — a parked lane's wake, said once to its clio
-- `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
-- `quiet-ledger.ts` — the books poll: a silent member, a stuck ping
-- `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
+- `quiet-commands.ts` — `/quiet`, `/quiet-delivery-test`
+- `quiet-receive.ts` — a member's ping reaching clio, judged; the answer slot
 - `quiet-release.ts` — the held pings' release
-- `quiet-send.ts` — a SendMessage to clio: the answer it spends, the line its sender reads
-- `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
-- `rows.ts` — the board's session rows (`members`), each clio's waiting asks
+- `quiet-send.ts` — a SendMessage to clio: its answer, its sender's line
+- `reply-fix.ts` — a reply's 🔭 waits, the wrap_up stop, its fixes
+- `round-wait.ts` — 🔎 a codie's round its sixth sense has
+- `rows.ts` — the session rows (`members`), each clio's waiting asks
 - `seat.ts` — the main seat moved by `x thread rename --role`
-- `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
+- `turn-notes.ts` — a prompt's orbit notes, told once a change
 - `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners
-- `board-state.ts` — the board's folds and mobile mode
+- `deck-state.ts` — its folds
 - `boot.ts` — clio's `boot:` key
 - `delivery-books.ts` — the delivery ledger
 - `emoji.ts` — reads the emoji store
 - `held.ts` — `held:<sid>`, every message held for later
+- `job-starts.ts` — when each background job began
 - `joins.ts` — dima's herdr rows joined into a turn
 - `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
-- `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, lane steers, held moves
+- `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, steers, held moves
+- `last-handoff.ts` — the handoff it leaves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
-- `parked-shelf.ts` — `parked-holds/`, for hang-heal
+- `pace-park.ts` — a coordinator's called pace park
 - `pids.ts` — live pids, one held `sh`
-- `quiet-books.ts` — `quiet-log/<day>.jsonl`, the alarms, a silent member
+- `quiet-books.ts` — `quiet-log/<day>.jsonl`
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
-- `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
+- `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openDeck`
 - `rounds.ts` — the round count and `lane-rounds.json`
-- `session-identity.ts` — who this session is, its thread record
+- `session-identity.ts` — its id and thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
 - `shelf-lock.ts` — a shared file's lock dir
-- `settings-store.ts` — every 🎛️ switch and number, herdr's rows; a leaf
+- `settings-store.ts` — every 🎛️ switch and number, herdr's rows
 - `speak.ts` — x-speak's play state
-- `store-keys.ts` — the keys more than one layer writes, each saying why
-- `tick-reads.ts` — one read a tick, a write forgets it
-- `turn-log.ts` — `board/events/`, the turn log
+- `store-keys.ts` — keys shared by layers, each saying why
+- `tick-reads.ts` — one read a tick
+- `turn-log.ts` — turn log rows (`shelf/board/events`)
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
-- `usage.ts` — the 5h usage mirror, the context fill, the word count
-- `wind-store.ts` — `second-wind.json`, its paths and parse
+- `usage.ts` — 5h usage mirror, context fill, word count
+- `wind-store.ts` — `second-wind.json`
 - `wind.ts` — `wind:`, its one writer
 - `you-should-know.ts` — cc's «you should know» notes, for herdr
 
 ### the pure rules — no `$`
+- `deck-old-names.ts` — old saved names
 - `emoji-names.ts` — an emoji by name
 - `fields-rules.ts` — ✍️ a steer box's target and draw
 - `his-messages.ts` — dima's messages a reaction may land on
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
-- `look.ts` — the board's one palette
+- `look.ts` — the one palette
 - `orbit-ask-fields.ts` — an ask's title, body and text
-- `orbit-ask-kind.ts` — an ask's kind: look or test
+- `orbit-ask-kind.ts` — look or test
 - `orbit-ask-origin.ts` — its area, why and starter
 - `orbit.ts` — orbit's rules over one session's orbit
 - `parse.ts` — a reply's text rules
@@ -116,7 +118,6 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 
 ### the outer doors
 - `script-line.ts` — a script's line, never his
-- `ticket-chunk.ts` — a lane's next chunk as its linear ticket says, cached
 - `x-cli.ts` — `xRead`, every `x … --json` read
 
 ## checking a change

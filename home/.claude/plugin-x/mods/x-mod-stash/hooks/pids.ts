@@ -4,9 +4,10 @@ import type { Child, EngineInterface } from 'claude-code';
 
 import { serial } from './util.ts';
 
-// one line of pids in, the live ones out a line each, then a `.` line: the reader's end of each answer
+// one line of pids in, the live ones out a line each, then a `.` line: the reader's end of each answer. it stands in `/`: a
+// process that works in a lane's tree keeps x from cleaning that tree
 const READER =
-  'while IFS= read -r line; do for p in $line; do kill -0 "$p" 2>/dev/null && echo "$p"; done; echo .; done';
+  'cd /; while IFS= read -r line; do for p in $line; do kill -0 "$p" 2>/dev/null && echo "$p"; done; echo .; done';
 const ANSWERED = /(^|\n)\.\n$/;
 // a reader alive but silent past this is dropped, so one stuck `sh` never holds every later read of the session
 const READ_MS = 2_000;

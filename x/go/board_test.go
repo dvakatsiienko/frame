@@ -43,7 +43,7 @@ func TestBareXListsFamiliesWithVerbNamesOnly(t *testing.T) {
 	got := xIn(t, t.TempDir(), nil)
 
 	listed, _ := got.data["families"].([]any)
-	if got.code != 0 || len(listed) != len(families()) || got.next != "x schema <family>" {
+	if got.code != 0 || len(listed) != len(families()) || got.next != "x <verb> --help" {
 		t.Fatalf("exit %d, %d families, next %q:\n%s", got.code, len(listed), got.next, got.stdout)
 	}
 	if lane := listed[0].(map[string]any); lane["name"] != "lane" || !slices.Contains(lane["verbs"].([]any), any("lane commit")) {

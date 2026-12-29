@@ -14,7 +14,7 @@ import { message, refusals } from './rules.ts';
 import { CLIPBOARD, CLIPBOARD_TOOL, clipboardTool } from './rules/clipboard.ts';
 import type { Context, Refusal } from './rules/command.ts';
 import { tickedRest, TRASH } from './rules/command.ts';
-import { overrideAsked } from './rules/operator-override.ts';
+import { overrideAsked, typedPart } from './rules/operator-override.ts';
 import {
   rawMergeRefused,
   rawMerges,
@@ -22,6 +22,7 @@ import {
   releasesBrake,
 } from './rules/raw-merge.ts';
 import { rewrite } from './rules/rewrite.ts';
+import { whyNotHisHand } from './script-line.ts';
 import {
   guardedOf,
   quotesCommand,
@@ -137,7 +138,7 @@ function unjudgedStop(typed: string): Refusal | undefined {
         door:    TRASH,
         rule:    'rm',
         targets: [ 'rm' ],
-        why:     'rm deletes for good',
+        why:     'rm deletes for good; rerun the rest of the line without the rm',
       };
 
     return MERGE_WORD.test(typed) ? RELEASE_BRAKE : undefined;
@@ -403,9 +404,7 @@ export const register: Register = (on) => {
 
       return withContext(result, [
         ...(notes.length && !isQuiet
-          ? [
-              `x-mod-guard rewrote this call before it ran: ${ notes.join('; ') }. it ran: ${ run }`,
-            ]
+          ? [ `x-mod-guard rewrote this call before it ran: ${ notes.join('; ') }` ]
           : []),
         ...warns,
         ...(unmarked ? [ unmarked ] : []),
@@ -415,6 +414,7 @@ export const register: Register = (on) => {
           command,
           cwd,
           e.tool === 'Bash' && e.run_in_background !== true,
+          e.agentId,
         )),
       ]);
     } catch (err) {
@@ -502,18 +502,26 @@ export const register: Register = (on) => {
       const isHis =
         entry &&
         (entry.isBg ? TYPED_BY_DIMA_IN_BG : TYPED_BY_DIMA).has(e.origin.kind);
-      note = !entry
-        ? "operator-override: this session's registry row did not read, so the switch did not move; type it in a session that reads"
-        : isHis
-          ? await overrideFlip($, ask, {
-              origin: e.origin.kind,
-              pid:    entry.pid,
-              sid:    sid ?? '',
-            }).catch(
-              (err: unknown) =>
-                `operator-override: the switch did not move: ${ String(err) }`,
-            )
+      // opening takes his hand; closing is always allowed
+      const isClosing = ask.scope === 'off';
+      const whyNot =
+        isHis && !isClosing
+          ? await whyNotHisHand($, typedPart(e.text), e.origin.kind)
           : undefined;
+      if (whyNot)
+        note = `operator-override: only dima's own hand opens it, so the switch did not move: ${ whyNot }`;
+      else if (isHis || isClosing)
+        note = await overrideFlip($, ask, {
+          origin: e.origin.kind,
+          pid:    entry?.pid,
+          sid:    sid ?? '',
+        }).catch(
+          (err: unknown) =>
+            `operator-override: the switch did not move: ${ String(err) }`,
+        );
+      else if (!entry)
+        note =
+          "operator-override: this session's registry row did not read, so the switch did not move; type it in a session that reads";
     }
     const sent = await next(e);
 

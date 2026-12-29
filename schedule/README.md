@@ -26,20 +26,23 @@ the installer is idempotent, and it waits for a job to actually leave the domain
 rebootstrapping it. `bootout` returns before the teardown finishes, and a bootstrap that races
 it is refused.
 
-## the eleven local jobs
+## the local jobs
 
 - `x-monitor-hotkey-stats` — always on, counts chord presses, never keystrokes
 - `x-monitor-hotkey-live` — always on, keeps the hotkey map's data current
 - `x-autoclean-screenshots` — daily 12:00, trashes screenshots older than 7 days
 - `x-atelier-live` — always on, serves atelier (bytes `apps/atelier`) at localhost:5180
+- `x-vellum-live` — always on, serves vellum (bytes `apps/vellum`) at localhost:5181, frame's and bytes' drawings
 - `x-speak` — always on (source: bytes `apps/speak/daemon`, binary `~/.local/libexec/x-speak/x-speak`), F4 reads the selection aloud (nothing selected: pause / resume), ⇧F4 pauses / resumes, F5 stops
 - `x-speak-admin` — always on, serves speak, the voice admin (bytes `apps/speak`), at 127.0.0.1:7386
 - `x-changedetector` — always on, changedetection.io at 127.0.0.1:7390, watching every upstream issue and release we follow
-- `x-cc-otel` — always on, takes every Claude Code session's OpenTelemetry export at 127.0.0.1:4318 into daily jsonl files; while the pm2 trial runs (`docs/test-drive/pm2.md`) pm2 runs it from `ecosystem.config.cjs` and the launchd job is disabled, so raycast shows it red
+- `x-cc-otel` — always on, takes every Claude Code session's OpenTelemetry export at 127.0.0.1:4318 into daily jsonl files
+- `x-mcp-duet-mac-door` — always on, Duet's shell on this mac: Desktop Commander's server behind a key at 127.0.0.1:8765, published by Tailscale Funnel
 - `x-n8n` — always on under pm2 (no plist, `ecosystem.config.cjs`), the local n8n at port 5678, the blueprints tool on trial (`docs/test-drive/blueprints.md`)
 - `x-shelf-ledger-clean` — daily 13:00, lists what is past its age or belongs to a closed lane, by the rows of `shelf-ledger/table.ts`; it moves nothing to the Trash until its flag is on
+- `x-lane-sweep` — daily 13:20, removes finished lanes' worktrees and branches in frame and bytes (`x lane decamp --sweep`), its last run in `~/.local/state/x/lane-sweep.json`
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day
-- `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed or parked with work left, and writes it to `~/.claude/shelf/logs/hang-heal/`
+- `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed, silent or parked with work left, or its ping stuck, and writes it to `~/.claude/shelf/logs/hang-heal/`
 
 each plist opens with a comment describing itself; the raycast `schedule` command renders it.
 
@@ -59,7 +62,8 @@ the script has no ad-hoc fallback — a missing identity fails the build.
 `.listenOnly` still returns a live tap, so the daemon's own "tap refused" path never fires: it
 starts, logs nothing, stays `state = running`, and receives no events at all. app-switch events
 keep arriving, because those come from NSWorkspace and not the tap, so the log looks alive. the
-tell is that `kind: chord` lines stop while `kind: activate` lines continue. a re-grant is needed
+tell is that `kind: chord` lines stop while `kind: activate` lines continue, and `hearsAt` in
+`~/.local/state/x-monitor-hotkey-stats/last-touch.json` stands still. a re-grant is needed
 only when the identity changes (a new certificate, a renamed job): System Settings → Privacy &
 Security → Input Monitoring, then prove it with one real keypress before believing anything else.
 

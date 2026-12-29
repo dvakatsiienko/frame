@@ -1,3 +1,4 @@
+// size: every row runs on the one mocked git, disk and clock below, and a second file would pay another host start
 import type { On } from 'claude-code';
 
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -21,6 +22,11 @@ function world(on: On) {
   const clock = mock.clock(on, { now: 1_000_000 });
   const files = new Map<string, GitState>();
   const dead = new Set<number>();
+  // a command that fails to run: 'exit' answers an error, 'throw' never starts
+  const broken: { git?: 'exit' | 'throw'; ps?: 'exit' | 'throw' } = {};
+  const gone = new Set<string>();
+  // files that stand and do not open
+  const shut = new Set<string>();
   const links = new Map<string, string>();
   const logs: string[] = [];
   // the disk under the mocked home: a write, move or removal outside it fails the row that made it
@@ -79,23 +85,29 @@ function world(on: On) {
   // a path off the disk goes on to a row's own reader (the seat rows' threads.json)
   on('fs.read', async (_$, e, next) => {
     await tick();
+    if (shut.has(e.path)) throw new Error('EACCES');
     const text = disk.get(e.path);
 
     return text === undefined ? next(e) : { value: text };
   });
   on('session.end', (_$, e) => ({ sessionId: e.sessionId }));
   on('command.run', () => ({ text: '' }));
-  on('fs.list', (_$, e) => ({
-    value: [ ...disk.keys() ]
-      .filter((p) => p.startsWith(`${ e.path }/`))
-      .map((p) => ({
-        isLink:  false,
-        kind:    'file' as const,
-        mtimeMs: 0,
-        name:    p.slice(e.path.length + 1),
-        size:    1,
-      })),
-  }));
+  on('fs.list', (_$, e) => {
+    if (shut.has(e.path) || gone.has(e.path)) throw new Error('EACCES');
+
+    return {
+      value: [ ...disk.keys() ]
+        .filter((p) => p.startsWith(`${ e.path }/`))
+        .map((p) => ({
+          isLink:  false,
+          kind:    'file' as const,
+          mtimeMs: 0,
+          name:    p.slice(e.path.length + 1),
+          size:    1,
+        })),
+    };
+  });
+  on('fs.exists', (_$, e) => ({ value: !gone.has(e.path) }));
   on('fs.stat', (_$, e) => ({
     value: {
       isLink:   false,
@@ -116,6 +128,11 @@ function world(on: On) {
         stdout,
       },
     });
+    const how =
+      cmd === 'ps' || args[ 0 ] === 'status' ? broken[ cmd as 'git' ] : undefined;
+    if (how === 'throw') throw new Error(`spawn ${ cmd } failed`);
+    if (how === 'exit')
+      return out('', cmd === 'ps' ? 1 : 128, `${ cmd }: cannot run`);
     if (cmd === 'sh') return out(`${ PIDS[ sid ] }\n${ START }\n`);
     if (cmd === 'mv') {
       const [ , from = '', to = '' ] = args;
@@ -149,8 +166,14 @@ function world(on: On) {
     }
     if (!e.init?.cwd?.startsWith('/repo'))
       return out('', 128, 'fatal: not a git repository');
-    const file = String(args.at(-1));
-    const state = files.get(file);
+    const spec = String(args.at(-1));
+    const file = spec.replace(':(literal)', '');
+    // as git reads a spec: brackets are a glob unless it says literal
+    const glob = new RegExp(`^${ file.replaceAll('.', '\\.') }$`);
+    const state =
+      spec === file
+        ? [ ...files ].find(([ name ]) => glob.test(name))?.[ 1 ]
+        : files.get(file);
     if (args[ 0 ] === 'status') await fire('status');
     if (args[ 0 ] === 'status')
       return out(
@@ -191,7 +214,10 @@ function world(on: On) {
       sid = who;
     },
     clock,
+    broken,
     dead,
+    gone,
+    shut,
     disk,
     during,
     fails,
@@ -249,7 +275,8 @@ test('a first edit takes the hold', async ($, on) => {
   const r = await edit($, w, '/repo/x.ts');
   expect(r.deny).toBeDefined();
   expect(r.deny).toContain(`held by session ${ A.slice(0, 8) }`);
-  expect(r.deny).toContain('3 min ago');
+  expect(r.deny).toContain('3 min ago, working now');
+  expect(r.deny).toContain('quoting `/repo/x.ts`');
 });
 
 test('the holder keeps editing', async ($, on) => {
@@ -366,6 +393,43 @@ test('a dead holder releases', async ($, on) => {
   expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
 });
 
+for (const how of [ 'exit', 'throw' ] as const) {
+  test(`a ps that fails (${ how }) frees no file and removes no holds file`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    const temp = `${ SHELF }/.${ C }.json.4242.tmp`;
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.disk.set(temp, '{"holder":null,"holds":[]}');
+    w.broken.ps = how;
+    await w.as($, B);
+    expect((await edit($, w, '/repo/x.ts')).deny).toBeDefined();
+    expect([ w.shelf(A)?.holds.length, w.disk.has(temp) ]).toEqual([ 1, true ]);
+  });
+
+  test(`a git status that fails (${ how }) frees no file`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.files.delete('/repo/x.ts');
+    w.broken.git = how;
+    await w.as($, B);
+    expect((await edit($, w, '/repo/x.ts')).deny).toBeDefined();
+  });
+}
+
+test('a folder that is gone frees its file', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  await w.as($, A);
+  await edit($, w, '/repo/sub/x.ts');
+  w.gone.add('/repo/sub');
+  w.broken.git = 'throw';
+  await w.as($, B);
+  expect((await edit($, w, '/repo/sub/x.ts')).deny).toBeUndefined();
+});
+
 test('a holder idle for 30 min releases', async ($, on) => {
   mock.store(on);
   const w = world(on);
@@ -437,7 +501,9 @@ test('a holder idle under 30 min keeps the hold', async ($, on) => {
   await endTurn($);
   await w.clock.advance(29 * MIN);
   await w.as($, B);
-  expect((await edit($, w, '/repo/x.ts')).deny).toBeDefined();
+  expect((await edit($, w, '/repo/x.ts')).deny).toContain(
+    '29 min ago, idle 29 min',
+  );
 });
 
 test('one winner when two sessions take a new file in the same second', async ($, on) => {
@@ -1054,7 +1120,76 @@ test("a dead holder's file is gone after another session's start", async ($, on)
   expect([ w.shelf(A), w.shelf(B)?.holds.length ]).toEqual([ undefined, 1 ]);
 });
 
+test("a holds file that does not open outlives another session's start, one that does not parse goes", async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  const [ shut, torn ] = [ `${ SHELF }/${ A }.json`, `${ SHELF }/torn.json` ];
+  w.disk.set(shut, '{"holder":null,"holds":[]}');
+  w.disk.set(torn, '{"holder":{"pid":');
+  w.shut.add(shut);
+  await w.as($, C);
+  await edit($, w, '/repo/x.ts');
+  expect([ w.disk.has(shut), w.disk.has(torn), held(w, C) ]).toEqual([
+    true,
+    false,
+    [ '/repo/x.ts' ],
+  ]);
+});
+
 // two subagents of one session: the second edit runs whole while the first one's write is in flight
+for (const how of [
+  'prompt',
+  'turn',
+  'turn, its folder shut too',
+  'edit',
+  'commit',
+  '/clear',
+] as const)
+  test(`a session's own holds file that does not open outlives its ${ how }`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    const own = `${ SHELF }/${ A }.json`;
+    w.shut.add(own);
+    if (how === 'prompt') await $.prompt.submit({ text: 'go on' } as never);
+    if (how.endsWith('shut too')) w.shut.add(SHELF);
+    if (how.startsWith('turn')) await endTurn($);
+    if (how === 'edit') await edit($, w, '/repo/z.ts');
+    if (how === 'commit')
+      await $.tool.call({ command: 'git commit -m x', tool: 'Bash' });
+    if (how === '/clear')
+      await $.command.run({ args: '', command: 'clear' } as never);
+    w.shut.clear();
+    const left = held(w, A);
+    await w.as($, B);
+    const rival = await edit($, w, '/repo/x.ts');
+    expect({ isRefused: rival.deny !== undefined, left }).toEqual({
+      isRefused: true,
+      left:      [ '/repo/x.ts' ],
+    });
+  });
+
+test('a first edit makes the holds folder', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  w.gone.add(SHELF);
+  await w.as($, A);
+  await edit($, w, '/repo/x.ts');
+  expect(held(w, A)).toEqual([ '/repo/x.ts' ]);
+});
+
+test('a committed file with brackets in its path is free, though a peer edits the file a glob of it names', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  await w.as($, A);
+  await edit($, w, '/repo/app/[id]/p.tsx');
+  w.files.delete('/repo/app/[id]/p.tsx');
+  w.files.set('/repo/app/i/p.tsx', 'modified');
+  await endTurn($);
+  expect(w.shelf(A)).toBe(undefined);
+});
+
 test('two edits of one session at once both keep their hold in the file', async ($, on) => {
   mock.store(on);
   const w = world(on);

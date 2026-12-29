@@ -1,11 +1,10 @@
-// what a conversation leaves behind: a /clear or a resume forgets it, an exit keeps only its last reply, and the ended
+// what a conversation leaves behind: a /clear forgets it, a /resume or an exit keeps what it comes back to, and the ended
 // ones are pruned at a start; each key is forgotten by its owner, this module only calls them in order
 
 import type { EngineInterface } from 'claude-code';
 
 import { BAND_PRESSED, BAND_REFUSED, forgetBandReads } from './band-presses.ts';
 import { BOOT } from './boot.ts';
-import { DIALOG } from './dialog-wake.ts';
 import { HELD, QUIET_HELD } from './held.ts';
 import {
   handBackJoins,
@@ -26,6 +25,7 @@ import {
   WAKER_RUNG,
   WAKER_TOLD,
 } from './keep-warm.ts';
+import { forgetHandoff, HANDOFF } from './last-handoff.ts';
 import {
   forgetAsks,
   keepState,
@@ -33,8 +33,8 @@ import {
   PREFIX,
   pruneKept,
 } from './orbit-store.ts';
-import { PARKED_PING, PARKED_WOKE } from './parked-wake.ts';
-import { forgetReply, pruneReplies } from './reply-fix.ts';
+import { CALLED_PARK } from './pace-park.ts';
+import { forgetReply } from './reply-fix.ts';
 import { registry } from './roster.ts';
 import { SEAT_SEEN, SEAT_TOLD } from './seat.ts';
 import {
@@ -44,7 +44,7 @@ import {
   refreshThreads,
 } from './session-identity.ts';
 import { dropState, forgetModel } from './session-record.ts';
-import { BAND_READ, MODEL, REPLY } from './store-keys.ts';
+import { BAND_READ, MODEL, REPLY, ROUND_WAIT } from './store-keys.ts';
 import { forgetTold } from './turn-notes.ts';
 import { setPrimed } from './turn.ts';
 import { CONTEXT, forgetContext } from './usage.ts';
@@ -52,16 +52,26 @@ import { FILL, forgetFill } from './wind-run.ts';
 import { COMPACTING, forgetWind, WIND } from './wind.ts';
 
 // everything this mod keeps for one conversation, each through its owner; a new per-session key joins this list, or a
-// /clear leaves it behind for good (marks did, FRM-400); the seat keys alone stay for a resume, till the start's prune
-export async function forget($: EngineInterface, sid: string, isExit = false) {
+// /clear leaves it behind for good (marks did, FRM-400); the seat keys alone stay for a resume, till the start's prune.
+// only a /clear is final: a conversation left by a /resume or a quit is come back to, so what says its age, its wait and
+// its handoff stays
+export async function forget(
+  $: EngineInterface,
+  sid: string,
+  by: 'clear' | 'exit' | 'resume',
+) {
   await leaveJoins($, sid);
   await dropState($, sid).catch(() => undefined);
   await forgetBandReads($, sid);
   await forgetAsks($, sid);
-  await forgetWarm($, sid, isExit);
-  await forgetReply($, sid, isExit);
+  await forgetWarm($, sid, by === 'exit');
+  await forgetReply($, sid, by === 'clear');
   await forgetContext($, sid);
   await forgetModel($, sid);
+  if (by === 'clear') {
+    await $.store.delete(ROUND_WAIT + sid);
+    await forgetHandoff($, sid);
+  }
   await forgetWind($, sid);
   await forgetFill($, sid);
 }
@@ -76,10 +86,11 @@ const SESSION_FAMILIES = [
   BAND_READ,
   BAND_REFUSED,
   BOOT,
+  CALLED_PARK,
   COMPACTING,
   CONTEXT,
-  DIALOG,
   FILL,
+  HANDOFF,
   HELD,
   HOT,
   JOIN_DONE,
@@ -94,11 +105,10 @@ const SESSION_FAMILIES = [
   WAKER_LIMIT,
   WAKER_RUNG,
   WAKER_TOLD,
-  PARKED_PING,
-  PARKED_WOKE,
   PREFIX,
   QUIET_HELD,
   REPLY,
+  ROUND_WAIT,
   SEAT_SEEN,
   SEAT_TOLD,
   WIND,
@@ -120,13 +130,28 @@ const JOIN_FAMILIES = [
   JOIN_SENT,
   JOIN_TAKEN,
 ] as const;
+// what the alarms inside each clio kept, before `x hang-heal` told everything itself (FRM-750)
+const RETIRED_FAMILIES = [
+  'parked-dialog:',
+  'parked-over:',
+  'parked-ping:',
+  'parked-woke:',
+  'quiet-alarmed',
+  'quiet-sent',
+  'quiet-tagged',
+] as const;
 const PRUNED_AT = 'pruned-at';
 const SESSION_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 async function pruneGone($: EngineInterface, now: number) {
   const last = await $.store.get(PRUNED_AT);
   if (typeof last === 'number' && now - last < 86_400_000) return;
   // the keys first, the registry last: a session that starts or resumes meanwhile is live by then
-  const keys = await $.store.keys();
+  const all = await $.store.keys();
+  const keys = all.filter(
+    (key) => !RETIRED_FAMILIES.some((f) => key.startsWith(f)),
+  );
+
+  for (const key of all) if (!keys.includes(key)) await $.store.delete(key);
   const home = await homeDir($);
   const found = await $.process.run([
     'find',
@@ -178,32 +203,31 @@ async function pruneGone($: EngineInterface, now: number) {
   await $.store.set(PRUNED_AT, now);
 }
 
-// an ended session's reply is dropped a day after it ended, a kept state and a successor link a week after their last save
+// a kept state and a successor link go a week after their last save, a gone session's keys with them
 export async function pruneEnded($: EngineInterface) {
   const now = await $.clock.now();
   await pruneKept($, now);
   await pruneSuccessors($, now);
-  await pruneReplies($, now);
   await pruneGone($, now).catch(() => undefined);
 }
 
-// a /clear or a resume leaves the conversation behind; an exit keeps only its last reply
+// a /clear or a /resume moves the process on to another conversation; an exit ends it
 export async function endSession(
   $: EngineInterface,
   sid: string,
-  isLeft: boolean,
+  by: 'clear' | 'exit' | 'resume',
 ) {
   await refreshThreads($);
-  if (isLeft) {
+  if (by !== 'exit') {
     // the process outlives a /clear, so the next conversation is primed again: no session.start fires for it
     setPrimed(false);
     forgetTold();
     // the process goes on under a new id with no session.start: the next read takes it fresh
     endIdentity(sid);
-    await forget($, sid);
+    await forget($, sid, by);
   } else {
-    // a quit keeps what the board drew, so the resumed session draws it again
+    // a quit keeps what the deck drew, so the resumed session draws it again
     await keepState($).catch(() => undefined);
-    await forget($, sid, true);
+    await forget($, sid, by);
   }
 }

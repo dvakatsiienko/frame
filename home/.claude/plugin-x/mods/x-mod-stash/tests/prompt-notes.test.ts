@@ -1,17 +1,10 @@
 import type { On } from 'claude-code';
 
 import { processAnswer } from './fake-host.ts';
-import {
-  lastContext,
-  lines,
-  mobile,
-  nextPrompt,
-  orbitNote,
-  partOff,
-} from './orbit-helpers.ts';
+import { lines, nextPrompt, orbitNote, partOff } from './orbit-helpers.ts';
 import {
   add,
-  board,
+  deck,
   endTurn,
   joined,
   orbit,
@@ -24,7 +17,7 @@ import { expect, test } from './shared-boot.ts';
 test('a ticked ask joins the next prompt as model-only context', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o2' });
   await say($, 'go on');
@@ -36,7 +29,7 @@ test('a ticked ask joins the next prompt as model-only context', async ($, on) =
 test('an unmarked ask joins no prompt', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o2' });
   await say($, 'go on');
@@ -46,7 +39,7 @@ test('an unmarked ask joins no prompt', async ($, on) => {
 test("a rejected ask joins with dima's steer and clio's hidden steer", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:rejected:o1' });
   await ui.input({ key: 'orbit:steer:o1', text: 'wait for ci' });
@@ -63,7 +56,7 @@ const tickReads = (contexts: string[][]) =>
 test('a tick the turn never answered reaches the model once, not on the next prompts', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -79,7 +72,7 @@ test('a tick the turn never answered reaches the model once, not on the next pro
 test('a re-tick of the still-open ask arrives as a fresh tick', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -94,7 +87,7 @@ test('a re-tick of the still-open ask arrives as a fresh tick', async ($, on) =>
 test('his tick joins a prompt whole when nothing else of the orbit changed', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'go');
   await nextPrompt($);
@@ -106,33 +99,6 @@ test('his tick joins a prompt whole when nothing else of the orbit changed', asy
     /^orbit: dima marked an ask\. answer each in this reply, then call mcp__x-mod-stash__orbit.*\n- o1 /,
   );
 });
-
-test('«back at the mac» ends mobile mode', async ($, on) => {
-  const w = world(on);
-  await start($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await say($, 'ok, back at the mac');
-  await endTurn($);
-  await say($, 'hi');
-  expect(lastContext(w.contexts)).not.toContain('asks fence');
-});
-
-// FRM-456: his typed word ends the mode, as /mobile-mode off does
-for (const typed of [ 'Mobile mode off', 'ok, MOBILE MODE OFF now' ])
-  test(`«${ typed }» typed ends mobile mode`, async ($, on) => {
-    const w = world(on);
-    await start($);
-    await add($, [ 'push FRM-1', 'yes' ]);
-    await mobile($);
-    await say($, typed);
-    const same = lastContext(w.contexts);
-    await endTurn($);
-    await say($, 'hi');
-    expect([ same, lastContext(w.contexts) ]).not.toContainEqual(
-      expect.stringContaining('asks fence'),
-    );
-  });
 
 // x answers ticket reads for FRM-381; down, it fails; each run ends with the bound it ran under
 const linear = (on: On, isDown = false) => {
@@ -201,7 +167,7 @@ test('with x down a prompt carries no ticket line', async ($, on) => {
 test("dima's own prompt carries a fresh tick", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -211,7 +177,7 @@ test("dima's own prompt carries a fresh tick", async ($, on) => {
 test("a phases tick and its steer ride dima's next prompt", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.press({ key: 'plan:tick' });
   await ui.input({
@@ -228,7 +194,7 @@ test("a phases tick and its steer ride dima's next prompt", async ($, on) => {
 test('a phases steer alone never joins a turn', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.input({ key: 'plan:steer', kind: 'submit', text: 'just a note' });
   await w.clock.advance(5_000);
@@ -239,7 +205,7 @@ test('a phases steer alone never joins a turn', async ($, on) => {
 test("with 🌔 phases switched off, dima's phases tick joins no prompt", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.press({ key: 'plan:tick' });
   await w.clock.advance(5_000);

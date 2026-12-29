@@ -29,7 +29,7 @@ const REACT_WORDS = [
   [ '🤔', 'unsure', 'mood' ],
   [ '🎉', 'good news', 'mood' ],
 ];
-// a look card and a test card (FRM-654 B): the emoji both orbit and every thread's board draw, the colour orbit tints
+// a look card and a test card (FRM-654 B): the emoji both orbit and every thread's deck draw, the colour orbit tints
 // it with, and how a thread writes one, read from its next prompt on
 /** @param {import('./orbit-cards.js').CardKind} kind @returns {Row[]} */
 const cardRows = (kind) => [
@@ -117,6 +117,19 @@ export const pages = [
             control: {
               kind:    'choice',
               options: [
+                { label: 'blender', value: 'blender' },
+                { label: 'today', value: 'today' },
+              ],
+            },
+            default: 'blender',
+            key:     'tabs.banner',
+            title:   'logo',
+            why:     'the itrout drawing at the top left',
+          },
+          {
+            control: {
+              kind:    'choice',
+              options: [
                 { label: 'as drawn', value: 'drawn' },
                 { label: 'larger', value: 'larger' },
               ],
@@ -187,6 +200,19 @@ export const pages = [
             default: 'IINA',
             key:     'chatter.audio.app',
             title:   'open audio in',
+          },
+        ],
+      },
+      {
+        heading: 'sound',
+        rows:    [
+          {
+            // the switch is a file of its own: settings-io.js reads it, `sounds-toggle` writes it
+            control: { kind: 'toggle' },
+            default: true,
+            key:     'sounds.on',
+            title:   'claude code sounds',
+            why:     'a reply ended, a helper started or came back; «snd» in a terminal flips it too',
           },
         ],
       },
@@ -444,7 +470,52 @@ export const pages = [
             default: true,
             key:     'stash.afk.clock.off',
             title:   'turns off by itself',
-            why:     'at your first key or mouse move; a line you send ends it either way',
+            why:     'at your first key, mouse move or message; off, only your own press ends it',
+          },
+          {
+            control: { kind: 'toggle' },
+            default: false,
+            key:     'stash.afk.holds-mac',
+            title:   'keeps the Mac open',
+            why:     'on power, AFK stops sleep and the lock, so anyone at the Mac can use it',
+          },
+          {
+            control: { kind: 'toggle' },
+            default: false,
+            key:     'stash.afk.darkens-screens',
+            title:   'darkens the screens',
+            why:     'with the Mac kept open, each screen goes black; its light comes back as it was',
+          },
+          {
+            control: {
+              kind: 'number',
+              max:  600,
+              min:  5,
+              unit: 's',
+            },
+            default: 30,
+            key:     'stash.afk.darkens-after',
+            title:   'darkens them after',
+            why:     'counted from AFK turning on, by you or by itself; its grace stays as it is',
+          },
+          {
+            control: { kind: 'toggle' },
+            default: true,
+            key:     'stash.afk.sounds-follow',
+            title:   'sounds follow AFK',
+            why:     'AFK quiets them after the seconds below; its end, back to your sounds switch',
+          },
+          {
+            control: {
+              kind: 'number',
+              max:  600,
+              min:  0,
+              unit: 's',
+            },
+            default: 30,
+            key:     'stash.afk.quiets-after',
+            title:   'quiets them after',
+            why:     'counted from AFK turning on, by you or by itself; 0 quiets them at once',
           },
         ],
       },

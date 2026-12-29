@@ -15,7 +15,7 @@ func ciCheck(api, base, head string) (mergeCheck, error) {
 			Context string `json:"context"`
 		} `json:"checks"`
 	}
-	status, _, err := ghSend(asDima, http.MethodGet, api+"/branches/"+base+"/protection/required_status_checks", nil, &protection)
+	status, _, err := ghGet(asDima, api+"/branches/"+base+"/protection/required_status_checks", &protection)
 	if err != nil && status != http.StatusNotFound {
 		return c, err
 	}
@@ -89,8 +89,8 @@ func mainRunsCheck(api string, deploys bool) (mergeCheck, error) {
 			}
 		}
 	}
-	// the newest run that finished on its own decides: one still running, or one a newer push cancelled (ci.yml cancels in
-	// progress), would hide a red under it; a timeout or a failed start never proved main
+	// the newest run that finished on its own decides: one still running, or a waiting one a newer push replaced (ci.yml
+	// keeps main's running one and the newest in line), would hide a red under it; a timeout or a failed start never proved main
 	i := slices.IndexFunc(ci, func(r run) bool { return r.Status == "completed" && r.Conclusion != "cancelled" })
 	// a page with no such run proves nothing, so it waits like a running ci (steer 21:15)
 	if i < 0 && len(ci) > 0 {

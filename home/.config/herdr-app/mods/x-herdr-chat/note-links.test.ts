@@ -38,6 +38,16 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
     });
   });
 
+  test('the words past a web link inside a note open it too, and carry its number', () => {
+    const source = '**Rival?** Barely. [Aloud](https://a.b/c) has 0 stars.';
+    const linked = linkNotes(source, [
+      { end: source.length, id: 'n1', number: 1, start: 0 },
+    ]);
+    expect(linked.source).toBe(
+      '**[Rival?](note:n1)** [Barely.](note:n1) [Aloud](https://a.b/c) [has 0 stars.](note:n1)¹',
+    );
+  });
+
   test('of two that overlap, the newer is the link', () => {
     const linked = linkNotes('the retry is cheap', [
       { end: 9, id: 'old', start: 4 },
@@ -120,6 +130,156 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
     ],
   ])('linked run by run %s', (_where, source, start, end, linked) => {
     expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(linked);
+  });
+
+  // dima, 23 Dec 13:31: his «tail-free» reaches the chat as «tail\-free», and a cut at the backslash drew the link raw
+  test.each([
+    [
+      'over an escaped hyphen',
+      [ 'fully', 'free' ],
+      '[fully tail\\-free](note:n1) \\[ok\\] 2\\*3',
+    ],
+    [
+      'from the hyphen on',
+      [ '-free', 'free' ],
+      'fully tail[\\-free](note:n1) \\[ok\\] 2\\*3',
+    ],
+    [
+      'up to the hyphen',
+      [ 'fully', 'tail\\' ],
+      '[fully tail](note:n1)\\-free \\[ok\\] 2\\*3',
+    ],
+    [
+      'over escaped brackets and a star',
+      [ '[ok', '*3' ],
+      'fully tail\\-free [\\[ok\\] 2\\*3](note:n1)',
+    ],
+  ] as const)('an escape stays whole %s', (_where, [ first, last ], drawn) => {
+    const source = 'fully tail\\-free \\[ok\\] 2\\*3';
+    const start = source.indexOf(first);
+    const end = source.indexOf(last) + last.length;
+    expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(drawn);
+  });
+
+  test.each([
+    [ 'after a lone backslash', 'w a\\qz', 'qz', 'w a[\\qz](note:n1)' ],
+    [
+      'over a Windows path',
+      'see C:\\Users now',
+      'C:\\Users',
+      'see [C:\\Users](note:n1) now',
+    ],
+    [ 'up to a lone backslash', 'w a\\qz', 'a\\', 'w [a](note:n1)\\qz' ],
+    [ 'after two backslashes', 'w a\\\\qz', 'qz', 'w a\\\\[qz](note:n1)' ],
+    [
+      'past a backslash and a space',
+      'a \\ b',
+      'a \\ b',
+      '[a](note:n1) \\ [b](note:n1)',
+    ],
+    [
+      'past a code span that ends in one',
+      '`C:\\` is it',
+      '`C:\\` is it',
+      '`C:\\` [is it](note:n1)',
+    ],
+    [ 'in a code span over two lines', '`a\nb` c', 'a', '`a\nb` c' ],
+  ])('no link is drawn raw %s', (_where, source, words, drawn) => {
+    const start = source.indexOf(words);
+    const end = start + words.length;
+    expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(drawn);
+  });
+
+  // FRM-768:W17: herdr reads a pair of dollars as a formula and draws the bold and the links between them raw
+  test.each([
+    [
+      'dima’s first line, 23 Dec',
+      'All seven cost about **$2 in pings** for the night. 27 would be about $10 a night and 64 about $23.',
+      [ 'All', '$23.' ],
+      '[All seven cost about](note:n1) **[\\$2 in pings](note:n1)** [for the night. 27 would be about \\$10 a night and 64 about \\$23.](note:n1)',
+    ],
+    [
+      'dima’s second line, 23 Dec',
+      'waking its coder costs about **$3**, against under $1 for a fresh one.',
+      [ 'waking', 'one.' ],
+      '[waking its coder costs about](note:n1) **[\\$3](note:n1)**[, against under \\$1 for a fresh one.](note:n1)',
+    ],
+    [ 'bold with no note', '**$2** or $3', null, '**\\$2** or \\$3' ],
+    [
+      'a note in a list item, no bold',
+      '- costs $2 now and $3 then',
+      [ '$2', 'now' ],
+      '- costs [\\$2 now](note:n1) and \\$3 then',
+    ],
+    [
+      'a note on one price',
+      'costs **$2** now',
+      [ '$2', 'now' ],
+      'costs **[$2](note:n1)** [now](note:n1)',
+    ],
+    [
+      'a list item’s second paragraph',
+      '- a\n\n    costs **$2** or $3',
+      null,
+      '- a\n\n    costs **\\$2** or \\$3',
+    ],
+    [
+      'an indented line of code',
+      'run\n\n    echo $A [x] $B',
+      null,
+      'run\n\n    echo $A [x] $B',
+    ],
+    [ 'code between', '$2 for `a` or $3', null, '\\$2 for `a` or \\$3' ],
+    [ 'no markup between', 'from $2 to $3', null, 'from $2 to $3' ],
+    [
+      'dollars in code',
+      '`$A` **b** `$B` ``c `$` d``',
+      null,
+      '`$A` **b** `$B` ``c `$` d``',
+    ],
+    [
+      'dollars in an address',
+      '<https://x.dev/$a> **b** https://x.dev/$b [c](https://x.dev/$c)',
+      null,
+      '<https://x.dev/$a> **b** https://x.dev/$b [c](https://x.dev/$c)',
+    ],
+    [
+      'dollars of two paragraphs',
+      'costs **$2**\n\nand **$3**',
+      null,
+      'costs **$2**\n\nand **$3**',
+    ],
+    [
+      'a fenced block',
+      '```sh\necho $A [x] $B\n```',
+      null,
+      '```sh\necho $A [x] $B\n```',
+    ],
+    [ 'dollars escaped already', '\\$2 **b** \\$3', null, '\\$2 **b** \\$3' ],
+  ] as const)('dollars in %s', (_what, source, words, drawn) => {
+    const spans = words
+      ? [
+          {
+            end:   source.indexOf(words[ 1 ]) + words[ 1 ].length,
+            id:    'n1',
+            start: source.indexOf(words[ 0 ]),
+          },
+        ]
+      : [];
+    expect(linkNotes(source, spans).source).toBe(drawn);
+  });
+
+  test('an offset after an escaped dollar finds its words and stands back where they were written', () => {
+    const source = 'about **$2 in pings** and $23 later';
+    const linked = linkNotes(source, [{ end: 19, id: 'n1', start: 8 }]);
+
+    for (const word of [ '$2', 'pings', 'and', '$23', 'later' ]) {
+      const start = source.indexOf(word);
+      const end = start + word.length;
+      const drawn = { end: linked.at(end), start: linked.at(start) };
+      expect(linked.source.slice(drawn.start, drawn.end)).toBe(word);
+      expect(linked.back(drawn)).toEqual({ end, start });
+    }
   });
 
   test('its url names its note, any other names none', () => {

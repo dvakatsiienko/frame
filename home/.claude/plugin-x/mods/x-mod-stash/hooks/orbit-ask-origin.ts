@@ -3,7 +3,7 @@
 
 import type { AskFrom, OrbitAsk } from '../types/stash.d.ts';
 import type { ThreadRecord } from './session-identity.ts';
-import { oneLine, ORBIT_TEXT_MAX } from './util.ts';
+import { oneLine, ORBIT_TEXT_MAX, ORBIT_TEXT_REFUSED_PAST } from './util.ts';
 
 // the areas an ask may name, «word emoji» a line, read at every add, so clio's edit is live with no reload (FRM-670:W23)
 export const AREAS_FILE =
@@ -34,7 +34,6 @@ const STARTERS = {
   crow:          'crow',
   designer:      'designer',
   "dima's rule": 'dima',
-  'fresh-eyes':  'fresh-eyes',
   helper:        'helper',
   'helper-lite': 'helper-lite',
   'main clio':   'clio',
@@ -45,6 +44,7 @@ const STARTERS = {
   scout:         'scout',
   'sixth sense': 'sixth-sense',
   starry:        'starry',
+  uxhunter:      'uxhunter',
   wishkeeper:    'wishkeeper',
   wisphunter:    'wisphunter',
 } as const;
@@ -55,7 +55,7 @@ export const STARTER_WORDS =
   "crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, dima's rule, plain cc, starry, a card";
 // the cards a refusal spells out; the tool's text names them only as «a card», its 4096 chars being full
 const CARD_WORDS =
-  'researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, fresh-eyes';
+  'researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, uxhunter';
 const isStarter = (who: string): who is Starter => Object.hasOwn(STARTERS, who);
 // the two a relay must say which one of
 const isMember = (who: string) => who === 'codie' || who === 'sixth sense';
@@ -118,7 +118,7 @@ function fromOf(
     ...(topic ? { topic } : {}),
   } as AskFrom;
   const drawn = [ ...fromLine(from, BADGE_ROOM) ].length;
-  if (drawn > ORBIT_TEXT_MAX)
+  if (drawn > ORBIT_TEXT_REFUSED_PAST)
     return {
       deny: `from draws ${ drawn } chars; keep it ≤${ ORBIT_TEXT_MAX }`,
     };
@@ -154,7 +154,7 @@ export function askOrigin(
   if (!isFollow || input.why !== undefined) {
     const why = oneLine(input.why);
     const words = why.split(' ').filter((x) => /[\p{L}\p{N}]/u.test(x));
-    if ([ ...why ].length > ORBIT_TEXT_MAX)
+    if ([ ...why ].length > ORBIT_TEXT_REFUSED_PAST)
       wrong.push(
         `its why is ${ [ ...why ].length } chars; keep it ≤${ ORBIT_TEXT_MAX }`,
       );

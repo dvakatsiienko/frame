@@ -1,6 +1,6 @@
 #!/bin/sh
 # Cloud sessions clone the repo and stop there: no node_modules, so no oxlint, no
-# tsc, no vitest. An agent then commits and pushes with every local gate skipped.
+# tsc, no test types. An agent then commits and pushes with every local gate skipped.
 # This puts the tools back within reach. It does not install git hooks — see below.
 #
 # Runs on every session start, cloud or local. Locally it is a no-op after the
@@ -8,6 +8,12 @@
 
 [ -f package.json ] || exit 0
 command -v bun >/dev/null 2>&1 || exit 0
+
+# a made-up HOME on the mac installs nothing: the packages would link through it and break when it is deleted
+if [ "$(uname)" = Darwin ]; then
+  eval "real_home=~$(id -un)"
+  [ "$HOME" -ef "$real_home" ] || exit 0
+fi
 
 # --ignore-scripts skips `prepare` → skips `lefthook install`, on purpose.
 #

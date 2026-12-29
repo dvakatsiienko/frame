@@ -98,6 +98,20 @@ func TestBriefSummonRefusesBrokenInlineSettingsJson(t *testing.T) {
 	}
 }
 
+// x would print the value in single quotes, so claude would get the shell's own word as text
+func TestASettingsValueTheShellReplacesIsRefused(t *testing.T) {
+	t.Parallel()
+	for value, isRefused := range map[string]bool{
+		`"{\"a\":\"$HOME/x\"}"`: true, `"{\"a\":\"$(echo hi)\"}"`: true, "\"{\\\"a\\\":\\\"`echo hi`\\\"}\"": true, `$SETTINGS`: true, `~/s.json`: true, `$'{"a":1}'`: true,
+		`'{"a":"$HOME/x"}'`: false, `"{\"a\":\"\$HOME\"}"`: false, `"{\"a\":\"5$ or ~\"}"`: false,
+	} {
+		got, err := withoutPromptSuggestions("claude --settings " + value + " P")
+		if (err != nil) != isRefused || isRefused && !strings.Contains(err.Error(), "the shell replaces") {
+			t.Errorf("%s: %q, %v; want refused %v", value, got, err, isRefused)
+		}
+	}
+}
+
 func TestBriefSummonSwitchesPromptSuggestionsOffForCrowOnly(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -119,5 +133,106 @@ func TestBriefSummonSwitchesPromptSuggestionsOffForCrowOnly(t *testing.T) {
 				t.Errorf("exit %d, argv %q, want the suggestions switched off: %v", got.code, argv, c.isOff)
 			}
 		})
+	}
+}
+
+func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, command, flag, want string }{
+		{"after a settings json that holds it", `--settings '{"run":"tail -n 5"}' -n 'a name' --model opus`, "-n", `'a name'`},
+		{"inside a quoted prompt alone", `-n x "run tail -n 5 --settings y" --remote-control`, "--settings", ""},
+		{"past a nested quote", `"$(cat "a -n b.md")" -n 'a name'`, "-n", `'a name'`},
+		{"past a substitution", `$(cat a -n b) -n "a name"`, "-n", `"a name"`},
+		{"past an escaped quote", `"say \"-n b" -n z`, "-n", "z"},
+		{"an apostrophe in double quotes", `"it's -n b" -n z`, "-n", "z"},
+		{"on a joined line", "--model opus \\\n-n z", "-n", "z"},
+		{"a value glued of two quotes", `-n 'a '"b" --model opus`, "-n", `'a '"b"`},
+		{"past a heredoc with an apostrophe", "\"$(cat <<'EOF'\nit's -n b\nEOF\n)\" -n z", "-n", "z"},
+		{"past a here-string", "\"$(cat <<<foo\ncat b)\" -n z", "-n", "z"},
+		{"past a here-string of its own", `<<<"-n b" -n z`, "-n", "z"},
+		{"past a heredoc whose word holds a dash", "$(cat <<'END-OF'\nit's -n b\nEND-OF\n) -n z", "-n", "z"},
+		{"past a tabbed heredoc", "$(cat <<-\\EOF\n\tit's\n\tEOF\n) -n z", "-n", "z"},
+		{"past an escaped apostrophe", `$'it\'s -n b' -n z`, "-n", "z"},
+		{"past a shift in arithmetic", `$((1<<2)) -n z`, "-n", "z"},
+		{"past a shift in an arithmetic command", "$( ((a = 1<<2\n)); cat b) -n z", "-n", "z"},
+		{"past a group in a substitution", `$( (cat a) -n b) -n z`, "-n", "z"},
+		{"past a comment's apostrophe in a substitution", "$(cat a # it's\n) -n z", "-n", "z"},
+		{"past a process substitution", `<(cat a -n b) -n z`, "-n", "z"},
+		{"past an apostrophe in a quoted parameter", `"${NOTE:-it's}" -n z`, "-n", "z"},
+		{"past a parameter with a flag of its own", `${(qq)name} -n z`, "-n", "z"},
+		{"past a redirect", `2>&1 >log -n z`, "-n", "z"},
+		{"glued to a separator", `-n z; echo`, "-n", "z"},
+		{"glued to a closing parenthesis", `-n 'z')`, "-n", "'z'"},
+		{"in the next command alone", `--model opus; tail -n 5`, "-n", ""},
+		{"on the next line alone", "--model opus\ntail -n 5", "-n", ""},
+		{"in a comment alone", `--model opus # -n 5`, "-n", ""},
+		{"joined by an equals sign", `--model opus --settings='{"a":1}'`, "--settings", `'{"a":1}'`},
+		{"no value", "--model opus -n", "-n", ""},
+		{"a value that never closes", `-n 'a name`, "-n", "unclosed"},
+	} {
+		start, end := flagValueAt(c.command, 0, c.flag)
+		got := ""
+		if start >= 0 && end < 0 {
+			got = "unclosed"
+		} else if start >= 0 {
+			got = c.command[start:end]
+		}
+		if got != c.want {
+			t.Errorf("%s: read %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// the name is the one check that must hold: a command x can't read to its -n is refused, never passed with the name unread
+func TestASummonsNameNeverPassesUnread(t *testing.T) {
+	t.Parallel()
+	const good = "unknown"
+	for command, isTaken := range map[string]bool{
+		`claude -n unknown P`: true, `claude --name unknown P`: true, `claude "-n" unknown P`: true, `claude -n $'unknown' P`: true, "claude -n 'un'\\\nknown P": true,
+		"# start claude for the lane\nclaude -n unknown P":                                     true,
+		"cat <<'EOF' > /tmp/b.md && claude -n unknown P\nit's\nEOF":                            true,
+		"cat <<'A' <<B\nit's claude -n b\nA\nit's\nB\nclaude -n unknown P":                     true,
+		`(( 1<<2 )); claude -n unknown P`:                                                      true,
+		"claude --append-system-prompt \"$(cat <<'A' <<'B'\nit's\nA\nb's\nB\n)\" -n unknown P": true,
+		`claude --append-system-prompt "${NOTE:-"a -n b"}" -n unknown P`:                       true,
+		`claude --session-id 4453dea7-e13c-4b2c-9820-4cd22a06a89a -n unknown P`:                true, `claude --session-id 4453dea7 -n unknown P`: false, `claude --session-id "$SID" -n unknown P`: false,
+		`claude P`: false, `claude "-n" WRONG P`: false, `claude \-n WRONG P`: false, `claude -n unknown -n WRONG P`: false, `claude -n unknown P --name WRONG`: false,
+		`claude --add-dir ../*(N) -n WRONG P`: false, `claude --settings =(echo '{}') -n WRONG P`: false, "claude 2> \\\n log -n WRONG P": false,
+		"claude --append-system-prompt \"$(cat a;# it's\n)\" -n WRONG P":                false,
+		"claude --append-system-prompt \"$(cat <<'EOF')\nx\nEOF\n\" -n WRONG P":         false,
+		`claude --append-system-prompt "$(case x in x) echo "it's";; esac)" -n WRONG P`: false,
+		"claude --append-system-prompt \"$(cat <<E\\OF\nit's\nEOF\n)\" -n WRONG P":      false,
+		"claude --append-system-prompt \"${A:-\"a -n 'unknown' \"}\" -n WRONG P":        false,
+		"# start claude for the lane\nclaude -n WRONG P":                                false,
+		"claude -n 'unknown'\\\nWRONG P":                                                false, "claude --model opus\\\n-n unknown": false,
+	} {
+		got, _, err := summonArgv(command, thread{Display: good})
+		if (err == nil) != isTaken || isTaken && strings.Contains(got, "start claude --session-id") {
+			t.Errorf("%q: taken %v, want %v: %s %v", command, err == nil, isTaken, got, err)
+		}
+	}
+}
+
+func TestUnquotedReadsAWordAsTheProgramGetsIt(t *testing.T) {
+	t.Parallel()
+	for word, want := range map[string]string{
+		`'{"a":1}'`: `{"a":1}`, `"{\"a\":1}"`: `{"a":1}`, `'{"a":"it'\''s"}'`: `{"a":"it's"}`, `'a\b'`: `a\b`, `"a\b"`: `a\b`, `a\ b`: "a b", `plain`: "plain", `$'it\'s \\ \n'`: `it's \ \n`, `$'open`: "open", ``: "", `'open`: "open",
+	} {
+		if got := unquoted(word); got != want {
+			t.Errorf("%s reads as %q, want %q", word, got, want)
+		}
+	}
+}
+
+// FRM-785 B9: « -n » in the json was read as the name, so the summon was refused with a cut command as its next
+func TestBriefSummonReadsTheNamePastASettingsJsonThatHoldsTheFlag(t *testing.T) {
+	t.Parallel()
+	w := newSummonWorld(t)
+	command := strings.Replace(codieArgv(w.repo, w.brief(t, goodBrief, true)), "claude ", `claude --settings '{"statusLine":{"command":"tail -n 5 x"}}' `, 1)
+
+	got := w.summon(t, command, "X_THREADS="+filepath.Join(t.TempDir(), "threads.json"), "X_SESSIONS="+t.TempDir())
+
+	if argv, _ := got.data["argv"].(string); got.code != 0 || !strings.Contains(argv, "tail -n 5 x") || !strings.Contains(argv, `"promptSuggestionEnabled":false`) {
+		t.Errorf("exit %d, want the summon planned with both settings:\n%s", got.code, got.stdout)
 	}
 }

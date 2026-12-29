@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -139,43 +138,38 @@ func TestStatsCountsTheCallsInTheWindow(t *testing.T) {
 }
 
 func TestATraceLineSaysADevBuildWroteIt(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name, pin string
-		dev       bool
-	}{
-		{"a dev build", "1", true},
-		{"a build of origin/main's code", "", false},
+	// serial: devBuild is the package's own global
+	devBuild = "1"
+	t.Cleanup(func() { devBuild = "" })
+	if line := marshal(newSpan([]string{"schema"})); !strings.Contains(line, `"x.dev":true`) {
+		t.Errorf("a dev build's line lacks x.dev: %s", line)
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			bin, state := filepath.Join(t.TempDir(), "x"), t.TempDir()
-			if out, err := exec.Command("go", "build", "-ldflags", "-X main.devBuild="+c.pin, "-o", bin, ".").CombinedOutput(); err != nil {
-				t.Fatalf("build: %v\n%s", err, out)
-			}
-			run := exec.Command(bin, "schema")
-			run.Env = append(cleanEnv(), tracing(state)...)
-			if out, err := run.CombinedOutput(); err != nil {
-				t.Fatalf("x schema: %v\n%s", err, out)
-			}
 
-			lines := traces(t, state)
-			if len(lines) != 1 || (lines[0]["x.dev"] == true) != c.dev {
-				t.Errorf("x.dev = %v, want %v (%d lines)", lines[0]["x.dev"], c.dev, len(lines))
-			}
-		})
+	state := t.TempDir()
+	xIn(t, t.TempDir(), tracing(state), "schema")
+	if lines := traces(t, state); len(lines) != 1 || lines[0]["x.dev"] == true {
+		t.Errorf("a build of origin/main's code wrote %v, want one line with no x.dev", lines)
 	}
 }
 
 func TestStatsVerbPrintsOneVerbsCount(t *testing.T) {
 	t.Parallel()
 	state := t.TempDir()
-	plant(t, state, 0, planted{name: "lane landed", ms: 1, caller: "cc"}, planted{name: "lane landed", ms: 1, caller: "cc"}, planted{name: "lane push", ms: 1, caller: "cc"})
+	plant(t, state, 0, planted{name: "lane landed", ms: 10, caller: "cc"}, planted{name: "lane landed", ms: 900, caller: "cc", kind: "refused"}, planted{name: "lane push", ms: 1, caller: "cc"})
 
 	got := xIn(t, t.TempDir(), []string{"X_STATE=" + state}, "stats", "--verb", "lane landed")
 
-	if got.code != 0 || fmt.Sprint(got.data["calls"]) != "2" {
+	if want := `{"calls":2,"days":30,"failures":{"refused":1},"p50_ms":10,"p95_ms":900,"verb":"lane landed"}`; got.code != 0 || marshal(got.data) != want {
 		t.Fatalf("exit %d, data %v\n%s", got.code, got.data, got.stdout)
+	}
+}
+
+func TestStatsVerbOfAVerbNobodyCalledSaysZero(t *testing.T) {
+	t.Parallel()
+	got := xIn(t, t.TempDir(), []string{"X_STATE=" + t.TempDir()}, "stats", "--verb", "lane landed")
+
+	if calls, _ := got.data["calls"].(float64); got.code != 0 || calls != 0 {
+		t.Errorf("exit %d, want 0 calls\n%s", got.code, got.stdout)
 	}
 }
 

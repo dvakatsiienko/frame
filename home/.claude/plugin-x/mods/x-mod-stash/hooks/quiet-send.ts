@@ -4,19 +4,17 @@
 import type { EngineInterface } from 'claude-code';
 
 import { quietLocked } from './held.ts';
+import { quietLogDay } from './quiet-books.ts';
 import {
-  bookKey,
-  QUIET_PARK_MS,
-  QUIET_SENT,
-  quietLogDay,
-} from './quiet-books.ts';
-import { askedOf, isDonePushing, quietAsked } from './quiet-receive.ts';
+  askedOf,
+  isDonePushing,
+  quietAsked,
+  quietLaneWhy,
+} from './quiet-receive.ts';
 import {
-  isAsking,
   isDefaultHolds,
   isNeedingClio,
   isQuietAnswer,
-  isQuietPause,
   isQuietQuestion,
   isQuietRefusal,
   MESSAGE_KINDS,
@@ -34,10 +32,12 @@ import { isToCoordinator, registry, rowOfTo } from './roster.ts';
 import {
   currentId,
   isLaneOwner,
+  MAIN_ROLE,
   ownerOf,
   runnerOf,
   selfRecord,
   sessionName,
+  type ThreadRecord,
   threadRecords,
   TILDE_ROLE,
   WING_ROLE,
@@ -47,13 +47,14 @@ import { memberKey, text } from './util.ts';
 
 export const SEND_TOOL = 'SendMessage';
 type QuietSend =
-  | { isOwner: true; isAsking: boolean; isPause: boolean; to: string }
+  | { isOwner: true; isAsking: boolean; to: string }
   | {
+      asked?:   string;
       at:       number;
       isAnswer: boolean;
       isOwner:  false;
       message:  string;
-      receiver: string;
+      receiver: ThreadRecord | undefined;
     };
 // read before the send goes out: clio's gate spends the open answer the moment it lands
 export async function quietSendStart(
@@ -65,11 +66,15 @@ export async function quietSendStart(
   // a bare subscribe (`notify_when_idle`, no words) says nothing, so it answers no ping and sends none
   if (!to || !String(e.message ?? '').trim() || !(await readSwitch($, 'quiet')))
     return undefined;
-  if ((await isLaneOwner($)) || (await selfRecord($))?.role === TILDE_ROLE)
+  const isTilde = (await selfRecord($))?.role === TILDE_ROLE;
+  // tilde is an owner to her members and a sender to the clio that leads her: there she reads the line, and her question
+  // still opens its slot
+  const isToHerClio =
+    isTilde && (await receiverRecord($, to))?.role === MAIN_ROLE;
+  if ((await isLaneOwner($)) || (isTilde && !isToHerClio))
     return {
       isAsking: isQuietQuestion(message),
       isOwner:  true,
-      isPause:  isQuietPause(message),
       to,
     };
   if (!(await isToCoordinator($, to)))
@@ -78,7 +83,6 @@ export async function quietSendStart(
       ? {
           isAsking: false,
           isOwner:  true,
-          isPause:  isQuietPause(message),
           to,
         }
       : undefined;
@@ -94,9 +98,10 @@ export async function quietSendStart(
   return {
     at,
     isAnswer,
-    isOwner:  false,
+    isOwner: false,
     message,
-    receiver: (receiver && runnerOf(receiver)) || QUIET_RECEIVER,
+    receiver,
+    ...(isToHerClio && isQuietQuestion(message) ? { asked: to } : {}),
   };
 }
 // what a finished send adds: clio's question opens its slot; a member reads the line, and a hold reads as a hold
@@ -108,10 +113,7 @@ export async function quietSendEnd(
   const answer = result as Record<string, unknown> | undefined;
   if (send.isOwner) {
     if (answer?.success === false) return {};
-    await quietLocked(async () => {
-      if (send.isAsking) await quietAsked($, send.to);
-      if (!send.isPause) await quietSentTo($, send.to);
-    });
+    if (send.isAsking) await quietLocked(() => quietAsked($, send.to));
 
     return {};
   }
@@ -119,19 +121,25 @@ export async function quietSendEnd(
     isQuietRefusal(answer?.message) && (await isHeldSince($, send.at));
   // a send that went nowhere joins no turn, so the line would lie
   if (answer?.success === false && !isHeld) return {};
+  const { asked } = send;
+  if (asked) await quietLocked(() => quietAsked($, asked));
   // the kinds as they stand now, what a gate that ran during the send judged by; one that judges later, a send queued
   // behind her turn, can still read otherwise after a flip
   const kindsOff = await quietKindsOff($);
   const tag = quietTag(send.message);
   const logged = quietLogged(send.message);
+  const name = await sessionName($);
+  const to = (send.receiver && runnerOf(send.receiver)) || QUIET_RECEIVER;
   const isPush =
     (send.isAnswer && !logged) ||
     quietPush(send.message, kindsOff) !== undefined ||
-    (isAsking(send.message) && !kindsOff.includes(tag)) ||
-    (await isDonePushing($, send.message, await sessionName($), kindsOff));
+    (await isDonePushing($, send.message, name, kindsOff)) ||
+    (name !== undefined &&
+      (await quietLaneWhy($, name, send.message, send.receiver, kindsOff)) !==
+        undefined);
   const rows = MESSAGE_KINDS.filter((r) => !kindsOff.includes(r.kind));
   if (logged && !send.isAnswer) {
-    const line = quietSenderLine('logged', rows, undefined, send.receiver);
+    const line = quietSenderLine('logged', rows, undefined, to);
 
     return isHeld
       ? {
@@ -146,21 +154,21 @@ export async function quietSendEnd(
   }
   const line =
     isPush && !isHeld
-      ? quietSenderLine('pushed', rows, undefined, send.receiver)
+      ? quietSenderLine('pushed', rows, undefined, to)
       : kindsOff.includes(tag)
-        ? quietKindHeld(tag, send.receiver)
+        ? quietKindHeld(tag, to)
         : quietSenderLine(
             isNeedingClio(send.message) ? 'heldSoon' : 'held',
             rows,
             isDefaultHolds(send.message) ? 'progress' : tag,
-            send.receiver,
+            to,
           );
 
   return isHeld
     ? {
         held: {
           ...answer,
-          message: quietHeldLine(send.receiver),
+          message: quietHeldLine(to),
           success: true,
         },
         line,
@@ -175,22 +183,6 @@ async function receiverRecord($: EngineInterface, to: string) {
   return sid
     ? (await threadRecords($)).find((t) => t.sessionId === sid)
     : undefined;
-}
-async function quietSentTo($: EngineInterface, to: string) {
-  const sid = rowOfTo(await registry($), to)?.base.sid;
-  if (!sid) return;
-  const now = await $.clock.now();
-  const key = bookKey(QUIET_SENT, ownerOf(await selfRecord($)));
-  const was = ((await $.store.get(key).catch(() => undefined)) ?? {}) as Record<
-    string,
-    number
-  >;
-  await $.store.set(key, {
-    ...Object.fromEntries(
-      Object.entries(was).filter(([ , at ]) => now - at < QUIET_PARK_MS),
-    ),
-    [ sid ]: now,
-  });
 }
 // did clio's gate hold what this session just sent: her log line, at or after the send; the send may cross midnight
 async function isHeldSince($: EngineInterface, since: number) {

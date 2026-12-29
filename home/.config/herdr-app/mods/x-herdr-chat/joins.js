@@ -52,6 +52,14 @@ export const appendRow = async (io, path, row) =>
 export const appendJoin = (io, path, id, text, kind = null) =>
   appendRow(io, path, rowOf(id, text, kind));
 
+/** one join row in the file once by its id, whoever asks twice @param {JoinIo} io @param {string} path @param {string} id @param {string} text */
+export const putJoin = async (io, path, id, text) =>
+  (await editLocked(io, path, (was) => {
+    const row = rowOf(id, text, null);
+
+    return withRowReplaced(was, id, row) ?? withRowAdded(was, row);
+  })) === 'written';
+
 /**
  * a waiting join's words replaced, its id and place kept; false when its row is gone (a turn took it) or not written
  * yet, the file as it was @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind]

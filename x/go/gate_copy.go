@@ -63,11 +63,11 @@ func stagesCopy(tree string) bool {
 
 // the index a pathspec commit of these paths hands its hook: HEAD plus the paths as the tree holds them
 func pathsIndex(tree string, paths []string) (env []string, done func(), err error) {
-	env, _, done, err = headIndex(tree)
+	env, done, err = headIndex(tree)
 	if err != nil {
 		return nil, nil, err
 	}
-	if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, paths...)...); !added.ok {
+	if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, gitSpecs(tree, paths...)...)...); !added.ok {
 		done()
 		return nil, nil, &Fail{Msg: "staging the paths into the ci copy's index failed: " + added.log, Next: "git status"}
 	}

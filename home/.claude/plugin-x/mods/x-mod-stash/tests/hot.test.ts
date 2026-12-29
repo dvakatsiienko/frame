@@ -105,6 +105,8 @@ function liveStore(on: On, entries: Record<string, unknown>) {
   hostStore(on, entries);
 }
 
+const HANDOFF = `handoff:${ SID }`;
+const isAsk = (ping: string) => ping.includes('write your handoff');
 // a session whose stash store, and `$.state` when given, already hold what a reload or a respawn finds
 async function started(
   $: Engine,
@@ -117,6 +119,8 @@ async function started(
   // every session starts with 🔥 on (FRM-729:W11): a row about one he switched off says so in its key
   if (!(`hot:${ SID }` in store) && !freshStart.has(store))
     store[ `hot:${ SID }` ] = { off: true };
+  // it has talked: only an emptied conversation has no last reply
+  store[ `reply:${ SID }` ] ??= { at: NOW };
   liveStore(on, store);
   if (state)
     on('state.get', (_$, e) => ({
@@ -125,6 +129,13 @@ async function started(
   const pings: string[] = [];
   // how many of the next pings the engine answers as dropped
   const drops = { n: 0 };
+  // a thread asked for its handoff leaves one, unless a row says it fails
+  const handoffs = { isFailing: false, isTaken: false };
+  on('fs.exists', (_$, e, next) =>
+    e.path.startsWith('/home/.claude/shelf/handoffs/')
+      ? { value: !handoffs.isTaken }
+      : next(e),
+  );
   on('session.id', () => ({ value: SID }));
   on('env.get', (_$, e) => ({
     value: e.name === 'X_STASH_POLL_MS' ? String(poll) : '/home',
@@ -140,7 +151,15 @@ async function started(
   on('prompt.submit', (_$, e) => {
     if (e.origin?.kind !== 'plugin') return { text: e.text };
     pings.push(e.text);
-    if (drops.n <= 0) return { text: e.text };
+    if (drops.n <= 0) {
+      if (isAsk(e.text) && !handoffs.isFailing)
+        store[ HANDOFF ] = {
+          ...(store[ HANDOFF ] as object),
+          file: 'it.md',
+        };
+
+      return { text: e.text };
+    }
     drops.n -= 1;
 
     return { drop: 'a Stop stands' };
@@ -159,7 +178,7 @@ async function started(
   const button = async () =>
     (await ui.findAll({ type: 'Button' })).find((n) => n.key === 'hot');
 
-  return { button, clock, drops, pings, ui };
+  return { button, clock, drops, handoffs, pings, ui };
 }
 
 function measure($: Engine, percentUsed: number, resetsInMs: number) {
@@ -326,6 +345,178 @@ test(
     expect([ cooled, s.pings.length ]).toEqual([ 23, 24 ]);
   },
 );
+
+// FRM-784:W8: the last ping asks for a handoff where none stands. `hours` since the last real turn, an hour of cache left
+for (const [ what, role, hours, handoff, asks ] of [
+  [
+    'with none asks for one at 5 h, then no ping follows',
+    undefined,
+    4.5,
+    undefined,
+    [ true ],
+  ],
+  [ 'with one asks for none', undefined, 4.5, { file: 'it.md' }, [ false ]],
+  [
+    'long before its limit is only pinged',
+    undefined,
+    1,
+    undefined,
+    [ false, false ],
+  ],
+  [ 'in the main seat asks at 24 h', 'coordinator', 23.5, undefined, [ true ]],
+  [
+    'in the main seat is only pinged at 5 h',
+    'coordinator',
+    4.5,
+    undefined,
+    [ false, false ],
+  ],
+] as const)
+  test(`the ping of a thread ${ what }`, { timeoutMs: 20_000 }, async ($, on) => {
+    seatOf(on, role);
+    const s = await started(
+      $,
+      on,
+      {
+        [ `hot:${ SID }` ]: { since: NOW },
+        ...(handoff ? { [ HANDOFF ]: handoff } : {}),
+      },
+      { ended: NOW - 10 * MIN, hotRealEnd: NOW - hours * 60 * MIN },
+      HOURS_POLL,
+    );
+    await s.clock.advance(40 * MIN);
+    await endTurn($);
+    await s.clock.advance(50 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ ...asks ]);
+  });
+
+test(
+  'a handoff that fails is asked once more 5 minutes on, never a third time, and anew after real work',
+  { timeoutMs: 30_000 },
+  async ($, on) => {
+    const s = await started($, on, { 'hot-hours': 1 }, undefined, HOURS_POLL);
+    await s.ui.press({ key: 'hot' });
+    s.handoffs.isFailing = true;
+    await endTurn($);
+    // the engine drops the first ask: it never went in, so it counts for none
+    s.drops.n = 1;
+    await s.clock.advance(50 * MIN);
+    const asked = async (ms: number) => {
+      const before = s.pings.length;
+      await s.clock.advance(ms);
+      if (s.pings.length > before) await endTurn($);
+
+      return s.pings.slice(before).map(isAsk);
+    };
+    const tries = [
+      await asked(5 * MIN),
+      await asked(5 * MIN),
+      await asked(5 * MIN),
+      await asked(180 * MIN),
+    ];
+    await say($);
+    await endTurn($);
+    expect([ ...tries, await asked(50 * MIN) ]).toEqual([
+      [ true ],
+      [ true ],
+      [],
+      [],
+      [ true ],
+    ]);
+  },
+);
+
+test(
+  'a handoff somebody took over is asked for no more',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    const s = await started($, on, { 'hot-hours': 1 }, undefined, HOURS_POLL);
+    s.handoffs.isTaken = true;
+    await s.ui.press({ key: 'hot' });
+    await endTurn($);
+    expect(await pingOnly(s, $, 50 * MIN, 150 * MIN)).toBe(1);
+  },
+);
+
+test(
+  'his longer limit after an ask that failed goes back to a ping every 50 minutes',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    const store: Record<string, unknown> = { 'hot-hours': 1 };
+    const s = await started($, on, store, undefined, HOURS_POLL);
+    await s.ui.press({ key: 'hot' });
+    s.handoffs.isFailing = true;
+    await endTurn($);
+    await s.clock.advance(50 * MIN);
+    store[ 'hot-hours' ] = 24;
+    await endTurn($);
+    await s.clock.advance(49 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ true ]);
+  },
+);
+
+test(
+  'a thread emptied by /clear is asked for no handoff',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    const id = { now: SID };
+    on('session.id', () => ({ value: id.now }));
+    on('command.run', () => ({ text: '' }));
+    const store = { 'hot-hours': 1, [ `hot:${ SID }` ]: { since: NOW } };
+    const s = await started($, on, store, undefined, HOURS_POLL);
+    await endTurn($);
+    id.now = 'c1ea0000-bbbb';
+    await run($, 'clear');
+    await s.clock.advance(55 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ false ]);
+  },
+);
+
+test('a handoff from before a quit is old once a turn ended after the resume', async ($, on) => {
+  const store: Record<string, unknown> = { [ HANDOFF ]: { file: 'it.md' } };
+  await started($, on, store);
+  await say($);
+  await endTurn($);
+  expect(store[ HANDOFF ]).toBeUndefined();
+});
+
+test(
+  'a last ping that writes its handoff starts no second wind he asked for',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    on('tool.call', () => ({ result: {}, text: '' }) as never);
+    const store: Record<string, unknown> = { 'hot-hours': 1 };
+    const s = await started($, on, store, undefined, HOURS_POLL);
+    await s.ui.press({ key: 'hot' });
+    await endTurn($);
+    const asked = { at: NOW, state: 'asked' };
+    store[ `wind:${ SID }` ] = asked;
+    await s.clock.advance(50 * MIN);
+    const r = await $.tool.call({ command: 'x handoff write', tool: 'Bash' });
+    expect([ s.pings.map(isAsk), r.context ?? [], store[ `wind:${ SID }` ] ]).toEqual(
+      [[ true ], [], asked ],
+    );
+  },
+);
+
+for (const [ what, asks, sent ] of [
+  [ 'asks for the handoff a cooling thread owes', undefined, [ true ]],
+  [ 'never follows the one that asked for it', { asks: 1, file: 'it.md' }, []],
+] as const)
+  test(`the last ping before a 5h reset ${ what }`, async ($, on) => {
+    usageResetsIn(on, 55 * MIN);
+    const s = await started(
+      $,
+      on,
+      {
+        [ `hot:${ SID }` ]: { since: NOW },
+        ...(asks ? { [ HANDOFF ]: asks } : {}),
+      },
+      { ended: NOW - 10 * MIN, hotRealEnd: NOW - 4.4 * 60 * MIN },
+    );
+    await s.clock.advance(30 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ ...sent ]);
+  });
 
 // the seat a thread holds, as x writes it in threads.json
 function seatOf(on: On, role: string | undefined) {
@@ -588,7 +779,7 @@ test(
     const s = await started(
       $,
       on,
-      { [ `hot:${ SID }` ]: { since: NOW } },
+      { [ HANDOFF ]: { file: 'it.md' }, [ `hot:${ SID }` ]: { since: NOW } },
       { ended: NOW - 10 * MIN, hotRealEnd: NOW - 5 * 60 * MIN },
     );
     await s.clock.advance(60 * MIN);
@@ -750,7 +941,7 @@ test('🔥 switched off on the band writes off', async ($, on) => {
 
 // the mod's own ping skips the mod's own prompt.submit hook (mods AGENTS, probe (d)), so the ping turn is known only
 // where the mod submits it
-test("a keep-hot ping's one-character reply keeps the 🔭 wait the last real reply set", async ($, on) => {
+test("a keep-hot ping's short reply keeps the 🔭 wait the last real reply set", async ($, on) => {
   const clock = mock.clock(on, { now: NOW });
   const store = new Map<string, unknown>();
   hostStore(on, store);
@@ -838,6 +1029,14 @@ test('with 💨 afk on, a remote-controlled session with 🔥 off gets its keep-
   const s = await rcSession($, on, { store: { ...afkOn } });
   await s.clock.advance(50 * MIN);
   expect(s.pings).toEqual([ expect.stringContaining('keep-hot ping') ]);
+});
+
+test('a last ping the engine drops on a thread 💨 alone keeps warm asks again 5 minutes on', async ($, on) => {
+  const store = { ...afkOn, 'hot-hours': 1 };
+  const s = await rcSession($, on, { store });
+  s.drops.n = 1;
+  await s.clock.advance(56 * MIN);
+  expect(s.pings.map(isAsk)).toEqual([ true, true ]);
 });
 
 test('💨 afk switched on while idle warms a remote-controlled session at its next poll', async ($, on) => {

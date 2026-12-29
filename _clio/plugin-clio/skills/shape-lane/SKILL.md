@@ -24,7 +24,7 @@ a card is an h2 heading and two plain lines: no fence (a fence means «copy me»
 
 ## 2 · the grill
 
-the round's shape is `clio:shape-idea`'s [references/grill.md](../shape-idea/references/grill.md), read first: every open question, 2–4 options each, whole in the reply, one orbit ask per question (dima, 2026-12-02 18:28). orbit is the only answer door: no pre-filled answer fence in the reply (reply-check blocks one).
+the round's shape is `clio:shape-idea`'s [references/grill.md](../shape-idea/references/grill.md), read first: every open question, 2–4 options each, whole in the reply, one orbit ask per question (dima, 2026-12-02 18:28). orbit is the only answer door: no pre-filled answer fence in the reply.
 
 - **single mode is the default**: one chunk per grill, the chunks one after another, ten tickets are ten grills in a row (dima, 2026-10-23: «if we prep chunks like this, 5 at once, each chunk loses precision»)
 - **fast mode, on his word «fast»**: many chunks prepped at once, speed traded for precision but still leaning to precision. first a triage prints, one line per chunk with its reason, and he may move any: a chunk fits fast only when it needs no decision of his beyond the § 3 fields; the rest go to single mode after. a fast chunk is still fully groomed: i run the grilling skill on it myself, ask its questions and answer them, and its body is complete before the sign
@@ -33,7 +33,7 @@ the round's shape is `clio:shape-idea`'s [references/grill.md](../shape-idea/ref
 
 ## 3 · what the sign carries
 
-dispatch runs without dima, a shift included, so before the sign the ticket holds: the 🎯 done test; the milestone («which milestone?» — a lane walks its area's milestones one after another, `craft-fleet-flow` § lane init); the `lane:` kind; the repo; its order among its siblings (a `blocks` relation, `sortOrder` rewritten to match); on new surface its `## ⚖️ worth it` section with its `🔌 fleet wired:` caller (root invariant 3), read by crow (`bun crow:plan-critique <body file>`) before the sign, so no author grades its own pitch; and each research linked with its verdict and the part that matters. `merge: pre-approved` is his word, never written by me: with his operator override off, a merge that edits the guards, the review workflows or merge-auto asks him. a missing field is a question in the round, never a guess; a pick that moves a rule from warn to enforce names the flip in its own words («opaque-head → enforced»).
+dispatch runs without dima, a shift included, so before the sign the ticket holds: the 🎯 done test; the milestone («which milestone?» — a lane walks its area's milestones one after another, `craft-fleet-flow` § lane init); the `lane:` kind; the repo; its order among its siblings (a `blocks` relation, `sortOrder` rewritten to match); on new surface its `## ⚖️ worth it` section with its `🔌 fleet wired:` caller (root invariant 3), read by crow (`bun crow:plan-critique <body file>`) before the sign, so no author grades its own pitch; and each research linked with its verdict and the part that matters. `merge: pre-approved` is his word, never written by me: with his operator override off, a merge that edits the guards, the review workflows or land-on-main asks him. a missing field is a question in the round, never a guess; a pick that moves a rule from warn to enforce names the flip in its own words («opaque-head → enforced»).
 
 ## 4 · the sign
 
@@ -43,7 +43,7 @@ a sign says a lane could start from this ticket alone (dima, PK-468:W43–W49). 
 - on the sign: `x linear set FRM-N --add-label signed --state Todo` (out of Triage; a re-sign keeps a started state); then `sortOrder` (a move resets it)
 - **every sign regroups the execution order, the same turn** (dima, 2026-11-04), by [chunk-order.md](../lowtide/references/chunk-order.md); the `blocks` chain and `sortOrder` are rewritten, and the new order is printed
 - and a line appended to the ticket's `## signed` block, `✍️ signed <YYYY-MM-DD> · body <hash>` (the block's format: `clio:pm` `references/body.md`)
-  - `node script/ticket-sign.ts <id> signed|re-signed|changed '<what>'` stamps a fresh fetch, prints the write; a dry `x lane dispatch` proves it
+  - `bun script/ticket-sign.ts <id> signed|re-signed|changed '<what>'` stamps a fresh fetch, prints the write; a dry `x lane dispatch` proves it
   - a line in the block is never edited: history is how a lane gets debugged
 
 - **every body write to a signed ticket appends its `## signed` line in the same write** (o109), a wish re-fold and a moved want included; an edit no line covers (his own in the linear app) shows at dispatch, its hash off the last line's

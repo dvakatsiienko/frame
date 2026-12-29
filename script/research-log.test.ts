@@ -23,7 +23,7 @@ function setup() {
     '# ui sdk refresh\n\nwish: PK-9\ntopics: ui-sdk, shadcn\n',
   );
   const run = (...args: string[]) =>
-    execFileSync('node', [ script, ...args ], {
+    execFileSync('bun', [ script, ...args ], {
       encoding: 'utf8',
       env:      { ...process.env, RESEARCH_LOG_DIR: logDir },
       timeout:  10_000,
@@ -97,6 +97,27 @@ describe('research-log', () => {
     const bare = join(mkdtempSync(join(tmpdir(), 'research-log-')), 'b.md');
     writeFileSync(bare, '# no topics\n');
     expect(() => run('stub', bare)).toThrow(/topics/);
+  });
+
+  it('check reds a closed entry whose papers are owed, and passes one that tells them', () => {
+    const { brief, logDir, run } = setup();
+    writeFileSync(brief, '# q\n\ntopics: agents\npapers: yes\n');
+    const path = run('stub', brief).trim();
+    const stub = readFileSync(path, 'utf8');
+    expect(stub).toContain('papers: yes');
+    expect(run('check')).toBe('');
+    const closed = stub.replace('verdict: pending', 'verdict: kept');
+    writeFileSync(path, closed);
+    expect(() => run('check')).toThrow(/has no «## papers» section/);
+    writeFileSync(path, `${ closed }\n## papers\n\n## next\n\ntext\n`);
+    expect(() => run('check')).toThrow(/has no «## papers» section/);
+    writeFileSync(path, `${ closed }\n## papers\n\n- one paper adds this\n`);
+    expect(run('check')).toBe('');
+    writeFileSync(
+      join(logDir, `${ today }-food.md`),
+      closed.replace('papers: yes', 'papers: no — cooking'),
+    );
+    expect(run('check')).toBe('');
   });
 
   it('check reds a stub pending from an earlier day and passes one from today', () => {

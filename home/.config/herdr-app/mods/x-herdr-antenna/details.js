@@ -14,15 +14,15 @@ export function duration(ms) {
   return h < 24 ? `${ h }h` : `${ Math.floor(h / 24) }d`;
 }
 
-/** @typedef {{ state: 'working' | 'waiting' | 'idle', since: number }} Activity */
+/** @typedef {import('./thread-facts.js').Activity} Activity */
 
 /**
  * a row's dot, by the one rule of `stateOf`, and its time from the state file (FRM-618 slice D): working breathes with
- * no time, waiting and idle say since when
+ * no time, stuck, waiting and idle say since when
  * @param {string} status herdr's status for the terminal
  * @param {Activity | null} activity the deck's fact, read from the state file
  * @param {number} now
- * @returns {{ dot: 'working' | 'waiting' | 'idle' | 'blocked', time: string | null }}
+ * @returns {{ dot: import('./thread-facts.js').ThreadState, time: string | null }}
  */
 export function activityShown(status, activity, now) {
   const dot = stateOf(activity, status);
@@ -30,13 +30,22 @@ export function activityShown(status, activity, now) {
   return {
     dot,
     time:
-      activity && (dot === 'waiting' || dot === 'idle')
+      activity && (dot === 'stuck' || dot === 'waiting' || dot === 'idle')
         ? `${ dot } ${ duration(now - activity.since) }`
         : null,
   };
 }
 
-/** @typedef {{ activity: Activity | null, bandTaken: number, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
+/**
+ * whether ❄️ stands by a row's name: its cache is gone, as its stash counts it, and no turn runs
+ * @param {Pick<Facts, 'coldAt'> | null} facts @param {string} dot @param {number} now
+ */
+export const isColdShown = (facts, dot, now) =>
+  (dot === 'idle' || dot === 'waiting') &&
+  typeof facts?.coldAt === 'number' &&
+  now >= facts.coldAt;
+
+/** @typedef {{ activity: Activity | null, bandTaken: number, coldAt: number | null, context: number | null, effort: string | null, hasHandoff: boolean | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**
  * a thread's facts as the deck publishes them, each kept only in the shape a row draws; null when it publishes none
@@ -48,8 +57,10 @@ export function rowFacts(published, isFresh = true) {
   if (!published) return null;
   const {
     bandTaken,
+    coldAt,
     context,
     effort,
+    hasHandoff,
     hotHours,
     isHot,
     isHotOwn,
@@ -63,19 +74,21 @@ export function rowFacts(published, isFresh = true) {
   return {
     activity:
       isFresh &&
-      [ 'working', 'waiting', 'idle' ].includes(state) &&
+      [ 'stuck', 'working', 'waiting', 'idle' ].includes(state) &&
       typeof since === 'number'
         ? { since, state }
         : null,
-    bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
-    context:   typeof context === 'number' ? context : null,
-    effort:    typeof effort === 'string' ? effort : null,
-    hotHours:  typeof hotHours === 'number' ? hotHours : null,
-    isHot:     isHot === true,
-    isHotOwn:  isHotOwn === true,
-    model:     typeof model === 'string' ? model : null,
-    sid:       typeof sid === 'string' ? sid : null,
-    wait:      isFresh && typeof wait === 'string' ? wait : null,
+    bandTaken:  typeof bandTaken === 'number' ? bandTaken : 0,
+    coldAt:     isFresh && typeof coldAt === 'number' ? coldAt : null,
+    context:    typeof context === 'number' ? context : null,
+    effort:     typeof effort === 'string' ? effort : null,
+    hasHandoff: isFresh && typeof hasHandoff === 'boolean' ? hasHandoff : null,
+    hotHours:   typeof hotHours === 'number' ? hotHours : null,
+    isHot:      isHot === true,
+    isHotOwn:   isHotOwn === true,
+    model:      typeof model === 'string' ? model : null,
+    sid:        typeof sid === 'string' ? sid : null,
+    wait:       isFresh && typeof wait === 'string' ? wait : null,
   };
 }
 

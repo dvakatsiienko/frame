@@ -26,8 +26,8 @@ probe_run() {
   (cd "$(dirname "$0")/../.." && BOOT_PROBE=1 timeout 60 claude -p 'reply with only the commit hash named in the sys-settings-drift memory leaf, or NONE' --model haiku --output-format json 2>/dev/null) \
     | jq -r '[(.result // "nothing"), ((.usage.input_tokens // 0) + (.usage.cache_read_input_tokens // 0) + (.usage.cache_creation_input_tokens // 0))] | @tsv'
 }
-(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
 if [ -z "$COMPACT" ]; then
+  (cd "$HOME/frame" && bun "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
   probe_run > "$EARLY/probe" & probe_pid=$!
   "$(dirname "$0")/watch-ci.sh" --boot > "$EARLY/ci" 2> "$EARLY/ci-err" & ci_pid=$!
 fi
@@ -73,14 +73,16 @@ else
   fail "inbox unreadable (icloud not mounted?)"
 fi
 
+echo "-- news for dima: his return opens with \`x operator-updates --check\`, marked seen on his answer --"
+
 # the resident roadmap outline, refreshed in both modes: memory/_roadmap.md rides the barrel import
 "$HOME/frame/_clio/.claude/hooks/roadmap-prefetch.sh" --outline > /dev/null
 
 if [ -z "${COMPACT:-}" ]; then
 # jev is snoozed: its vet and health read return with it (until: FRM-681)
 # echo "-- jev vet (bun run jev:vet ok|miss <flow> <note> records a verdict; a miss restarts the window) --"
-# node "$HOME/frame/script/jev-vet.ts" 2>/dev/null || fail "jev vet registry unreadable"
-# health=$(timeout 15 "$HOME/frame/script/op-run.sh" node "$HOME/frame/script/jev-report.ts" --health 2>&1) && echo "jev health: $health" || fail "jev: ${health:-probe did not run}"
+# bun "$HOME/frame/script/jev-vet.ts" 2>/dev/null || fail "jev vet registry unreadable"
+# health=$(timeout 15 "$HOME/frame/script/op-run.sh" bun "$HOME/frame/script/jev-report.ts" --health 2>&1) && echo "jev health: $health" || fail "jev: ${health:-probe did not run}"
 
 
 roadmap=$("$HOME/frame/_clio/.claude/hooks/roadmap-prefetch.sh")
@@ -107,11 +109,6 @@ due_lines=$(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌' | while IF
   [ -n "$d" ] && [[ ! "$d" > "$today" ]] && printf '%s\n' "${line:0:220}"
 done)
 [ -n "$due_lines" ] && echo "$due_lines" || echo "none"
-# a dated ⏰ line with no due: field would sit silent forever
-while IFS= read -r line; do
-  grep -qE '^⏰ [^ ]+ [0-9]{4}-[0-9]{2}-[0-9]{2}:' <<<"$line" && ! grep -qE 'due: [0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line" &&
-    fail "reminder with a date and no due: field: ${line:0:80}"
-done < <(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌')
 # an undated ⏰ line was never raised again: tart sat from 28 Sep to 17 Dec (dima's o4 tick)
 while IFS= read -r line; do
   grep -qE 'due: [0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line" || fail "reminder with no due: review date (≤30 days out): ${line:0:80}"
@@ -150,9 +147,8 @@ done; fi
 if [ -z "${COMPACT:-}" ]; then
 echo "-- renovate + the apps lane (clio:evergreen) --"
 for repo in bytes frame; do
-  gh pr list -R "dvakatsiienko/$repo" --search 'author:app/x-renovate' --json number,createdAt 2>/dev/null \
-    | jq -r --arg r "$repo" 'if length == 0 then "\($r): 0" else "\($r): \(length) open · oldest \(min_by(.createdAt).createdAt[:10])" end' \
-    || fail "gh unreachable for renovate/$repo"
+  prs=$(gh pr list -R "dvakatsiienko/$repo" --search 'author:app/x-renovate' --json number,createdAt 2>/dev/null) || { fail "gh unreachable for renovate/$repo"; continue; }
+  printf '%s' "$prs" | jq -r --arg r "$repo" 'if length == 0 then "\($r): 0" else "\($r): \(length) open · oldest \(min_by(.createdAt).createdAt[:10])" end'
   # renovate asks for hourly runs, but github fires few (25 h apart on 2–3 Dec); n8n wakes it every 6 h,
   # so 36 h of a still dashboard means it stopped (Mend sat silent on bytes 10-13 → 10-28; dima o16, 3 Dec)
   dash=$(gh issue list -R "dvakatsiienko/$repo" --author app/x-renovate --search 'Dependency Dashboard' --json updatedAt 2>/dev/null | jq -r 'max_by(.updatedAt).updatedAt // empty')
@@ -187,7 +183,7 @@ elif [[ "$apps_line" == *"DUE today"* ]]; then
     echo "🧬 evergreen turn: first under the flyways — turn 2 is evergreen (clio:evergreen)"
   else
     # pocket-add exits 1 when its trailing pocket-check is red for any item, so the seed is judged by the pocket
-    node "$HOME/frame/_clio/script/pocket-add.ts" "🧬 evergreen turn — $(date +%Y-%m-%d)" --priority now --top --size xs --due "$(date +%Y-%m-%d)" -d "seeded by the boot digest: the apps lane due. run clio:evergreen; done when its § the day completes." >/dev/null 2>&1
+    bun "$HOME/frame/_clio/script/pocket-add.ts" "🧬 evergreen turn — $(date +%Y-%m-%d)" --priority now --top --size xs --due "$(date +%Y-%m-%d)" -d "seeded by the boot digest: the apps lane due. run clio:evergreen; done when its § the day completes." >/dev/null 2>&1
     seeded && echo "🧬 evergreen turn: seeded first under the flyways — turn 2 is evergreen (clio:evergreen)" || fail "evergreen turn: pocket-add wrote nothing"
   fi
 fi
@@ -202,7 +198,7 @@ if [ "$vulns" = 0 ] && ! printf '%s\n' "$vuln" | grep -q '^No vulnerabilities fo
 elif [ "$vulns" = 0 ]; then echo "x/go: no reachable vulns"; else echo "x/go: $vulns reachable vulns — fixed in: $(printf '%s\n' "$vuln" | sed -n 's/.*Fixed in: //p' | sort -u | tr '\n' ' ')"; fi
 else
 # a compact waits on this hook: the network rows took 12 of its 18.6 s (FRM-483), and the running watches hold what they'd say
-echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, init ctx; the whole digest: boot-prefetch.sh --"
+echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, the wish audit (each write is checked already), init ctx; the whole digest: boot-prefetch.sh --"
 fi
 
 echo "-- usage (x-mod-stash writes rate_limits to shelf/fleet/cc-usage-window.json on every session.measure, terminal and desktop) --"
@@ -214,8 +210,13 @@ jq -r --argjson now "$(date +%s)" '
   | "weekly \(.rate_limits.seven_day.used_percentage // "?") % · pace \($pace // "?") % · resets in \(left($r // $now))"
   + " · 5h \(.rate_limits.five_hour.used_percentage // "?") %"
   + " · read " + ((($now - .written_at) / 60 | floor) as $m | if $m < 60 then "\($m) min ago" else "\($m / 60 | floor) h ago" end)
-  + (if ($now - .written_at) > 1800 then " (stale: x-mod-stash writes it on every session.measure — `get_usage` is live)" else "" end)' "$HOME/.claude/shelf/fleet/cc-usage-window.json" 2>/dev/null \
-  || fail "no usage file — x-mod-stash has not measured yet (shelf/fleet/cc-usage-window.json)"
+  + (if ($now - .written_at) > 1800 then " (stale: x-mod-stash writes it on every session.measure — `get_usage` is live)" else "" end)' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null \
+  || fail "no usage file — x-mod-stash has not measured yet (shelf/cc-usage-window.json)"
+# spare usage: from the week's third day, 20 points or more under his pace, with a day left to use them
+jq -r --argjson now "$(date +%s)" '
+  .rate_limits.seven_day as $w | ($w.resets_at // $now) as $r | (($now - ($r - 604800)) / 86400) as $day
+  | select($day >= 2 and $r - $now > 86400 and ($day * 100 / 7) - ($w.used_percentage // 100) >= 20)
+  | "🧰 spare usage this week: offer him one procedure off clio:system-checkup § optimize, with its price"' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null
 
 "$HOME/frame/script/credit-run.sh" status || fail "credit-run.sh status did not run"
 
@@ -229,6 +230,8 @@ for repo in "$HOME/frame" "$HOME/projects/bytes"; do
     [ "$ahead" = 0 ] && echo "$name: in sync" || echo "$name: ahead $ahead, push pending"
     continue
   fi
+  # a lane swaps its running apps on its own hour; a pull here put newer files under a live server (24 Dec)
+  [ -n "${COMPACT:-}" ] && { echo "$name: behind $behind, NOT pulled — a compact never pulls"; continue; }
   branch=$(git -C "$repo" branch --show-current)
   if [ "$branch" != main ] || [ "$ahead" != 0 ] || [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
     echo "$name: behind $behind, NOT pulled — branch $branch · ahead $ahead · tracked changes: $(git -C "$repo" status --porcelain --untracked-files=no | wc -l | tr -d ' ')"
@@ -285,56 +288,55 @@ else
   echo "bytes checker not found — skipped"
 fi
 
-echo "-- gh watch (every github issue/pr link in _reminders.md and mods/workarounds.md + every issue dima filed outside his repos; a change prints once, state in gh-watch-seen.tsv) --"
-GH_SEEN="$HOME/.claude/shelf/seen/gh-watch-seen.tsv"
-touch "$GH_SEEN"
-# an authored issue is watched while open, plus the one boot that sees it close
-authored=$(timeout 15 gh search issues --author dvakatsiienko --limit 100 --json url,state \
-  --jq '.[] | select(.url | test("github.com/dvakatsiienko/") | not) | "\(.url) \(.state)"' 2>/dev/null |
-  while read -r u s; do
-    if [ "$s" = "open" ] || awk -F'\t' -v u="$u" '$1 == u && $2 ~ /^open/ { f = 1 } END { exit !f }' "$GH_SEEN"; then
-      printf '%s\n' "$u"
-    fi
-  done)
+echo "-- gh watch (every github issue/pr link in _reminders.md and mods/workarounds.md + every issue dima filed outside his repos: an open one gets a changedetector watch) --"
 CD_STORE="$HOME/.local/share/x-changedetector/data/changedetection.json"
 cd_key=$(jq -r '.settings.application.api_access_token // empty' "$CD_STORE" 2>/dev/null)
 cd_json=$(timeout 10 curl -sf -H "x-api-key: $cd_key" http://127.0.0.1:7390/api/v1/watch) || cd_json=""
-# one watcher per url: an issue changedetector watches is its alone, never pinged twice
 cd_issue_urls=$(printf '%s' "$cd_json" | jq -r '.[]?.url | sub("api.github.com/repos/"; "github.com/")' 2>/dev/null | grep -o 'https://github.com/[^/]*/[^/]*/\(issues\|pull\)/[0-9]*' | sort -u)
-gh_urls=$( { grep -ho 'https://github.com/[^/)]*/[^/)]*/\(issues\|pull\)/[0-9]*' "$HOME/frame/_clio/memory/_reminders.md" "$HOME/frame/home/.claude/plugin-x/mods/workarounds.md"; printf '%s\n' "$authored"; } | grep . | sort -u | comm -23 - <(printf '%s\n' "$cd_issue_urls"))
-gh_ok=0 gh_changed=0 gh_state=""
-# the fetches run 8 at a time (27 links one by one took 17 s of a 44 s boot, first system checkup 10-19)
-gh_now=$(printf '%s\n' "$gh_urls" | grep . | xargs -P 8 -I{} sh -c '
-  api=$(printf "%s" "$1" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
-  now=$(timeout 10 gh api "$api" --jq "[.state, (.state_reason // \"\"), (.pull_request.merged_at // \"\"), ([.labels[].name] | join(\",\")), (.comments | tostring)] | join(\" · \")" 2>/dev/null) && printf "%s\t%s\n" "$1" "$now"
-' _ {})
-while IFS=$'\t' read -r url now; do
-  [ -z "$url" ] && continue
-  gh_ok=$((gh_ok + 1))
-  gh_state="$gh_state$url	$now
-"
-  before=$(awk -F'\t' -v u="$url" '$1 == u { print $2 }' "$GH_SEEN")
-  if [ "$before" != "$now" ]; then
-    gh_changed=$((gh_changed + 1))
-    echo "🐙 $url — ${before:-new} → $now"
+if [ -z "$cd_json" ]; then
+  fail "gh watch: changedetector did not answer, no link was checked"
+else
+  gh_fails=$fails
+  authored=$(timeout 15 gh search issues --author dvakatsiienko --state open --limit 100 --json url \
+    --jq '.[].url | select(test("github.com/dvakatsiienko/") | not)' 2>/dev/null) ||
+    fail "gh watch: the search for dima's issues did not answer"
+  # «url reason» per unwatched url; a /pull/ link is watched under its /issues/ form
+  gh_want=$( {
+    grep -o 'https://github.com/[^/)]*/[^/)]*/\(issues\|pull\)/[0-9]*' "$HOME/frame/_clio/memory/_reminders.md" "$HOME/frame/home/.claude/plugin-x/mods/workarounds.md" |
+      sed -E 's#^.*/([^/:]+):(https:.*)$#\2 linked from \1#'
+    printf '%s\n' "$authored" | sed '/./!d; s/$/ filed by dima/'
+  } | awk 'NR == FNR { seen[$1] = 1; next } { key = $1; sub("/pull/", "/issues/", key) } !seen[key]++' <(printf '%s\n' "$cd_issue_urls" | sed 's#/pull/#/issues/#') -)
+  # 8 at a time; only a linked url needs a state read, the search returned open ones; a closed one is silent
+  gh_out=$(printf '%s\n' "$gh_want" | grep . | xargs -P 8 -I{} sh -c '
+    url=${1%% *} why=${1#* }
+    if [ "$why" != "filed by dima" ]; then
+      api=$(printf "%s" "$url" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
+      state=$(timeout 10 gh api "$api" --jq .state 2>/dev/null) || { echo "no state from github: $url"; exit 0; }
+      [ "$state" = open ] || exit 0
+    fi
+    if timeout 20 bun run --cwd "$HOME/frame" --silent x-changedetector:watch-add "$url" --why "$why" >/dev/null 2>&1; then
+      echo "👀 watch added: $url"
+    else
+      echo "watch-add failed: $url"
+    fi
+  ' _ {})
+  while read -r line; do
+    case "$line" in
+      "") ;;
+      "👀 "*) echo "$line" ;;
+      *) fail "gh watch: $line" ;;
+    esac
+  done <<< "$gh_out"
+  if [ -z "$gh_out" ] && [ "$fails" = "$gh_fails" ]; then
+    echo "every followed issue is in changedetector"
   fi
-done <<< "$gh_now"
-gh_total=$(printf '%s\n' "$gh_urls" | grep -c .)
-if [ "$gh_ok" -lt "$gh_total" ]; then
-  fail "gh watch: $gh_ok of $gh_total links answered"
-fi
-if [ "$gh_ok" -gt 0 ]; then
-  # a link that did not answer keeps its last known state, or its next answer reads as new
-  gh_missed=$(awk -F'\t' 'NR == FNR { got[$1] = 1; next } !($1 in got)' <(printf '%s' "$gh_state") "$GH_SEEN" | grep -F -f <(printf '%s\n' "$gh_urls" | grep .))
-  printf '%s%s\n' "$gh_state" "$gh_missed" > "$GH_SEEN"
-  if [ "$gh_changed" -eq 0 ]; then echo "$gh_ok watched, no change"; fi
 fi
 
 echo "-- x-changedetector (changed since last viewed; the key is the app's own, read from its datastore) --"
 if [ -n "$cd_json" ]; then
   # a watched issue fixed upstream (closed completed, or a merged pr) leaves the list, named once;
   # a duplicate or an unmerged close stays: the problem is not solved
-  # the checks run 8 at a time, like the gh watch above
+  # the checks run 8 at a time, like the watch adds above
   printf '%s\n' "$cd_issue_urls" | grep . | xargs -P 8 -I{} sh -c '
     api=$(printf "%s" "$1" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
     [ "$(timeout 10 gh api "$api" --jq "if .pull_request then (.pull_request.merged_at != null) else (.state_reason == \"completed\") end" 2>/dev/null)" = "true" ] &&
@@ -356,6 +358,15 @@ if [ -L "$HOME/.claude/settings.json" ]; then
 else
   fail "REAL FILE where the symlink belongs — silent divergence"
 fi
+
+echo "-- lane sweep (daily 13:20, what finished lanes left; what stays, with why: ~/.local/state/x/lane-sweep.json) --"
+jq -er '. as $all | ("frame", "projects/bytes") as $repo | (to_entries[] | select(.key | endswith("/" + $repo)) | .value) // null | . as $v
+  | if $v == null then "🔴 \($repo): no record" else
+    (now - ($v.at | fromdateiso8601)) as $age
+    | (if $age > 172800 then "🔴 no run for \($age / 3600 | floor) h, " elif ($v.isGreen | not) then "🔴 \($v.reds | join("; ")), " else "" end) as $bad
+    | "\($bad)\($repo | split("/") | last): \($v.gone | length) gone, \($v.stays | length) stay, last run \($v.at)",
+      ($v.stays[] | select(test("stays: changes in|on no remote")) | "  " + (capture("(?<name>[^/ ]+) stays: (?<why>.{0,60})") | "\(.name): \(.why)"))
+    end' "$HOME/.local/state/x/lane-sweep.json" 2>/dev/null || echo "🔴 lane-sweep.json does not read"
 
 echo "-- git-slim (agent shells fall back to brew's git silently, at about 20 % more cpu) --"
 if slim_check=$("$(dirname "$0")/../../../script/git-slim.sh" --check 2>&1); then
@@ -415,14 +426,17 @@ echo "📌 this hook proves the FILE chain in a fresh process; the running sessi
 
 fi
 
+if [ -z "${COMPACT:-}" ]; then
 echo "-- wish-loss audit (wish-cover --audit-week, reds only; each red fixed today) --"
 wait "$audit_pid"; audit_out=$(cat "$EARLY/audit"); audit_exit=$(cat "$EARLY/audit-exit")
 audit=$(printf '%s\n' "$audit_out" | grep -E $'\tred$')
-if [ "$audit_exit" != 0 ] && [ -z "$audit" ]; then fail "wish-loss audit did not finish: $(printf '%s\n' "$audit_out" | tail -1 | cut -c1-160)"
+if [ "$audit_exit" != 0 ] && [ "$audit_exit" != 2 ] && [ -z "$audit" ]; then fail "wish-loss audit did not finish: $(printf '%s\n' "$audit_out" | tail -1 | cut -c1-160)"
+elif [ "$audit_exit" = 2 ]; then fail "wish-loss audit: $(printf '%s\n' "$audit_out" | grep -cE $'\tnot checked$') draft(s) not checked, linear or the pocket did not answer"
 elif [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
+fi
 
 echo "-- test drives (bun run test-drive:check; a red runs clio:shape-test-drive § 4) --"
-if out=$(node "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then
+if out=$(bun "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then
   echo "$out"
 elif printf '%s\n' "$out" | head -1 | grep -q '^test-drive:check:'; then
   printf '%s\n' "$out" | head -1
@@ -432,8 +446,8 @@ else
   fail "test-drive:check could not run: $(printf '%s' "$out" | head -1)"
 fi
 
-echo "-- rest days (bun date-gates:push; an open one is asked on the board, clio:boot step 5) --"
-if out=$(bun "$HOME/frame/script/date-gates-push.ts" 2>&1); then echo "$out"; else fail "date-gates:push could not run: $(printf '%s' "$out" | head -1)"; fi
+echo "-- rest days (his days with no prompt; our dates move past them here, by themselves: clio:boot step 5) --"
+if out=$(bun "$HOME/frame/script/date-gates-push.ts" --all 2>&1); then echo "$out"; else fail "date-gates:push could not run: $(printf '%s' "$out" | head -1)"; fi
 
 echo "-- pocket (Backlog.md, _clio/script/pocket-check.ts; a red is drift to fix today, not a broken boot) --"
 # the halt archives the day's done items; one it missed, done before today, is archived here (PK-349:W1251)
@@ -446,11 +460,11 @@ for f in "$HOME"/frame/_clio/pocket/tasks/pk-*.md; do
   id=$(sed -n 's/^id: //p' "$f")
   (cd "$HOME/frame/_clio" && backlog task archive "$id" >/dev/null 2>&1) && echo "📦 $id archived: done $day, missed by the halt"
 done
-if out=$(node "$HOME/frame/_clio/script/pocket-check.ts" 2>&1); then
+if out=$(bun "$HOME/frame/_clio/script/pocket-check.ts" 2>&1); then
   echo "$out"
 elif [ -n "$out" ] && [ -z "$(printf '%s\n' "$out" | grep -vE '^(🔴|🟡) ')" ]; then
   # a 🟡 line is a note beside the reds (linear not read), never a red of its own
-  echo "🔴 $(printf '%s\n' "$out" | grep -c '^🔴 ') items off contract — \`node ~/frame/_clio/script/pocket-check.ts\` lists them"
+  echo "🔴 $(printf '%s\n' "$out" | grep -c '^🔴 ') items off contract — \`bun ~/frame/_clio/script/pocket-check.ts\` lists them"
   printf '%s\n' "$out" | head -5
 else
   fail "pocket-check could not run: $(printf '%s' "$out" | head -1)"

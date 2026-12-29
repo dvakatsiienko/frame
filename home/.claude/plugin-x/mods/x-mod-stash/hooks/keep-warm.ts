@@ -1,5 +1,11 @@
 import type { EngineInterface } from 'claude-code';
 
+import {
+  countHandoffAsk,
+  isHandoffAsked,
+  isHandoffDue,
+} from './last-handoff.ts';
+import { parkedLanes } from './pace-park.ts';
 import { isSeated, registry } from './roster.ts';
 import {
   currentId,
@@ -10,12 +16,14 @@ import {
   WING_ROLE,
 } from './session-identity.ts';
 import {
+  herdrRow,
   partsShown,
   readNumber,
   saveKnobNumber,
   setPartShown,
 } from './settings-store.ts';
 import {
+  hearOff,
   isTurnBusy,
   oweBack,
   selfSubmit,
@@ -28,6 +36,7 @@ import { errorText, resetObject } from './util.ts';
 import {
   isLineDue,
   isRungHeld,
+  isRungParked,
   isSameWindow,
   LIMIT_ROWS,
   limitResetOf,
@@ -214,10 +223,11 @@ export async function afkOffByTyping(
   if (await endAfkByTyping($, typedAt)) {
     // the turn already knows: its next step adds no «back from afk» line
     setTurnAfk(undefined);
+    hearOff(typedAt);
 
     return {
       at:   typedAt,
-      line: `${ afkOffLine(typedAt) }${ await shiftParks($) }`,
+      line: `${ afkOffLine(typedAt) }${ await returnTells($) }${ await shiftParks($) }`,
     };
   }
   const owedAt = await takeOffOwed($, typedAt);
@@ -226,7 +236,7 @@ export async function afkOffByTyping(
     ? undefined
     : {
         at:   owedAt,
-        line: `${ afkOffLine(owedAt) }${ await shiftParks($) }`,
+        line: `${ afkOffLine(owedAt) }${ await returnTells($) }${ await shiftParks($) }`,
       };
 }
 export type AfkOff = NonNullable<Awaited<ReturnType<typeof afkOffByTyping>>>;
@@ -238,14 +248,24 @@ export async function afkOffGivenBack($: EngineInterface, off: AfkOff) {
 const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
 // a turn that knew him away learns he is back
 export async function backNote($: EngineInterface) {
-  return `${ BACK_NOTE }${ await shiftParks($) }`;
+  return `${ BACK_NOTE }${ await returnTells($) }${ await shiftParks($) }`;
 }
-// a shift idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks
+// what waits for him opens his return, in the seats he talks to alone (FRM-786): the list keeps what he saw, so none is told twice
+export const RETURN_TELLS =
+  '. in a turn he started: answer him first, then one topic from `x operator-updates --check` and how many wait; in any other turn print nothing of it';
+async function returnTells($: EngineInterface) {
+  const role = (await selfRecord($).catch(() => undefined))?.role;
+
+  return role === MAIN_ROLE || role === WING_ROLE ? RETURN_TELLS : '';
+}
+// a seat idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks a shift and opens his list
 export async function shiftBackNote($: EngineInterface) {
   // 💨 pressed on again, its grace still running: he is leaving, not back
   if (await awayOf($)) return undefined;
 
-  return (await shiftParks($)) ? await backNote($) : undefined;
+  const isOwed = (await returnTells($)) || (await shiftParks($));
+
+  return isOwed ? await backNote($) : undefined;
 }
 // what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks.
 // a 💨 the clock had turned on never started the shift, so its end parks nothing; the turn's own memory holds his press
@@ -277,6 +297,12 @@ async function takeOffOwed($: EngineInterface, typedAt: number) {
     return undefined;
   }
 }
+// herdr's row «turns off by itself», the one its idle clock reads for a touch; off, only his own press ends 💨
+async function isEndedByItself($: EngineInterface) {
+  const home = (await homeDir($).catch(() => undefined)) ?? '';
+
+  return (await herdrRow($, home, 'stash.afk.clock.off')) !== false;
+}
 // his typing at `typedAt` ends 💨 when its grace has passed, inside the grace it is kept as his last typing; whether
 // 💨 went off
 async function endAfkByTyping($: EngineInterface, typedAt: number) {
@@ -290,6 +316,7 @@ async function endAfkByTyping($: EngineInterface, typedAt: number) {
 
       return false;
     }
+    if (!(await isEndedByItself($))) return false;
     // his typing's own time: a 💨 press he made after it, read in the same poll, still wins
     await setAfk($, false, 'hand', typedAt);
 
@@ -336,38 +363,16 @@ export const POLL_MS = 4000;
 export const MINUTE_MS = 60_000;
 // the prompt cache's own lifetime
 const CACHE_MS = 60 * MINUTE_MS;
-// a parked thread's keep-hot reply, one emoji of these (FRM-752): dima's handpicked set first (x:top-seven § emojis),
-// then one bright fill; the ping stays one fixed string, so prompt-notes knows it and the cache warms the same
-export const KEEP_HOT_EMOJI = [
-  '🐋',
-  '🐬',
-  '🐠',
-  '🫍',
-  '🦈',
-  '🐆',
-  '🪶',
-  '🐉',
-  '🐦‍🔥',
-  '🪸',
-  '🌼',
-  '🌻',
-  '🌞',
-  '🌘',
-  '🌗',
-  '🌔',
-  '🪐',
-  '💫',
-  '💨',
-  '🛼',
-  '🫟',
-  '🎑',
-  '🌠',
-  '🌌',
-  '🧞‍♂️',
-  '🦅',
-  '🌈',
-] as const;
-export const PING = `x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: ${ KEEP_HOT_EMOJI.join(' ') }`;
+// every ping opens so, a build's before this one too: one it sent just before a reload is still a ping
+const PING_HEAD = 'x-mod-stash keep-hot ping: ';
+// what a parked thread answers (FRM-729:W33); one fixed string, so the cache warms the same each time
+const PING_ANSWER =
+  'answer with 🔥 and one small true surprise (a food or game fact, a Claude Code trick) under 12 words, never a question, nothing else; a new one each time';
+export const PING = `${ PING_HEAD }${ PING_ANSWER }`;
+// the last ping of a thread that leaves no handoff: his «after 5 hours: the last ping asks the thread for a handoff»
+// (FRM-784:W8); a ping's turn, so the thread cools after it as after any other
+export const LAST_PING = `${ PING_HEAD }the last one before this thread goes cold. write your handoff now with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then ${ PING_ANSWER }`;
+export const isPingText = (text: string) => text.startsWith(PING_HEAD);
 // what waits for the thread when its ping is due (FRM-729:W10): his ready herdr rows and his ticks, taken, as one
 // prompt's text, with the door that puts them back; the wiring composes it, since this owner may not import a feature
 export type CatchUp = () => Promise<
@@ -377,8 +382,12 @@ let catchUp: CatchUp | undefined;
 export const holdCatchUp = (compose: CatchUp) => {
   catchUp = compose;
 };
-// a due ping that finds his words waiting becomes a real turn carrying them; else it stays the one-character ping
-async function sendPing($: EngineInterface, view: ViewDoors) {
+// a due ping that finds his words waiting becomes a real turn carrying them; else it stays the plain ping
+async function sendPing(
+  $: EngineInterface,
+  view: ViewDoors,
+  owesHandoff: boolean,
+) {
   const waiting = await catchUp?.().catch((err: unknown) => {
     $.ui.log(
       `x-mod-stash keep-hot: the catch-up was not read: ${ errorText(err) }`,
@@ -392,8 +401,19 @@ async function sendPing($: EngineInterface, view: ViewDoors) {
 
     return 'dropped';
   }
-  if (!waiting)
-    return selfSubmit($, 'keep-hot', PING, true, () => prepareTurn($, view));
+  if (!waiting) {
+    if (owesHandoff) await countHandoffAsk($, 1);
+    const sent = await selfSubmit(
+      $,
+      'keep-hot',
+      owesHandoff ? LAST_PING : PING,
+      true,
+      () => prepareTurn($, view),
+    );
+    if (owesHandoff && sent !== 'landed') await countHandoffAsk($, -1);
+
+    return sent;
+  }
   $.ui.log('x-mod-stash keep-hot: the ping carries what waited');
   const outcome: SubmitOutcome = await selfSubmit(
     $,
@@ -589,7 +609,16 @@ async function wakerDue(
       },
     };
   const numbers = await wakerNumbers($);
-  const rung = wakerRung(meter, told?.rung, numbers);
+  const lanes = await parkedLanes($, meter.resetsAt, told?.at);
+  // a park called in words since the last line stands like the waker's own
+  const isCalled = (lanes.calledAt ?? 0) > (told?.at ?? 0);
+  const rung = wakerRung(
+    meter,
+    isCalled ? 'park-over' : told?.rung,
+    numbers,
+    lanes.calledAt !== undefined ||
+      (lanes.isUnderRung && isRungParked(told?.rung)),
+  );
   // a held rung waits for the clock's reset, whatever a meter a few seconds off says
   const isPastReset = meter.resetsAt <= meter.now;
   if (kept && (!isSame || (!rung && !(isPastReset && isRungHeld(kept.rung)))))
@@ -597,7 +626,15 @@ async function wakerDue(
   if (!rung || rung === 'between') return undefined;
   // an alarm ends the window's ladder, whoever heard it
   if (was?.rung === 'stop' && rung !== 'stop') return undefined;
-  if (!isLineDue(rung, meter, told)) return undefined;
+  if (!(isCalled && rung === 'resume') && !isLineDue(rung, meter, told))
+    return undefined;
+  // the lanes it woke in the last hour are spending already
+  if (
+    rung === 'burn' &&
+    told?.rung === 'resume' &&
+    (told.at ?? 0) >= meter.resetsAt - numbers[ 'waker-burn' ] * MINUTE_MS
+  )
+    return undefined;
   const stored: WakerKept = {
     at:       meter.now,
     isAgain:  told?.rung === rung,
@@ -662,7 +699,7 @@ export async function wakerStep($: EngineInterface) {
 }
 
 // a hidden part is off whole, and its expiry runs only while shown, so a `since` it left behind means no shift
-export async function isShiftOn(
+async function isShiftOn(
   $: EngineInterface,
   key: { since?: number } | undefined,
 ) {
@@ -774,12 +811,14 @@ export async function seatDefaults(
 }
 
 // the wiring's share of every turn start: a ping armed before it never fires, the poll's state is read fresh, and the
-// turn keeps who holds 💨 while dima is afk
+// turn keeps who holds 💨 while dima is afk, or hears when it went off
 export async function prepareTurn($: EngineInterface, view: ViewDoors) {
   state.hotRun = {};
   await view.load();
+  const away = await afkInEffect($).catch(() => undefined);
+  const kept = await readAfk($).catch(() => undefined);
 
-  return afkInEffect($).catch(() => undefined);
+  return { away, offAt: kept?.on ? undefined : kept?.at };
 }
 
 // a stray thread stays warm 5 h of pings, about one rewrite of its cache (a read is 0.1×, a write 1.25×); a clio seat
@@ -800,6 +839,16 @@ async function isCooled($: EngineInterface, now: number) {
   return now - state.realEndedAt >= (await coolHours($)) * HOUR_MS;
 }
 
+// no ping comes after one sent now, and the thread has no handoff to go cold with
+async function isHandoffOwed($: EngineInterface, now: number) {
+  const everyMs = (await readNumber($, 'hot-minutes')) * MINUTE_MS;
+
+  return (
+    (await isCooled($, now + everyMs)) &&
+    (await isHandoffDue($).catch(() => false))
+  );
+}
+
 export async function armHot($: EngineInterface, view: ViewDoors) {
   const mine = {};
   state.hotRun = mine;
@@ -812,7 +861,13 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
   if (since === undefined) return;
   // a cache past its hour is gone: a ping would pay a whole rewrite he never chose, so the next real turn re-arms
   if (now - since >= CACHE_MS) return;
-  const everyMs = (await readNumber($, 'hot-minutes')) * MINUTE_MS;
+  // asked and none came: the second ask waits minutes, never the ping's whole hour
+  const isLate =
+    (await isHandoffAsked($).catch(() => false)) &&
+    (await isHandoffOwed($, now));
+  const everyMs = isLate
+    ? HOT_RETRY_MS
+    : (await readNumber($, 'hot-minutes')) * MINUTE_MS;
   $.clock.after(Math.max(0, since + everyMs - now), () =>
     fireHot($, view, mine, since),
   );
@@ -829,7 +884,9 @@ async function fireHot(
   if (!state.hot && !(await isAfkWarm($))) return;
   if (!(await partsShown($))('stash.hot')) return;
   const now = await $.clock.now();
-  if (now - since >= CACHE_MS || (await isCooled($, now))) return;
+  if (now - since >= CACHE_MS) return;
+  const owesHandoff = await isHandoffOwed($, now);
+  if (!owesHandoff && (await isCooled($, now))) return;
   // a spent 5h window takes no ping: it goes just past the reset, while the cache still lives then
   const m = await paceMeterOf($).catch(() => undefined);
   if (m && m.resetsAt > m.now && m.used >= 100) {
@@ -840,10 +897,10 @@ async function fireHot(
     return;
   }
   $.ui.log('x-mod-stash keep-hot: pinged the idle session');
-  const outcome = await sendPing($, view);
+  const outcome = await sendPing($, view, owesHandoff);
   // a ping that never went in tries again a few minutes on, never in a loop at once; its clock stays the last real
   // turn's end, so a cache that died meanwhile gets none
-  if (outcome === 'landed' || !state.hot) return;
+  if (outcome === 'landed' || (!state.hot && !(await isAfkWarm($)))) return;
   // the ping's own turn start took the token, so the retry holds a new one
   const retry = {};
   state.hotRun = retry;
@@ -883,9 +940,12 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
   if (m.now - turn.endedAt >= CACHE_MS) return;
   if (await isCooled($, m.now)) return;
   if (lateWindow === m.resetsAt) return;
+  const owesHandoff = await isHandoffOwed($, m.now);
+  // the handoff's own ping was the last one
+  if (!owesHandoff && (await isHandoffAsked($).catch(() => false))) return;
   lateWindow = m.resetsAt;
   $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
-  const outcome = await sendPing($, view);
+  const outcome = await sendPing($, view, owesHandoff);
   if (outcome !== 'landed') await armHot($, view);
 }
 

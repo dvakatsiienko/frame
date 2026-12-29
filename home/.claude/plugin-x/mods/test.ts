@@ -331,7 +331,7 @@ function indexOf(root: string, paths: string[]) {
 
 // the commit's memory lint, read here so an oversize memory line stops in seconds, not after a whole suite
 function isMemoryRed(root: string, script: string, paths: string[]) {
-  const lint = join(script, '../recipes/nurture-memory/scripts/memory-lint.ts');
+  const lint = join(script, '../recipes/nurture-memory/scripts/lint-memory.ts');
   if (!existsSync(lint)) return false;
   const { index } = indexOf(root, paths);
   const changed = git(
@@ -341,6 +341,8 @@ function isMemoryRed(root: string, script: string, paths: string[]) {
   )
     .split('\0')
     .filter(Boolean);
+  // the lint takes no files as a usage error
+  if (!changed.length) return false;
   const r = spawnSync('bun', [ lint, ...changed ], {
     cwd:   root,
     env:   { ...process.env, GIT_INDEX_FILE: index },
@@ -378,7 +380,7 @@ function modsIn(root: string, { dir, index }: { dir: string; index: string }) {
 // no mods test reads an .md, nor the list of an ask's areas, which clio edits live
 const isUnread = (path: string) => /\.md$|(^|\/)orbit-areas\.txt$/.test(path);
 
-// the mods a commit's staged paths touch. a path beside the mods is vitest's
+// the mods a commit's staged paths touch. a path beside the mods is `bun run test`'s
 export function touchedMods(changed: string[], all: string[]) {
   const touched = new Set(
     changed.filter((path) => !isUnread(path)).map((path) => path.split('/')[ 0 ]),

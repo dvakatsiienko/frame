@@ -30,6 +30,9 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 	}
 	lines = append(lines, roundsLine(frame, id))
 	lines = append(lines, treesLine(repo, plan, merged.laneRefs))
+	if plan.sweepErr != "" {
+		lines = append(lines, sweepFailed("other lanes' trees were not swept", plan.sweepErr))
+	}
 	lines = append(lines, mergedBranchesLine(main, id, merged.headRef, plan))
 	if branch, stands := branchLine(plan, merged); stands {
 		lines = append(lines, branch)
@@ -103,7 +106,7 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 		if read.Merged {
 			merged.mergedHead = read.Head.Sha
 		}
-		line.ok, line.detail, line.fix = read.Merged, "#"+pr+" merged", "x lane merge-auto "+pr+" --apply"
+		line.ok, line.detail, line.fix = read.Merged, "#"+pr+" merged", "x lane land-on-main "+pr+" --apply"
 		if !read.Merged {
 			line.detail = "#" + pr + " is not merged"
 		}
@@ -120,8 +123,33 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 	} else {
 		merged.commits = ticketCommits(repo, id)
 		line.ok, line.detail, line.fix = len(merged.commits) > 0, plural(len(merged.commits), "commit")+" for "+id+" on origin/main", "land "+id+"'s commits on main, or pass --pr <n>"
+		if line.ok {
+			brought := broughtFor(repo, merged.commits)
+			if line.ok = standsOnMain(repo, id, brought, cmp.Or(issue.verified(), brought[0]), line); !line.ok {
+				merged.commits = nil
+			}
+		}
 	}
 	return merged, nil
+}
+
+// broughtFor is what a ticket's rows brought main, the newest first. git's revert repeats the subject it takes back, the ticket's id
+// too, so a revert is asked about and is no work of the ticket, unless it is all the ticket has
+func broughtFor(repo string, rows []string) (brought []string) {
+	var all []string
+	mentions, _ := mentionsIn(repo, gitSha(repo, "origin/main"))
+	for _, row := range rows {
+		name, _, _ := strings.Cut(row, " ")
+		sha := gitSha(repo, name)
+		all = append(all, sha)
+		if !slices.ContainsFunc(mentions, func(m mention) bool { return m.isUndo && m.sha == sha }) {
+			brought = append(brought, sha)
+		}
+	}
+	if len(brought) == 0 {
+		return all
+	}
+	return brought
 }
 
 // the line and the spec files it read
@@ -164,38 +192,38 @@ func roundsLine(frame, id string) landedLine {
 	return rounds
 }
 
-// sets plan.clean, which mergedBranchesLine reads, and plan.unlocks
+// sets plan.clean and plan.swept, which mergedBranchesLine reads
 func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 	id, main := plan.id, plan.main
 	trees := landedLine{name: "trees", ok: true, detail: "no lane tree under .claude/worktrees/"}
-	plan.clean, plan.unlocks, plan.swept = nil, nil, nil
+	plan.clean, plan.swept, plan.staying = nil, nil, nil
 	var notes, infos []string
 	found, terr := laneTrees(main, repo, id, refs)
 	for _, tree := range found {
 		switch {
 		case tree.reason == "" && tree.staleLock != "":
-			plan.clean, plan.unlocks = append(plan.clean, tree.path), append(plan.unlocks, tree.path)
+			plan.clean = append(plan.clean, tree)
 			notes = append(notes, home(tree.path)+" is clean, its stale lock ("+tree.staleLock+") unlocked and the tree decamped on --apply")
 			continue
 		case tree.reason == "":
-			plan.clean = append(plan.clean, tree.path)
+			plan.clean = append(plan.clean, tree)
 			notes = append(notes, home(tree.path)+" is clean, decamped on --apply")
 			continue
 		}
-		if tree.other {
-			infos = append(infos, home(tree.path)+" stays: "+tree.reason)
-			continue
-		}
-		notes = append(notes, home(tree.path)+" stays: "+tree.reason)
-		if trees.fix == "" {
-			trees.fix = "settle " + home(tree.path) + " (" + tree.reason + "), then x lane decamp " + home(tree.path) + " --apply"
-		}
+		stays := landedLine{name: "trees", detail: home(tree.path) + " stays: " + tree.reason,
+			fix: "settle " + home(tree.path) + " (" + tree.reason + "), then x lane decamp " + home(tree.path) + " --apply"}
+		plan.staying = append(plan.staying, stays)
+		notes = append(notes, stays.detail)
+		trees.fix = cmp.Or(trees.fix, stays.fix)
 	}
 	// the plan names what the sweep takes on --apply, so his yes covers every tree it removes (FRM-729 F)
-	if gone, _, serr := sweepTrees(main); serr == nil {
-		for _, tree := range gone {
-			if !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree }) {
-				infos = append(infos, home(tree)+" is done, swept on --apply")
+	plan.sweepErr = ""
+	if swept, serr := sweptTrees(main); serr != nil {
+		plan.sweepErr = serr.Error()
+	} else {
+		for _, tree := range swept {
+			if tree.reason == "" && !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree.path }) {
+				infos = append(infos, home(tree.path)+" is done, swept on --apply")
 				plan.swept = append(plan.swept, tree)
 			}
 		}
@@ -216,6 +244,11 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 		}
 	}
 	return trees
+}
+
+// a sweep that fails never holds a landing, and never goes unsaid: it stands among the chores left
+func sweepFailed(said, why string) landedLine {
+	return landedLine{name: "sweep", ok: true, isChore: true, detail: "⚠ " + said + ": " + oneLine(why), fix: "x lane decamp --sweep"}
 }
 
 func branchLine(plan *landedPlan, merged mergedRead) (line landedLine, stands bool) {

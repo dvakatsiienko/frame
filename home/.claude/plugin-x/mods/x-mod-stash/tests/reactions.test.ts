@@ -28,7 +28,7 @@ import { type Engine, expect, test } from './shared-boot.ts';
 
 // FRM-582: his emoji on a herdr bubble join the thread's next turn as their own line, never a wake
 const YES =
-  'yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask';
+  'yes: that proposal only; a push, delete, merge, post or payment needs its orbit ask, or your message quoting that one command';
 const react = (
   id: string,
   emoji: string,

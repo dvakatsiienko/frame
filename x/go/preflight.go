@@ -60,7 +60,8 @@ func briefPreflight(r *Run, args []string, flags Flags) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	paths, section := ticketSpecOf(id, repo).binding()
+	spec := ticketSpecOf(id, repo)
+	paths, section := spec.binding()
 	if len(paths) > 1 {
 		return nil, &Fail{Refused: true, Msg: id + " has a section in " + specList(paths) + " — one spec binds a ticket",
 			Next: "remove the stale section, then x brief preflight " + id + " --repo " + repo}
@@ -70,6 +71,16 @@ func briefPreflight(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	found, exits, from, fix := read.found, read.exits, read.from, read.fix
+	// a moved text is a finding of its own; a clio step has no spec, and a ticket already sent to its lane was read as it started
+	if why := spec.unsealed(id, body); why != "" && spec.bound == nil && !isLaneMain(body) && !opensLine(body, heldDispatch(body)) {
+		seal := "`wish: " + id + " · body " + bodySignHash(body) + "`"
+		if len(spec.sections) == 0 {
+			fix = "write «## " + id + " — …» in .scratch/<feature>/spec.md, its exit lines and the line " + seal
+		} else {
+			fix = "write the line " + seal + " in " + from
+		}
+		found = append(found, finding{1 + strings.Count(section, "\n") - strings.Count(strings.TrimLeft(section, "\n"), "\n"), "seal", "spec", why + ": " + fix})
+	}
 
 	// a ticket's commit has no line, so it sorts after every line
 	slices.SortStableFunc(found, func(a, b finding) int { return cmp.Compare(lineOrLast(a), lineOrLast(b)) })
@@ -153,7 +164,7 @@ func preflightFindings(repo, id, body string, paths []string, section string, st
 			if !numbered.MatchString(line.text) {
 				found = append(found, finding{line.n, "lint", "exit line", "has no number for sixth sense to grade it by"})
 			}
-			if !surface.MatchString(line.group) && !postMerge.MatchString(line.group) {
+			if !namesSurface(line.group) {
 				found = append(found, finding{line.n, "lint", "exit line", "names no surface (a path, a port or a command in backticks) and no «post-merge»"})
 			}
 			if twoOwners(line.group) {
@@ -513,14 +524,11 @@ type commandRef struct {
 // declared by the ticket anywhere in its body, not only under exit
 func exitCommands(body string) (refs []commandRef, newSpans, newFlags map[string]bool) {
 	newSpans, newFlags = map[string]bool{}, map[string]bool{}
-	fenced, inExit := false, false
+	inExit := false
+	fenced := fencedLines(body)
 	for i, line := range strings.Split(body, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "```") {
-			fenced = !fenced
-			continue
-		}
-		if fenced {
-			if inExit {
+		if fenced[i] {
+			if inExit && !fenceLine.MatchString(line) {
 				refs = append(refs, commandRef{i + 1, strings.TrimPrefix(strings.TrimSpace(line), "$ ")})
 			}
 			continue
@@ -661,6 +669,11 @@ func verbOf(token string, verbs []string) string {
 	return ""
 }
 
+// what an exit line is graded by: a surface to look at, or a word that it is read after the merge
+func namesSurface(group string) bool {
+	return surface.MatchString(group) || postMerge.MatchString(group)
+}
+
 // clio's half beside a surface outside _clio/ (FRM-355's exit 6 always graded «pending»)
 func twoOwners(group string) bool {
 	// a quoted «clio» is a word, never an owner; a backticked _clio/ path or clio:* skill is clio's half
@@ -682,13 +695,21 @@ func lineOrLast(f finding) int {
 	return f.Line
 }
 
-// stepLinePrefix opens a quick lane's step line: «step 3 of», «step 53a of», «steps 51 to 52g of»; the id and its not-a-digit end follow
-const stepLinePrefix = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
+// the line that says whose a commit is: «step 3 of», «step 53a of», «steps 51 to 52g of»; «slice C of», «slice 6b of»,
+// «slices B and C of», «slice D rider of»; the id and its not-a-digit end follow
+const (
+	stepWords      = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
+	sliceWords     = `slices? [A-Z0-9][0-9]*[a-z]?( (and|to) [A-Z0-9][0-9]*[a-z]?)?( rider)? of `
+	stepLinePrefix = `(` + stepWords + `|` + sliceWords + `)`
+)
 
-func ticketLine(id string) string { return `(ticket: |` + stepLinePrefix + `)` + id + `([^0-9]|$)` }
+// a slice counts where it leads a line or a clause, never where another ticket's line only mentions it
+func ticketLine(id string) string {
+	return `(ticket: |` + stepWords + `|(^|[-:] )` + sliceWords + `)` + id + `([^0-9]|$)`
+}
 
 // ticketCommits lists origin/main's commits for id: a squashed pr's body carries «ticket: <id>», a quick lane's
-// body «step 3 of <id>» (x:cmt § 4), an older one its subject's parenthetical, «(FRM-459 step 20)»
+// body «step 3 of <id>» or «slice C of <id>» (x:cmt § 3), an older one its subject's parenthetical, «(FRM-459 step 20)»
 func ticketCommits(repo, id string) []string {
 	var commits []string
 	if got, _ := gitIn(repo, "log", "origin/main", "-E", "--grep="+ticketLine(id), "--format=%h %s"); got.ok && got.out != "" {

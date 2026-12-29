@@ -56,6 +56,7 @@ function world(lines: string[]) {
     reactionsOn:    () => [],
     room:           () => 700,
     sent:           { pathOf: () => null, relOf: () => null },
+    unloaded:       () => [],
     sideNotes:      () => [
       { explanation: 'why', line: 'a note', shownAt: SHOWN_AT, tag: 'x' },
     ],

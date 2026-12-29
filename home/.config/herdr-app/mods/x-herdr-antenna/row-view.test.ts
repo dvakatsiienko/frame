@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest';
 
 // herdr's elements are single-use: one added to a second parent throws, and the view keeps its last good draw
-const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
+const { drawnOf, element } = await vi.hoisted(
+  () => import('../_shared/herdr-fakes.ts'),
+);
 vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
 vi.mock('gpui-kit', () => ({ PathBuilder: { fill: element }, div: element }));
 // herdr's paint door is a global of its runtime
@@ -11,7 +13,15 @@ vi.mock('herdr', () => ({
   shared:   () => null,
 }));
 
-const { isMiniRow, rowBody } = await import('./row-view.js');
+const { isMiniRow, miniBody, rowBody } = await import('./row-view.js');
+const { holdEmoji } = await import('../_shared/emoji-names.js');
+holdEmoji({ 'cold-cache': '❄️' });
+
+/** the words an element draws, in order */
+const wordsIn = (el: unknown): string =>
+  (drawnOf(el)?.kids ?? [])
+    .map((kid) => (drawnOf(kid) ? wordsIn(kid) : String(kid)))
+    .join(' ');
 
 // dima, 10 Dec 09:42: a dragged row showed «this view could not be re-rendered»
 test.each([ true, false ])(
@@ -31,6 +41,56 @@ test.each([ true, false ])(
     expect(() => {
       for (let i = 0; i < 3; i++) body(element() as never);
     }).not.toThrow();
+  },
+);
+
+// FRM-784:W6
+test.each([
+  [ 'whole', rowBody ],
+  [ 'mini', miniBody ],
+])('a %s row wears ❄️ by its name, a cold thread alone', (_what, body) => {
+  const drawn = (isCold: boolean) => {
+    const el = element();
+    body({
+      context: null,
+      hot:     null,
+      idle:    null,
+      isCold,
+      more:    { idle: null, wait: null },
+      name:    'crow',
+      state:   'idle',
+      t:       {},
+      tail:    (line: unknown) => line,
+    } as never)(el as never);
+
+    return wordsIn(el);
+  };
+  expect(drawn(true)).toContain('crow ❄️');
+  expect(drawn(false)).not.toContain('❄️');
+});
+
+// FRM-784:W8: with the time off too, a cold thread that left none says so
+test.each([
+  [ 'idle 2h', true, 'no handoff 2h' ],
+  [ null, true, 'no handoff' ],
+  [ 'idle 2h', false, '2h' ],
+])(
+  'a row at %s, its handoff missing %s, ends in «%s»',
+  (idle, isHandoffMissing, end) => {
+    const el = element();
+    rowBody({
+      hasWaitLine: true,
+      hot:         null,
+      isHandoffMissing,
+      more:        { idle, wait: null },
+      name:        'crow',
+      state:       'idle',
+      t:           {},
+      tail:        (line: unknown) => line,
+    } as never)(el as never);
+    expect(wordsIn(el).replace(/ +/g, ' ').trim()).toMatch(
+      new RegExp(`🌘 idle ${ end }$`),
+    );
   },
 );
 

@@ -3,6 +3,7 @@
     {
       "example": "x lane commit msg.txt -- notes.txt",
       "gist": "git through the worktree gate",
+      "headings": ["code to main", "review", "a lane's record"],
       "name": "lane"
     },
     {
@@ -18,12 +19,22 @@
       "rawDoor": "x linear api"
     },
     {
+      "example": "x patch-md add-line FRM-1 --part wish --line-file line.md",
+      "gist": "one line into a file or a ticket",
+      "name": "patch-md"
+    },
+    {
       "example": "x fleet flow --days 14",
       "gist": "the fleet measuring itself",
       "name": "fleet"
     },
     {
-      "example": "x thread show 61711",
+      "example": "x operator-updates",
+      "gist": "what dima has not seen yet",
+      "name": "operator-updates"
+    },
+    {
+      "example": "x thread list",
       "gist": "a session's role, lane and ticket",
       "name": "thread"
     },
@@ -31,6 +42,11 @@
       "example": "x brief check brief.md --repo ~/frame",
       "gist": "a spawn brief read against its repo",
       "name": "brief"
+    },
+    {
+      "example": "x smn k h '🔥 firelink' ~/projects/bytes",
+      "gist": "start a thread, one key a question",
+      "name": "smn"
     },
     {
       "example": "x probe bare 'is it us or cc?'",
@@ -137,11 +153,11 @@
           "value": "plugin"
         },
         "dry": {
-          "description": "format, then run the commit's pre-commit and commit-msg gates on a temp index of HEAD plus the paths; HEAD and the index stay; a real commit on those bytes runs its index-copy gates no second time",
+          "description": "format, then run the commit's pre-commit and commit-msg gates on a temp index of HEAD plus the paths; HEAD and the index stay",
           "type": "boolean"
         },
-        "hold-unstaged": {
-          "description": "hold the unstaged and untracked files outside the named paths aside while the hooks run, then put them back byte for byte; a path a live peer holds stays in place, and a write that landed during the hold is never overwritten",
+        "push": {
+          "description": "then push the sha this call made, never waiting for github's ci (x lane push --wait-ci reads it); not with --dry, nor on a main that deploys",
           "type": "boolean"
         },
         "repo": {
@@ -150,9 +166,10 @@
           "value": "path"
         }
       },
+      "heading": "code to main",
       "name": "lane commit",
       "needsApply": false,
-      "purpose": "commit only the named paths, print the sha; on main their ci jobs run first; mid-merge concludes it; --repo <path> too",
+      "purpose": "commit only the named paths, print the sha; on main their ci jobs run first; ends a branch's merge; --repo <path> too",
       "replaces": ["home/.claude/plugin-x/bin/lane"],
       "steps": [
         "tree",
@@ -165,15 +182,15 @@
         "quotes",
         "ftr",
         "gates",
-        "hold",
         "ci",
         "commit",
-        "restore",
-        "refresh"
+        "owed-tests",
+        "refresh",
+        "push",
+        "verify"
       ],
       "touches": [
         "the installed plugins and the plugin cache under --bump on main, through claude plugin marketplace update and update",
-        "$X_STATE/gates-green.tsv: a green --dry's tree, read by a real commit of the same bytes",
         "$X_STATE/commit-logs/: a refused commit's whole hook log, the newest 20 kept"
       ]
     },
@@ -184,6 +201,7 @@
           "type": "boolean"
         }
       },
+      "heading": "code to main",
       "name": "lane push",
       "needsApply": true,
       "purpose": "push HEAD's sha to its branch and read the remote back; a frame worktree pushes from the main checkout",
@@ -201,6 +219,7 @@
           "name": "body-file"
         }
       ],
+      "heading": "code to main",
       "name": "lane pr-open",
       "needsApply": true,
       "purpose": "open a pr from the pushed branch onto main as the x-codie-cc app",
@@ -215,6 +234,7 @@
           "value": "sha"
         }
       },
+      "heading": "code to main",
       "name": "lane rebase-main",
       "needsApply": true,
       "purpose": "rebase a codie/* branch onto origin/main, push it with a lease on the sha read back; no merge commit",
@@ -247,6 +267,7 @@
           "value": "base"
         }
       },
+      "heading": "review",
       "name": "lane verify-tree",
       "needsApply": false,
       "purpose": "add a seeded worktree of a pr's head or a main sha; --revert proves its new tests red on base's source",
@@ -263,6 +284,7 @@
       ]
     },
     {
+      "heading": "code to main",
       "name": "lane merge-main",
       "needsApply": false,
       "purpose": "fetch and merge origin/main into this branch; a conflict prints the files and stops",
@@ -270,6 +292,7 @@
       "steps": ["fetch", "merge"]
     },
     {
+      "heading": "a lane's record",
       "name": "lane unlock",
       "needsApply": false,
       "purpose": "decrypt the git-crypt files of a worktree that holds ciphertext, so staging stops dying",
@@ -283,6 +306,7 @@
           "name": "path"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane seed",
       "needsApply": false,
       "purpose": "seed a hand-made frame worktree like EnterWorktree does: git-crypt unlock, mod types, install",
@@ -301,15 +325,26 @@
           "description": "print each worktree-* and codie/* branch with merged or not and its age; removes nothing, needs no --apply",
           "type": "boolean"
         },
+        "record": {
+          "description": "with --sweep --apply: write this repo's run, green or red, into the daily job's record",
+          "type": "boolean"
+        },
         "sweep": {
-          "description": "every tree under .claude/worktrees/ that landed's clean read passes, each that stays named with why; a clio-wing-* tree is never read; --apply removes them",
+          "description": "every tree under .claude/worktrees/ and every local codie/* and scratch/* branch whose work is on main or in a merged pr, each that stays named with why; a clio-wing-* tree is never read; --apply removes them, an app's own leftovers to the Trash first",
           "type": "boolean"
         }
       },
+      "heading": "a lane's record",
       "name": "lane decamp",
       "needsApply": true,
       "purpose": "remove a linked worktree and a fork's branch main holds, then point the shared lefthook shims back at the main checkout",
-      "steps": ["tree", "remove", "decamp", "hooks", "branch", "read"]
+      "steps": ["tree", "remove", "decamp", "hooks", "branch", "read"],
+      "touches": [
+        "~/.claude/sessions/ — who sits in a tree, read",
+        "~/.Trash — an app's own leftovers, a log or a cache, before their tree goes",
+        "~/.local/state/x/lane-sweep.json — with --record, the run's trees, branches and reds",
+        "github — a commit's prs, read; a merged codie/* branch on origin, deleted"
+      ]
     },
     {
       "args": [
@@ -345,6 +380,7 @@
           "value": "sid"
         }
       },
+      "heading": "a lane's record",
       "name": "lane dispatch",
       "needsApply": true,
       "purpose": "write a lane's dispatch marks on its signed or quick tickets; refuses an unsealed chunk; a re-run writes only new ones",
@@ -363,6 +399,10 @@
         }
       ],
       "flags": {
+        "needs-him": {
+          "description": "with the line for dima's list: it asks something of him, so it comes first until he saw it",
+          "type": "boolean"
+        },
         "pr": {
           "description": "the lane's pr number; without it the merge reads as the ticket's commits on origin/main",
           "type": "string",
@@ -372,8 +412,14 @@
           "description": "the repo the lane worked in; defaults to the repo of the cwd",
           "type": "string",
           "value": "path"
+        },
+        "tell": {
+          "description": "one plain line of what this gives dima, for his list of updates; without it the title goes in and stderr asks for the words",
+          "type": "string",
+          "value": "line"
         }
       },
+      "heading": "a lane's record",
       "name": "lane landed",
       "needsApply": true,
       "purpose": "print a merged lane's after-merge chores, met or red; --apply ticks its closing slice, archives the spec, decamps trees",
@@ -403,10 +449,11 @@
     {
       "args": [
         {
-          "description": "a lane-plan.md",
+          "description": "a lane-plan.md, or a ticket: the last written plan with a step of it",
           "name": "plan"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane plan-steps",
       "needsApply": false,
       "purpose": "list a lane plan's numbered steps, each done or open, its text and its ticket, as the glide card draws them; no network"
@@ -418,12 +465,32 @@
           "name": "lane"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane show",
       "needsApply": false,
       "purpose": "print one lane's scope, mode, ticket, coordinator and members by session id, derived from its live threads' records",
       "touches": [
         "~/.claude/sessions/ — the registry, read",
         "~/.claude/shelf/fleet/threads.json — the store, rewritten ($X_THREADS in tests)"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "the app's name, as the card draws it",
+          "name": "name"
+        },
+        {
+          "description": "its address on this mac, http://localhost:<port>",
+          "name": "url"
+        }
+      ],
+      "heading": "a lane's record",
+      "name": "lane app-link",
+      "needsApply": false,
+      "purpose": "put your running app's link on your lane's glide card; it leaves by itself once the server stops",
+      "touches": [
+        "~/.claude/shelf/fleet/threads.json — the calling thread's record, written ($X_THREADS in tests)"
       ]
     },
     {
@@ -437,14 +504,16 @@
         "from": {
           "description": "the stopped coordinator's session id, when the store no longer holds its record: its unread messages then count for --to",
           "type": "string",
-          "value": "<session id>"
+          "value": "session id"
         },
         "to": {
           "description": "the session that takes the lane: a coordinator, wing or tilde with a record",
+          "isRequired": true,
           "type": "string",
-          "value": "<session id>"
+          "value": "session id"
         }
       },
+      "heading": "a lane's record",
       "name": "lane takeover",
       "needsApply": false,
       "purpose": "move a lane's coordinator to another clio or tilde session, so its members' alarms and its unread messages reach it",
@@ -460,8 +529,9 @@
           "name": "pr"
         }
       ],
+      "heading": "review",
       "name": "lane review",
-      "needsApply": false,
+      "needsApply": true,
       "purpose": "re-request a ci review that judged an older commit than the pr head; at the 1-round cap, name dima's label instead",
       "steps": ["pr", "rounds", "request"],
       "touches": ["github — the pr's labels, as the x-codie-cc app"]
@@ -481,6 +551,7 @@
         }
       },
       "hidden": true,
+      "heading": "a lane's record",
       "name": "lane gate",
       "needsApply": false,
       "purpose": "commit-msg door: contract, skill growth and FTR.md checks; --held lints a local layer's verb purposes",
@@ -501,6 +572,7 @@
           "name": "body-file"
         }
       ],
+      "heading": "code to main",
       "name": "lane pr-body",
       "needsApply": true,
       "purpose": "write a file as the body of the numbered pr as the x-codie-cc app, then read it back",
@@ -510,9 +582,9 @@
     {
       "args": [
         {
-          "description": "the pr number, never inferred; only --override-off and --override-check go without it",
+          "description": "digits are a pr, never inferred; anything else is a branch with no open pr; only --override-off, --override-check and --brake-check go without it",
           "isOptional": true,
-          "name": "pr"
+          "name": "pr-or-branch"
         }
       ],
       "flags": {
@@ -521,12 +593,16 @@
           "type": "boolean"
         },
         "dima-ok": {
-          "description": "dima's word on a self-edit with no pre-approved sign or on a held pr: the same pr number, which x-mod-guard lets through only when his last typed prompt names it; a merge it never lifts the brake for, a --release-brake or --release-hold it releases",
+          "description": "dima's word on a self-edit with no pre-approved sign or on a held pr: the same pr number, taken as typed and proven by nothing, so only his prompt or tick naming that pr is a reason to type it; a merge it never lifts the brake for, a --release-brake or --release-hold it releases",
           "type": "string",
           "value": "pr"
         },
         "hold": {
           "description": "dima's hold: mark the pr and every open layer under it, so no door merges them without his word; nothing merges",
+          "type": "boolean"
+        },
+        "needs-him": {
+          "description": "with the line for dima's list: it asks something of him, so it comes first until he saw it",
           "type": "boolean"
         },
         "override-check": {
@@ -548,11 +624,21 @@
         "shift-only": {
           "description": "with --override-off: clear only a grant a shift set, so his own typed word stays",
           "type": "boolean"
+        },
+        "tell": {
+          "description": "one plain line of what this gives dima, for his list of updates; without it the title goes in and stderr asks for the words",
+          "type": "string",
+          "value": "line"
+        },
+        "wait-ci": {
+          "description": "after the landing wait for main's ci on it, up to 15 min, and in a repo that deploys for its own deploy; exit 0 green, 1 red, 3 no answer, each opening with what landed",
+          "type": "boolean"
         }
       },
-      "name": "lane merge-auto",
+      "heading": "code to main",
+      "name": "lane land-on-main",
       "needsApply": true,
-      "purpose": "merge a pr once its head is sixth-sense-clean, checks green, github would merge it, threads closed; else name the wait",
+      "purpose": "land a pr or a branch on main, or name what it waits on; a pr needs a clean, green checks and closed threads",
       "steps": [
         "pr",
         "layers",
@@ -570,6 +656,7 @@
       ],
       "touches": [
         "github — the pr's merge, as dima's gh login",
+        "the main checkout — its main, fast-forwarded to a branch in the checkout's turn, then pushed",
         "~/.claude/shelf/fleet/pr-verified.json — the verified clean per pr and who read it (`:by`, none is sixth sense), read",
         "~/.claude/shelf/board/delivery-ledger/ — the merger's and the lane coordinator's unread messages, read",
         "~/.claude/shelf/board/events/ — their turn rows, read",
@@ -584,9 +671,14 @@
       ]
     },
     {
+      "name": "lane merge-auto",
+      "purpose": "the old name of `x lane land-on-main`, one release more, while the installed x-mod-guard still calls it",
+      "renamedTo": "lane land-on-main"
+    },
+    {
       "flags": {
         "for": {
-          "description": "the reading agent, one of any, cc, clio, crow, codie, cloud-chat, designer, sixth-sense; files addressed to another agent are left alone",
+          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
           "type": "string",
           "value": "audience"
         }
@@ -633,7 +725,8 @@
       ],
       "flags": {
         "for": {
-          "description": "the reading agent, one of any, cc, clio, crow, codie, cloud-chat, designer, sixth-sense; files addressed to another agent are left alone",
+          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
+          "isRequired": true,
           "type": "string",
           "value": "audience"
         }
@@ -654,7 +747,7 @@
     {
       "flags": {
         "audience": {
-          "description": "the agent the CST is for, one of any, cc, clio, crow, codie, cloud-chat, designer, sixth-sense; any (the default) is whoever pulls next",
+          "description": "the agent the CST is for, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; any (the default) is whoever pulls next",
           "type": "string",
           "value": "audience"
         },
@@ -679,22 +772,25 @@
         },
         "slug": {
           "description": "the topic, kebab-cased into the file name",
+          "isRequired": true,
           "type": "string",
           "value": "topic"
         }
       },
       "name": "handoff write",
       "needsApply": false,
-      "purpose": "save the CST on stdin to the shared store as one file; --replaces removes the sibling it supersedes",
+      "purpose": "save the CST on stdin with the limits that bind and dima's last lines; refused without its two sections",
       "replaces": [
         "script/skill-handoff-store.ts",
         "script/lib/handoff-store.ts",
         "skill:handoff-store"
       ],
-      "steps": ["read", "write"],
+      "steps": ["read", "join", "write"],
       "touches": [
         "~/.claude/shelf/handoffs/ — the CST store, $HANDOFF_STORE_ROOT in tests",
-        "~/.Trash — a --replaces sibling goes there through `trash`"
+        "~/.Trash — a --replaces sibling goes there through `trash`",
+        "~/.local/state/x/threads/ and lanes/<lane>/ — the seat's limits file gets the new lines, never a rewrite; handoff-marks/ holds where dima's lines were read to",
+        "~/.local/state/x/refused-handoffs/ — a refused text, the newest 20"
       ]
     },
     {
@@ -763,7 +859,7 @@
         }
       },
       "name": "brief preflight",
-      "purpose": "read a ticket before a lane: numbered exit lines that resolve and match the done test, nothing on main, no redesign",
+      "purpose": "read a ticket before a lane: its spec sealed, exit lines that run and match the done test, none on main, no redesign",
       "steps": ["read", "lint", "verbs", "resolve", "main"]
     },
     {
@@ -798,7 +894,7 @@
       },
       "name": "brief summon",
       "needsApply": true,
-      "purpose": "check a summon command's preflight steps and print its argv; --apply records the thread, a check never does",
+      "purpose": "check a summon command's preflight steps; only --apply records the thread and prints the command that starts it",
       "steps": [
         "argv",
         "role",
@@ -842,6 +938,11 @@
         "comments": {
           "description": "add the comments, oldest first",
           "type": "boolean"
+        },
+        "part": {
+          "description": "print one part alone, by its heading: whole, or a start only one heading has; `#`, emoji and case do not count",
+          "type": "string",
+          "value": "heading"
         },
         "relations": {
           "description": "add the relations, both sides: blocks and blocked by",
@@ -919,22 +1020,12 @@
           "type": "string",
           "value": "member"
         },
-        "before": {
-          "description": "with --insert: the one body line the text goes above, matched whole after trimming; refused when no line or two lines read it",
-          "type": "string",
-          "value": "line"
-        },
-        "insert": {
-          "description": "pull the body fresh, put this file's text above the --before line, and write it back through --set's checks; no pull needed first",
-          "type": "string",
-          "value": "file"
-        },
         "restamp-sign": {
-          "description": "with --set: when linear's save rewrote the text only cosmetically (escapes, list numbers) and the file's newest sign hash matched what was sent, set that hash to the saved text's own, in one more write; data.sign reads match, drifted or none (unread when the saved body did not read) after every set",
+          "description": "with --set: when linear's save rewrote the text only cosmetically (escapes, list numbers, blank lines before a list) and the file's newest sign hash matched what was sent, set that hash to the saved text's own, in one more write; data.sign reads match, drifted or none (unread when the saved body did not read) after every set",
           "type": "boolean"
         },
         "set": {
-          "description": "write this file back as the body; refused when the ticket changed since the pull, or the file would blank it, drop a W-line or break its sign block",
+          "description": "write this file back as the body; refused when the ticket's text changed since this file was pulled, or the file would blank it, drop a W-line or break its sign block",
           "type": "string",
           "value": "file"
         },
@@ -943,17 +1034,17 @@
           "type": "boolean"
         },
         "to": {
-          "description": "where the pull writes the body; default ~/.local/state/x/linear/bodies/<session>/<id>.md, with no session id ~/.local/state/x/linear/bodies/<id>.md",
+          "description": "where the pull writes the body, never over an edit or a file x did not pull; default ~/.local/state/x/linear/bodies/<session>/<id>.md, with no session id ~/.local/state/x/linear/bodies/<id>.md",
           "type": "string",
           "value": "file"
         }
       },
       "name": "linear body",
       "needsApply": false,
-      "purpose": "pull a ticket's description to a file, or write it back only if the ticket is unchanged since",
+      "purpose": "pull a ticket's description to a file, or write it back only if its text is unchanged since",
       "touches": [
         "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
-        "~/.local/state/x/linear/ — the pulled bodies, a dir per session, and pulls.json, each session's pull with its updatedAt and size ($X_STATE in tests)"
+        "~/.local/state/x/linear/ — the pulled bodies, a dir per session, and pulls/, one record a pulled file; the old pulls.json is read until 6 Jan 2027 ($X_STATE in tests)"
       ]
     },
     {
@@ -970,7 +1061,8 @@
           "value": "member"
         },
         "body-file": {
-          "description": "the body a set would send, read once; /dev/stdin for bytes held in a shell; required",
+          "description": "the body a set would send, read once; /dev/stdin for bytes held in a shell",
+          "isRequired": true,
           "type": "string",
           "value": "file"
         }
@@ -980,6 +1072,77 @@
       "purpose": "refuse a body file that adds a sign or a merge grant, and print the hash x's sign reader takes for it",
       "touches": [
         "linear's graphql api ($X_LINEAR_URL in tests), as the acting member, only when the file holds a sign line or a grant"
+      ]
+    },
+    {
+      "args": [],
+      "flags": {
+        "as": {
+          "description": "the member to act as; clio's session defaults to clio, any other agent to codie, dima's terminal to dima",
+          "type": "string",
+          "value": "member"
+        },
+        "body-file": {
+          "description": "the ticket's text, its run marker included; a wish line's W1 or FRM-N:W1 gets the new number",
+          "type": "string",
+          "value": "file"
+        },
+        "estimate": {
+          "description": "the size, XS · S · M (1 · 2 · 3), or a number; may be left out with --label 'needs human'",
+          "type": "string",
+          "value": "size"
+        },
+        "label": {
+          "description": "label names, comma-separated or the flag repeated: one of agent or human, one of the kind, any other",
+          "type": "string",
+          "value": "names",
+          "repeats": true
+        },
+        "milestone": {
+          "description": "a milestone of the project, by name",
+          "type": "string",
+          "value": "name"
+        },
+        "no-milestone": {
+          "description": "the ticket has no milestone on purpose",
+          "type": "boolean"
+        },
+        "no-project": {
+          "description": "the ticket has no project on purpose",
+          "type": "boolean"
+        },
+        "parent": {
+          "description": "the parent ticket, FRM-N or BYT-N",
+          "type": "string",
+          "value": "id"
+        },
+        "priority": {
+          "description": "0 none, 1 urgent, 2 high, 3 medium, 4 low",
+          "type": "string",
+          "value": "0-4"
+        },
+        "project": {
+          "description": "a project, by name",
+          "type": "string",
+          "value": "name"
+        },
+        "team": {
+          "description": "the team's key, FRM or BYT",
+          "type": "string",
+          "value": "key"
+        },
+        "title": {
+          "description": "the ticket's title",
+          "type": "string",
+          "value": "text"
+        }
+      },
+      "name": "linear create",
+      "needsApply": false,
+      "purpose": "create a ticket whole, in Triage: every missing or unknown field named before anything is sent; safe to repeat",
+      "touches": [
+        "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
+        "~/.local/state/x/linear/created: each new ticket's id, kept before the send for 14 days"
       ]
     },
     {
@@ -1026,6 +1189,10 @@
           "type": "string",
           "value": "name"
         },
+        "needs-him": {
+          "description": "with the line for dima's list: it asks something of him, so it comes first until he saw it",
+          "type": "boolean"
+        },
         "parent": {
           "description": "the parent ticket, FRM-N or BYT-N",
           "type": "string",
@@ -1051,6 +1218,11 @@
           "description": "a state of the ticket's team, by name",
           "type": "string",
           "value": "name"
+        },
+        "tell": {
+          "description": "one plain line of what this gives dima, for his list of updates; without it the title goes in and stderr asks for the words",
+          "type": "string",
+          "value": "line"
         },
         "title": {
           "description": "the ticket's new title",
@@ -1140,6 +1312,7 @@
         },
         "body-file": {
           "description": "the comment, markdown, sent byte for byte",
+          "isRequired": true,
           "type": "string",
           "value": "file"
         }
@@ -1166,13 +1339,15 @@
         },
         "body-file": {
           "description": "the update, markdown",
+          "isRequired": true,
           "type": "string",
           "value": "file"
         },
         "health": {
-          "description": "onTrack, atRisk or offTrack",
+          "description": "how it goes, one of onTrack, atRisk, offTrack",
+          "isRequired": true,
           "type": "string",
-          "value": "health"
+          "value": "onTrack|atRisk|offTrack"
         }
       },
       "name": "linear update",
@@ -1231,6 +1406,98 @@
       ]
     },
     {
+      "args": [
+        {
+          "description": "a markdown file, or a ticket id, FRM-N or BYT-N",
+          "name": "target"
+        }
+      ],
+      "flags": {
+        "after": {
+          "description": "the one line of the part the new one goes under, whole",
+          "type": "string",
+          "value": "line"
+        },
+        "as": {
+          "description": "a ticket alone: the member to act as; clio's session defaults to clio, any other agent to codie, dima's terminal to dima",
+          "type": "string",
+          "value": "member"
+        },
+        "before": {
+          "description": "the one line of the part the new one goes above, whole",
+          "type": "string",
+          "value": "line"
+        },
+        "changed": {
+          "description": "a signed ticket alone, and needed there: what changed, in one line; it goes under the sign as a ✏️ line with the new text's hash, in the same write",
+          "type": "string",
+          "value": "what"
+        },
+        "line-file": {
+          "description": "the new line or lines; without it they come from a pipe",
+          "type": "string",
+          "value": "file"
+        },
+        "part": {
+          "description": "the part the line stands in, by its heading: whole, or a start only one heading has",
+          "type": "string",
+          "value": "heading"
+        }
+      },
+      "name": "patch-md add-line",
+      "needsApply": false,
+      "purpose": "add a line to one part of a markdown file or a ticket, at its end or beside a named line",
+      "touches": [
+        "the named file, replaced whole",
+        "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
+        "~/.local/state/x/linear — the locks, the change log and the replaced text of a ticket"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "a markdown file, or a ticket id, FRM-N or BYT-N",
+          "name": "target"
+        }
+      ],
+      "flags": {
+        "as": {
+          "description": "a ticket alone: the member to act as; clio's session defaults to clio, any other agent to codie, dima's terminal to dima",
+          "type": "string",
+          "value": "member"
+        },
+        "changed": {
+          "description": "a signed ticket alone, and needed there: what changed, in one line; it goes under the sign as a ✏️ line with the new text's hash, in the same write",
+          "type": "string",
+          "value": "what"
+        },
+        "from-file": {
+          "description": "the old line or lines, whole; they must stand there exactly once",
+          "isRequired": true,
+          "type": "string",
+          "value": "file"
+        },
+        "line-file": {
+          "description": "the new line or lines; without it they come from a pipe",
+          "type": "string",
+          "value": "file"
+        },
+        "part": {
+          "description": "the part the line stands in, by its heading: whole, or a start only one heading has",
+          "type": "string",
+          "value": "heading"
+        }
+      },
+      "name": "patch-md change-line",
+      "needsApply": false,
+      "purpose": "change one line of a markdown file or a ticket, found by its whole old text",
+      "touches": [
+        "the named file, replaced whole",
+        "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
+        "~/.local/state/x/linear — the locks, the change log and the replaced text of a ticket"
+      ]
+    },
+    {
       "flags": {
         "days": {
           "description": "the window, in local days back from today (default 14)",
@@ -1257,7 +1524,7 @@
           "value": "n"
         },
         "since": {
-          "description": "sessions whose first edit is past this local stamp, like siesta-last; replaces --days",
+          "description": "sessions with an edit past this: a span back (90m, 2h, 3d), a date or a time, local unless it names its zone; replaces --days",
           "type": "string",
           "value": "stamp"
         }
@@ -1266,27 +1533,6 @@
       "needsApply": false,
       "purpose": "codie sessions: crew-dna, how-you-work.md, ticket read before first edit and after compaction",
       "replaces": ["script/crew-audit.ts"],
-      "touches": [
-        "~/.claude/projects/ — the session transcripts, one level deep"
-      ]
-    },
-    {
-      "flags": {
-        "days": {
-          "description": "transcripts touched in this many days (default 7)",
-          "type": "string",
-          "value": "n"
-        },
-        "min-kb": {
-          "description": "skip transcripts smaller than this many kilobytes (default 200)",
-          "type": "string",
-          "value": "kb"
-        }
-      },
-      "name": "fleet ops",
-      "needsApply": false,
-      "purpose": "agent ops off the transcripts: tokens and wall time per ticket, clio's code edits, boot cost",
-      "replaces": ["script/agent-ops.ts"],
       "touches": [
         "~/.claude/projects/ — the session transcripts, one level deep"
       ]
@@ -1337,12 +1583,132 @@
     },
     {
       "args": [],
+      "flags": {
+        "check": {
+          "description": "first add what no door told since the last whole check: landings, github's merged pull requests, tickets closed in linear",
+          "type": "boolean"
+        },
+        "more": {
+          "description": "the next batch, of what this session has not printed since it began the list",
+          "type": "boolean"
+        }
+      },
+      "name": "operator-updates",
+      "needsApply": false,
+      "purpose": "the first five updates dima has not seen yet, at most two that need him, those first; marks none as seen",
+      "touches": [
+        "~/.local/state/x/operator-updates.jsonl — the list, a line added for each print",
+        "~/.local/state/x/landings/landings.jsonl — the landing doors' own record, read by --check",
+        "github and linear — read by --check"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "one plain line dima reads: what it gives him, quoted",
+          "name": "line"
+        }
+      ],
+      "flags": {
+        "first": {
+          "description": "the most important of its kind, so it goes ahead of the older ones",
+          "type": "boolean"
+        },
+        "needs-him": {
+          "description": "it asks something of him, an answer, a look or a click, so it comes first until he saw it",
+          "type": "boolean"
+        },
+        "notice": {
+          "description": "only to let him know, so it comes last; with neither flag it is a small update",
+          "type": "boolean"
+        },
+        "ticket": {
+          "description": "the ticket it is about: all unseen news of one ticket prints as one entry",
+          "type": "string",
+          "value": "FRM-N"
+        }
+      },
+      "name": "operator-updates add",
+      "needsApply": false,
+      "purpose": "put one line of news on dima's list, kept until he saw it",
+      "touches": [
+        "~/.local/state/x/operator-updates.jsonl — the list, one line added"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "the numbers he answered, as this session printed them; there is no all",
+          "isVariadic": true,
+          "name": "n"
+        }
+      ],
+      "name": "operator-updates seen",
+      "needsApply": false,
+      "purpose": "mark updates as seen, once dima answered or reacted to them; news that came since the print stays unseen",
+      "touches": [
+        "~/.local/state/x/operator-updates.jsonl — the list, one line added"
+      ]
+    },
+    {
+      "args": [],
       "name": "thread list",
       "needsApply": false,
       "purpose": "list every live session with its role, lane and ticket, and rewrite the store a display reads with no spawn",
       "touches": [
         "~/.claude/sessions/ — the registry, read",
         "~/.claude/shelf/fleet/threads.json — the store, rewritten ($X_THREADS in tests)"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "the thread, by its name while it lives, or by its session id or the id's start, running or not; left out with --all",
+          "isOptional": true,
+          "name": "thread"
+        },
+        {
+          "description": "the words to look for, one quoted argument, case aside; without them the last rows print",
+          "isOptional": true,
+          "name": "words"
+        }
+      ],
+      "flags": {
+        "all": {
+          "description": "every thread of the window, the last 24 hours without --since; needs the words",
+          "type": "boolean"
+        },
+        "full": {
+          "description": "each row whole, one thread alone; without it a row is cut to 300 characters around the words",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "how many rows, the newest; 20 without it",
+          "type": "string",
+          "value": "n"
+        },
+        "since": {
+          "description": "from this time on: 90m, 2h, 3d, 14:30, a date, a time like 2026-11-05T21:04, or last-handoff, where one thread's last own handoff left off",
+          "type": "string",
+          "value": "time"
+        },
+        "until": {
+          "description": "up to this time, in the same forms",
+          "type": "string",
+          "value": "time"
+        },
+        "who": {
+          "description": "whose rows alone: dima's own words, the thread's text, the messages it sent, or its tool calls and their output",
+          "type": "string",
+          "value": "dima|thread|sent|tool"
+        }
+      },
+      "name": "thread search",
+      "needsApply": false,
+      "purpose": "what a thread said, did and was told, by a word or by time, a stopped one too; dima's own words by --who dima",
+      "touches": [
+        "~/.claude/projects/ — the transcripts, read ($X_PROJECTS in tests)",
+        "~/.claude/shelf/fleet/threads.json — the store, read ($X_THREADS in tests)"
       ]
     },
     {
@@ -1378,32 +1744,54 @@
     {
       "args": [
         {
-          "description": "the session id of a thread with a record",
-          "name": "id"
+          "description": "the thread's session id, as the hook gets it",
+          "name": "session"
         }
       ],
+      "flags": {
+        "transcript": {
+          "description": "its transcript, as the hook gets it, for a thread whose own is not found",
+          "type": "string",
+          "value": "path"
+        }
+      },
       "hidden": true,
-      "name": "thread sync",
+      "name": "thread after-compaction",
       "needsApply": false,
-      "purpose": "a thread's tab and cc name take its record's name once idle; landed and dispatch start it, so help hides it",
+      "purpose": "a thread's open limits and dima's lines since its last handoff; only the compaction hook calls it, so help hides it",
       "touches": [
-        "herdr-app — the thread's tab, renamed",
-        "hc — the thread's herdr terminal, sent /rename when idle"
+        "~/.local/state/x — the seat's limits file and the thread's handoff mark, read",
+        "~/.claude/projects — the transcript, read; his lines past the room, whole in the session's folder"
       ]
     },
     {
       "args": [
         {
-          "description": "a session id or a pid",
+          "description": "the session id of a thread with a record",
           "name": "id"
         }
       ],
-      "name": "thread show",
+      "flags": {
+        "dispatched-at": {
+          "description": "with --ticket: the record's dispatch time as the caller read it; a record dispatched since is left alone",
+          "type": "string",
+          "value": "ms"
+        },
+        "ticket": {
+          "description": "the ticket its lane's plan runs now: the record takes it first, from its coordinator's session alone",
+          "type": "string",
+          "value": "FRM-N"
+        }
+      },
+      "hidden": true,
+      "name": "thread sync",
       "needsApply": false,
-      "purpose": "print one live session's role, lane, ticket and display name, by session id or pid; no record reads as unknown",
+      "purpose": "a thread's tab and cc name take its record's name once idle; landed and dispatch start it, so help hides it",
       "touches": [
-        "~/.claude/sessions/ — the registry, read",
-        "~/.claude/shelf/fleet/threads.json — the store, rewritten ($X_THREADS in tests)"
+        "~/.claude/shelf/fleet/threads.json — the record's ticket, written by --ticket ($X_THREADS in tests)",
+        "linear — that ticket's title and project, read by --ticket",
+        "herdr-app — the thread's tab, renamed",
+        "hc — the thread's herdr terminal, sent /rename when idle"
       ]
     },
     {
@@ -1436,21 +1824,25 @@
       ],
       "flags": {
         "repo": {
-          "description": "owner/name; the cwd's origin remote when absent",
+          "description": "owner/name, or a clone's path (it starts with /, . or ~) whose origin is read; the cwd's when absent",
           "type": "string",
-          "value": "owner/name"
+          "value": "owner/name|path"
+        },
+        "rerun": {
+          "description": "start the failed actions jobs of the pr's current head again, as dima's gh login, since codie's app may not; nothing on a green or a still running head",
+          "type": "boolean"
         },
         "since": {
-          "description": "only comments newer than this RFC 3339 time; a read's `read` field is the next poll's value",
+          "description": "only comments newer than this: a span back (90m, 2h, 3d), a date or a time, local unless it names its zone; a read's `read` field is the next poll's value",
           "type": "string",
           "value": "time"
         }
       },
       "name": "gh pr",
       "needsApply": false,
-      "purpose": "read a pr's checks and its three comment feeds in one call, newest first; deploy-bot comments never print",
+      "purpose": "read a pr's checks, a red job's failing lines and its three comment feeds in one call, newest first",
       "touches": [
-        "github's rest api ($X_GITHUB_URL in tests), as the x-codie-cc app"
+        "github's rest api ($X_GITHUB_URL in tests), as the x-codie-cc app; --rerun starts jobs as dima's gh login"
       ]
     },
     {
@@ -1463,9 +1855,9 @@
       ],
       "flags": {
         "repo": {
-          "description": "owner/name; the cwd's origin remote when absent",
+          "description": "owner/name, or a clone's path (it starts with /, . or ~) whose origin is read; the cwd's when absent",
           "type": "string",
-          "value": "owner/name"
+          "value": "owner/name|path"
         }
       },
       "name": "gh pr-review-comments-list",
@@ -1487,6 +1879,10 @@
           "description": "the reply, markdown, sent byte for byte",
           "type": "string",
           "value": "file"
+        },
+        "close": {
+          "description": "close the thread once the reply is posted",
+          "type": "boolean"
         }
       },
       "name": "gh pr-review-comments-reply",
@@ -1528,17 +1924,17 @@
     },
     {
       "name": "knowledge list",
-      "purpose": "list the fleet reference shelf docs/knowledge: each file with its purpose and its verified date"
+      "purpose": "list the fleet reference shelf docs/knowledge, its folders too: each file with its purpose and its verified date"
     },
     {
       "args": [
         {
-          "description": "a word of the file name; completion offers them",
+          "description": "a word of the file name, or its path under the shelf; completion offers them",
           "name": "name"
         }
       ],
       "name": "knowledge read",
-      "purpose": "print one docs/knowledge file and log the read, so the shelf learns which files earn their place"
+      "purpose": "print one docs/knowledge file, by a word of its name or by its path under the shelf"
     },
     {
       "args": [
@@ -1592,7 +1988,7 @@
           "value": "n"
         },
         "verb": {
-          "description": "print only that verb's call count in the window",
+          "description": "print only that verb in the window: its calls, their p50 and p95 times, its failures by kind",
           "type": "string",
           "value": "name"
         }
@@ -1682,12 +2078,12 @@
       "args": [],
       "flags": {
         "against": {
-          "description": "run only the edited tests on that ref's mod, naming which fail there and which errored",
+          "description": "run only the edited tests on that ref's mod: green when one fails there, so it proves it reads the change; --only narrows it to one file",
           "type": "string",
           "value": "ref"
         },
         "only": {
-          "description": "run one test file on the overlay, its path read from the repo root: no queue turn, no gates, no stamp, so a push still runs the tests its change reaches",
+          "description": "run one test file on the overlay, its path read from the repo root: no queue turn, no gates, no stamp, so a push still runs the tests its change reaches; beside --against, that one edited file on the ref's mod",
           "type": "string",
           "value": "test file"
         },
@@ -1756,13 +2152,13 @@
           "name": "replacement"
         },
         {
-          "description": "the test file that should read the line; it picks the runner: go test, vitest, or claude plugin test for a mod",
+          "description": "the test file that should read the line; it picks the runner: go test, frame's bun runner or vitest, or claude plugin test for a mod",
           "isOptional": true,
           "name": "test"
         },
         {
           "afterDash": true,
-          "description": "in place of <test>: any command, run with the same mutation",
+          "description": "any command, run with the same mutation in place of the test; <test> may stand or not",
           "isOptional": true,
           "isVariadic": true,
           "name": "command"
@@ -1770,12 +2166,12 @@
       ],
       "flags": {
         "pairs": {
-          "description": "many swaps, each alone: one 'anchor<TAB>replacement' per line, split on the last tab, # and blank lines skipped; an '@ <file> <test>' line opens a set of its own, so one call proves many files",
+          "description": "many swaps, each alone: one 'anchor<TAB>replacement' per line, split on the last tab, # and blank lines skipped; an anchor of several lines is a block, <<<, the anchor, ===, the replacement, >>>, each mark alone on its line; an '@ <file> <test>' line opens a set of its own, so one call proves many files",
           "type": "string",
           "value": "file"
         },
         "run": {
-          "description": "run only the tests of this name: go -run, vitest -t",
+          "description": "run only the tests of this name: go -run, vitest and bun -t",
           "type": "string",
           "value": "name"
         }
@@ -1799,11 +2195,14 @@
         "~/.claude/sessions/ — the registry, read ($X_SESSIONS in tests)",
         "~/.claude/shelf/fleet/threads.json — the records, read ($X_THREADS in tests)",
         "~/.claude/projects/*/<sid>.jsonl — each transcript's end, read ($X_PROJECTS in tests)",
-        "~/.claude/shelf/logs/hang-heal/status.json, events.jsonl and shadow.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
-        "~/.claude/shelf/board/parked-holds/*.json — the parked wake's holds, read ($X_PARKED_HOLDS in tests)",
+        "~/.claude/shelf/logs/hang-heal/status.json and events.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
+        "~/.claude/shelf/logs/hang-heal/stopped.jsonl — the threads `thread:stop` ended, read ($X_HANG_HEAL in tests)",
+        "~/.claude/shelf/board/herdr-state/<sid>.json — each thread's wait and round, read ($X_HERDR_STATE in tests)",
+        "~/.claude/shelf/board/herdr-settings/settings.json — his «lane idle alarm after» row, read ($X_HERDR_SETTINGS in tests)",
         "~/.claude/shelf/fleet/lanes.json — the glide cards, read ($X_LANES in tests)",
-        "~/.claude/shelf/logs/quiet-log/<day>.jsonl — the held and flushed pings, read ($X_QUIET_LOG in tests)",
-        "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read"
+        "~/.claude/shelf/logs/quiet-log/<day>.jsonl — the tagged, held and flushed pings, read ($X_QUIET_LOG in tests)",
+        "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read",
+        "crow's inbox socket and ~/.local/state/crow/ — one wake a standing lane, by crew-adviser's wake-lane.ts (never under X_TEST without X_FRAME_ROOT)"
       ]
     },
     {
@@ -1829,6 +2228,37 @@
       "purpose": "what the watcher saw stuck, a dialog, a hang, a crash or a hint, each with who hears it, from a cursor",
       "touches": [
         "~/.claude/shelf/logs/hang-heal/events.jsonl — read ($X_HANG_HEAL in tests)"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "c clio, k cc, l a lean cc, t tilde; asked when left out, as each one below",
+          "isOptional": true,
+          "name": "who"
+        },
+        {
+          "description": "t this terminal, h a herdr tab; tilde is always in herdr",
+          "isOptional": true,
+          "name": "where"
+        },
+        {
+          "description": "a cc's name, 💻 cc by default",
+          "isOptional": true,
+          "name": "name"
+        },
+        {
+          "description": "the folder a cc or a lean starts in",
+          "isOptional": true,
+          "name": "folder"
+        }
+      ],
+      "name": "smn",
+      "needsApply": false,
+      "purpose": "start a Claude Code thread, one key a question: clio, a cc, a lean one or tilde, here or in herdr",
+      "steps": ["start"],
+      "touches": [
+        "a new thread, by claude, hc run or a start script of _clio and _tilde"
       ]
     }
   ]

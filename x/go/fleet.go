@@ -23,8 +23,8 @@ func projectsDir() string {
 }
 
 // the session transcripts one level under ~/.claude/projects (subagents left out, as the scripts did)
-// whose mtime is not before `since` and whose size reaches `minBytes`
-func sessionFiles(since time.Time, minBytes int64) []string {
+// whose mtime is not before `since`
+func sessionFiles(since time.Time) []string {
 	var found []string
 	projects, _ := os.ReadDir(projectsDir())
 	for _, project := range projects {
@@ -38,7 +38,7 @@ func sessionFiles(since time.Time, minBytes int64) []string {
 				continue
 			}
 			info, err := entry.Info()
-			if err != nil || info.ModTime().Before(since) || info.Size() < minBytes {
+			if err != nil || info.ModTime().Before(since) {
 				continue
 			}
 			found = append(found, filepath.Join(dir, entry.Name()))

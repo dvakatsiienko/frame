@@ -15,6 +15,7 @@ import { isImagePath } from './file-links.js';
 import { focusBorder } from './focus-ring.js';
 import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
+import { createKeptPlace, PLACE_READ_MS } from './kept-place.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
 import { keyCaps } from './parts.js';
@@ -36,8 +37,11 @@ import { mono } from './ui-type.js';
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
 /** @typedef {import('./chat-types.js').Color} Color */
+/** @typedef {import('./kept-place.js').Range} Range */
 
 export const QUILL_ENTER = 'x_herdr_chat_quill_enter';
+/** ⌥Enter: the words wait in the chat, the quill empty */
+export const QUILL_UNLOAD = 'x_herdr_chat_quill_unload';
 // Tab and shift-Tab in the quill go to orbit's first and last steer box, never herdr's hidden stops (FRM-620 slice 5c)
 const QUILL_TAB = 'x_herdr_chat_quill_tab';
 const QUILL_BACK = 'x_herdr_chat_quill_back';
@@ -107,8 +111,10 @@ export function createQuill({
   let typedBefore = '';
   /** the thread whose draft the box holds, and where he left the caret in each he went from @type {string | null} */
   let drafted = null;
-  /** @type {Map<string, { start: number, end: number }>} */
-  const carets = new Map();
+  /** @type {ReturnType<typeof createKeptPlace<[string, Range][]>>} */
+  const place = createKeptPlace('carets', localStorage);
+  /** @type {Map<string, Range>} */
+  const carets = new Map(place.was);
   /** Enter in the quill, one press at a time: a held key's repeats act once */
   const quillKeys = createKeyPress();
   /** the / menu over the quill (slice 6) */
@@ -147,6 +153,7 @@ export function createQuill({
       quills.apply(shownFile(), { text: now, type: 'typed' });
       sendPath().typedUnderMark(made, cx);
       slashMenu.typed(typedBefore ?? '', now);
+      keepCaret();
       cx.notify();
     });
     made.on('submit', (event, cx) => {
@@ -190,6 +197,7 @@ export function createQuill({
       if (event) sendPath().hold.step(event, cx);
     });
     box = made;
+    cx.timer.every(PLACE_READ_MS, keepCaret);
     // Enter in the quill is ours before the text box's own (context `Input`): no line break typed, so no scroll to
     // the caret (dima, 13:14). a binding herdr never reaches leaves Enter to the box's submit, as before
     cx.bind_keys([
@@ -197,6 +205,11 @@ export function createQuill({
         action:    QUILL_ENTER,
         context:   'XChatQuill > Input',
         keystroke: 'enter',
+      },
+      {
+        action:    QUILL_UNLOAD,
+        context:   'XChatQuill > Input',
+        keystroke: 'alt-enter',
       },
       {
         action:    QUILL_TAB,
@@ -311,6 +324,9 @@ export function createQuill({
         })
         .on_action(QUILL_ENTER, (_event, cx) => {
           if (quillKeys.pressed() === 'act') sendPath().press(box, cx, 'enter');
+        })
+        .on_action(QUILL_UNLOAD, (_event, cx) => {
+          if (quillKeys.pressed() === 'act') sendPath().unload(box, cx);
         })
         // the box never tells Enter's key-down (FRM-628 round 2 trace): its key-up ends a press
         .on_key_up((e, cx) => {
@@ -498,6 +514,8 @@ export function createQuill({
                 ? 'your words join the running turn'
                 : 'join the turn',
               [ '⏎' ],
+              '· wait in the chat',
+              [ '⌥', '⏎' ],
               '· hold to send now',
               [ '⌘', '⏎' ],
             ],
@@ -629,6 +647,13 @@ export function createQuill({
       );
   }
 
+  /** the caret goes to the store beside the drafts; a thread with no draft needs none */
+  function keepCaret() {
+    if (!box || drafted === null) return;
+    carets.set(drafted, box.selected_range());
+    place.keep([ ...carets ].filter(([ file ]) => quills.get(file).text));
+  }
+
   /** the quill holds the shown thread's draft, the caret where he left it, else after it; no thread, an empty quill */
   function showDraft() {
     if (!box) return;
@@ -664,6 +689,10 @@ export function createQuill({
       // shown before the old one empties: the box keeps its words, never blank between
       quills.show(to, box);
       drafted = to;
+    } else {
+      // the chat just reloaded: his place under the old name is all there is
+      const caret = carets.get(from);
+      if (caret) carets.set(to, caret);
     }
     quills.apply(from, { text: '', type: 'typed' });
   }

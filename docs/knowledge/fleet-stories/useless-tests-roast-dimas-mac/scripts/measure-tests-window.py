@@ -34,7 +34,8 @@ for name in os.listdir(state + 'turbo-runs'):
         tasks = json.load(open(state + 'turbo-runs/' + name))['tasks']
         pushes.append(sum((t['execution']['endTime'] - t['execution']['startTime']) / 1000 for t in tasks if t['cache']['status'] != 'HIT' and t.get('execution')))
 if pushes:
-    print(f'- test work on pushes: {sum(pushes) / 60:.0f} min in all, {len(pushes)} pushes with a record')
+    # until 22 Dec 2026 a push wrote these records; since FRM-780 a push runs no suite and a finished piece writes them
+    print(f'- suites whole, on a push until 22 Dec, at a piece\'s end since: {sum(pushes) / 60:.0f} min in all, {len(pushes)} runs with a record')
 
 cpu = [r for r in rows('gate-queue-cpu.log') if r[7] != '-']
 active = len({r[0][:10] for r in queue}) or 1

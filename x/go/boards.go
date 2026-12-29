@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"charm.land/glamour/v2"
@@ -69,16 +70,24 @@ func familiesBoard() string {
 				cells[1] += gap + verbs
 			}
 		}
-		b.rows = append(b.rows, columns(widths, cells...)...)
+		// a name wider than its column takes the room it needs, never a second row
+		own := slices.Clone(widths)
+		if over := lipgloss.Width(chip) + 2 - own[0]; over > 0 {
+			own[0], own[1] = own[0]+over, own[1]-over
+		}
+		b.rows = append(b.rows, columns(own, cells...)...)
 	}
-	// a narrow board past one screen gives up its two blank rows before any family
-	if isNarrow() && len(b.rows)+4 > overviewRows {
+	// a board past one screen gives up its two blank rows, then its head, before any family
+	if len(b.rows)+4 > overviewRows {
 		b.padRows = false
+	}
+	if len(b.rows)+2 > overviewRows {
+		b.rows = b.rows[1:]
 	}
 	return b.String()
 }
 
-// the screen the bare overview fits at 80 columns
+// the screen the bare overview fits
 const overviewRows = 30
 
 // today's table: every verb with its purpose and what it takes, grouped by family
@@ -116,17 +125,20 @@ func tableBoard(members []Verb) string {
 		if group == nil {
 			continue
 		}
-		b.rows = append(b.rows, "")
-		for i, verb := range group {
-			chip := ""
-			if i == 0 {
-				chip = ui.chip(family)
+		chip := ui.chip(family)
+		for _, headed := range underHeadings(group) {
+			b.rows = append(b.rows, "")
+			if headed.heading != "" {
+				b.rows = append(b.rows, strings.Repeat(" ", widths[0])+ui.label.Render(headed.heading))
 			}
-			cells := []string{chip, ui.verb(family, verb.Short()), ui.fg.Render(gist(verb.Purpose))}
-			if !narrow {
-				cells = append(cells, ui.dim.Render(takes(verb)))
+			for _, verb := range headed.members {
+				cells := []string{chip, ui.verb(family, verb.Short()), ui.fg.Render(gist(verb.Purpose))}
+				chip = ""
+				if !narrow {
+					cells = append(cells, ui.dim.Render(takes(verb)))
+				}
+				b.rows = append(b.rows, columns(widths, cells...)...)
 			}
-			b.rows = append(b.rows, columns(widths, cells...)...)
 		}
 	}
 	return b.String()
@@ -157,10 +169,16 @@ func familyBoard(family string, members []Verb) string {
 	}
 
 	add("usage", [][2]string{{"x " + family + " " + ui.verb(family, "<verb>") + " [flags]", ""}})
-	var verbRows, flagRows [][2]string
+	for _, group := range underHeadings(members) {
+		var rows [][2]string
+		for _, verb := range group.members {
+			rows = append(rows, [2]string{ui.verb(family, cmp.Or(verb.Short(), verb.Name)), ui.fg.Render(gist(verb.Purpose))})
+		}
+		add(cmp.Or(group.heading, "verbs"), rows)
+	}
+	var flagRows [][2]string
 	seen := map[string]bool{}
 	for _, verb := range members {
-		verbRows = append(verbRows, [2]string{ui.verb(family, cmp.Or(verb.Short(), verb.Name)), ui.fg.Render(gist(verb.Purpose))})
 		for _, name := range append(verb.OwnFlags(), globalFlagNames...) {
 			if seen[name] || name == "help" || (name == "apply" && !verb.NeedsApply) {
 				continue
@@ -169,7 +187,6 @@ func familyBoard(family string, members []Verb) string {
 			flagRows = append(flagRows, [2]string{ui.verb(family, "--"+name), ui.fg.Render(gist(verb.Flags[name].Description))})
 		}
 	}
-	add("verbs", verbRows)
 	add("flags", flagRows)
 	exitRows := exitLines()
 	if isNarrow() {
@@ -254,7 +271,11 @@ func verbBoard(verb Verb) string {
 		if spec.Type == "string" {
 			label += " <" + spec.Value + ">"
 		}
-		flags = append(flags, [2]string{ui.verb(family, label), ui.fg.Render(spec.Description)})
+		said := spec.Description
+		if spec.IsRequired {
+			said = "required: " + said
+		}
+		flags = append(flags, [2]string{ui.verb(family, label), ui.fg.Render(said)})
 	}
 	add("flags", flags)
 	add("exits", exitLines())

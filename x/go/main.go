@@ -15,6 +15,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"charm.land/fang/v2"
@@ -53,15 +54,17 @@ var impls = map[string]Impl{
 	"lane unlock":      {Run: unlock, Undone: "nothing was decrypted"},
 	"lane decamp": {Plan: decampPlan, Apply: decamp, Undone: "the worktree is still there", Ask: askDecamp,
 		ReadOnly: listingStale},
+	"smn":             {Run: smn, Undone: "a thread it did start still runs"},
 	"lane dispatch":   {Plan: dispatchPlanOf, Apply: laneDispatch, Undone: "a ticket before the failed one keeps its marks", Ask: askDispatch},
-	"lane landed":     {Plan: landedPlanOf, Apply: laneLanded, Undone: "a step that ran stands; the list above is read after it", Ask: askLanded},
+	"lane landed":     {Plan: landedLook, Apply: laneLanded, Undone: "a step that ran stands; the list above is read after it", Ask: askLanded},
 	"lane plan-steps": {Run: lanePlanSteps},
+	"lane app-link":   {Run: laneAppLink},
 	"lane show":       {Run: laneShow},
 	"lane takeover":   {Run: laneTakeover, Undone: "no member record moved"},
 	"lane seed":       {Run: seed, Undone: "the tree is as the hook left it"},
-	"lane review":     {Run: laneReview, Undone: "no review was requested"},
+	"lane review":     {Plan: reviewPlan, Apply: laneReview, Undone: "no review was requested", Ask: askReview, Unasked: reviewNotDue},
 	"lane pr-body":    {Plan: prBodyPlan, Apply: prBody, Undone: "the pr body is unchanged", Ask: askPRBody},
-	"lane merge-auto": {Plan: mergeAutoPlan, Apply: mergeAuto, Undone: "nothing was merged", Ask: askMergeAuto,
+	"lane land-on-main": {Plan: mergeAutoPlan, Apply: landOnMain, Undone: "nothing landed", Ask: askMergeAuto, Unasked: landsNothing,
 		ReadOnly: func(flags Flags) bool {
 			return flags["override-check"] == true || flags["brake-check"] == true
 		}},
@@ -82,26 +85,32 @@ var impls = map[string]Impl{
 	"as":                          {Run: as, Undone: "the command did not run"},
 	"gh pr":                       {Run: ghPr},
 	"gh repo-slug":                {Run: ghRepoSlug},
+	"operator-updates":            {Run: onHisList(operatorUpdates)},
+	"operator-updates add":        {Run: onHisList(operatorUpdatesAdd)},
+	"operator-updates seen":       {Run: onHisList(operatorUpdatesSeen)},
 	"thread list":                 {Run: threadList},
+	"thread search":               {Run: threadSearchRun},
+	"thread after-compaction":     {Run: threadAfterCompaction},
 	"thread rename":               {Run: threadRenameRun, Undone: "the record keeps its name"},
 	"thread sync":                 {Run: threadSyncRun},
-	"thread show":                 {Run: threadShow},
 	"gh pr-review-comments-list":  {Run: ghReviewCommentsList},
 	"gh pr-review-comments-reply": {Run: ghReviewCommentsReply, Undone: "nothing was posted"},
 	"linear read":                 {Run: linearRead},
 	"linear list":                 {Run: linearList},
 	"linear body":                 {Run: linearBody, Undone: "nothing was written"},
 	"linear sign-check":           {Run: linearSignCheck},
+	"linear create":               {Run: linearCreate, Undone: "nothing was created"},
 	"linear set":                  {Run: linearSet, Undone: "nothing was changed"},
 	"linear link":                 {Run: linearLink, Undone: "no relation was made"},
 	"linear unlink":               {Run: linearUnlink, Undone: "no relation was removed"},
+	"patch-md add-line":           {Run: patchAddLine, Undone: "nothing was written"},
+	"patch-md change-line":        {Run: patchChangeLine, Undone: "nothing was written"},
 	"linear comment":              {Run: linearComment, Undone: "nothing was posted"},
 	"linear update":               {Run: linearUpdate, Undone: "nothing was posted"},
 	"linear api":                  {Run: linearAPI},
 	"linear archive":              {Plan: archivePlanOf, Apply: archiveApply, Undone: "nothing was archived", Ask: askArchive},
 	"fleet flow":                  {Run: fleetFlow},
 	"fleet audit-codie":           {Run: fleetAuditCodie},
-	"fleet ops":                   {Run: fleetOps},
 	"fleet growth":                {Run: fleetGrowth},
 	"fleet stats":                 {Run: fleetStats},
 	"hang-heal tick":              {Run: hangHealTick},
@@ -138,7 +147,17 @@ func logLevel() log.Level {
 
 func main() {
 	dropShimGC()
-	os.Exit(execute(os.Args[1:]))
+	code := execute(os.Args[1:])
+	if start := execAfterTrace; code == exits["ok"] && start != nil {
+		err := os.Chdir(start.folder)
+		if err == nil {
+			_ = os.Setenv("PWD", start.folder)
+			err = syscall.Exec(start.argv[0], append([]string{"claude"}, start.argv[1:]...), os.Environ())
+		}
+		fmt.Fprintln(os.Stderr, "x: the thread did not start:", err)
+		code = exits["failed"]
+	}
+	os.Exit(code)
 }
 
 // the shim turns the collector off for x alone; the runtime read it at start, so the env goes before x spawns anything
@@ -193,11 +212,14 @@ func execute(argv []string) (code int) {
 
 func dispatchArgv(argv []string) int {
 	m := detect(argv)
-	if !m.json {
+	options := optionsOf(argv)
+	asksHelp := slices.Contains(options, "--help") || slices.Contains(options, "-h")
+	if words := wordsOf(argv); m.interactive && !asksHelp && len(words) > 0 && words[0] == "smn" && smnReadsKeys(words[1:]) {
+		ui = themeOf(os.Getenv("X_THEME") != "light")
+	} else if !m.json {
 		ui = newTheme()
 	}
-	options := optionsOf(argv)
-	if slices.Contains(options, "--help") || slices.Contains(options, "-h") {
+	if asksHelp {
 		return help(m, wordsOf(argv))
 	}
 
@@ -268,7 +290,12 @@ func buildRoot(m mode) *cobra.Command {
 				parent = groups[key]
 			}
 		}
-		parent.AddCommand(leaf(m, verb))
+		command := leaf(m, verb)
+		parent.AddCommand(command)
+		// a family that is a verb itself (`operator-updates`) holds its other verbs under it
+		if verb.Short() == "" {
+			groups[verb.Family()] = command
+		}
 	}
 	return root
 }
@@ -315,7 +342,7 @@ func dispatch(m mode, verb Verb, args []string, flags Flags) int {
 		args = filled
 	}
 	traced.Ids = idsOf(verb, args, flags)
-	if err := checkArity(verb, args); err != nil {
+	if err := checkArity(verb, args, flags); err != nil {
 		return finishFail(m, verb.Name, r, err)
 	}
 
@@ -352,7 +379,7 @@ func dispatch(m mode, verb Verb, args []string, flags Flags) int {
 	return finishOK(m, verb.Name, r, data)
 }
 
-func checkArity(verb Verb, args []string) error {
+func checkArity(verb Verb, args []string, flags Flags) error {
 	required := 0
 	variadic := false
 	for _, arg := range verb.Args {
@@ -361,8 +388,22 @@ func checkArity(verb Verb, args []string) error {
 		}
 		variadic = variadic || arg.IsVariadic
 	}
+	var missing, left []string
+	for _, own := range verb.OwnFlags() {
+		if spec := verb.Flags[own]; spec.IsRequired && flagString(flags, own) == "" {
+			missing = append(missing, fmt.Sprintf("--%s <%s>, %s", own, spec.Value, spec.Description))
+			left = append(left, "--"+own+" <"+spec.Value+">")
+		}
+	}
 	if len(args) < required || (!variadic && len(args) > len(verb.Args)) {
-		return usageFail("expected "+verb.Usage, "x "+verb.Name+" --help")
+		said := "expected " + verb.Usage
+		if len(missing) > 0 {
+			said += "; it also needs " + strings.Join(missing, "; ")
+		}
+		return usageFail(said, "x "+verb.Name+" --help")
+	}
+	if len(missing) > 0 {
+		return usageFail("x "+verb.Name+" needs "+strings.Join(missing, "; ")+" — expected "+verb.Usage, callAsTyped(verb, args, flags)+" "+strings.Join(left, " "))
 	}
 	return nil
 }
@@ -373,7 +414,11 @@ func finishOK(m mode, name string, r *Run, data any) int {
 		return r.code
 	}
 	if m.json {
-		emit(name, kv{"data", data}, kv{"ok", true}, kv{"status", "ok"})
+		fields := []kv{{"data", data}}
+		if r.next != "" {
+			fields = append(fields, kv{"next", r.next})
+		}
+		emit(name, append(fields, kv{"ok", true}, kv{"status", "ok"})...)
 		return exits["ok"]
 	}
 	switch {
@@ -438,7 +483,7 @@ func finishFail(m mode, name string, r *Run, err error) int {
 	if r != nil && r.opened {
 		// a step that failed names itself; a verb that fails after its steps passed names why
 		head, _, _ := strings.Cut(fail.Msg, "\n")
-		r.close("failed", ui.er, cmp.Or(r.failed, head)+"; "+impls[name].Undone, code, ui.dim.Render("fix, then")+" "+cmd(fail.Next))
+		r.close("failed", ui.er, cmp.Or(r.failed, head)+"; "+cmp.Or(r.stands, impls[name].Undone), code, ui.dim.Render("fix, then")+" "+cmd(fail.Next))
 		return exits[status]
 	}
 	title := ui.bold.Render("x")
@@ -551,7 +596,8 @@ func nameOf(words []string) string {
 	return strings.Join(words, " ")
 }
 
-var plainArg = regexp.MustCompile(`^[\w@%+=:,./-]+$`)
+// a leading = is a command's path to zsh
+var plainArg = regexp.MustCompile(`^[\w@%+:,./-][\w@%+=:,./-]*$`)
 
 func quote(arg string) string {
 	if plainArg.MatchString(arg) {
@@ -560,8 +606,21 @@ func quote(arg string) string {
 	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
 }
 
+func quoteAll(args []string) string {
+	quoted := make([]string, len(args))
+	for i, arg := range args {
+		quoted[i] = quote(arg)
+	}
+	return strings.Join(quoted, " ")
+}
+
 func confirmCommand(verb Verb, args []string, flags Flags) string {
-	parts := []string{"x", verb.Name, "--apply"}
+	return callAsTyped(verb, args, flags, "--apply")
+}
+
+// the call with its args and own flags again, more of them right after the verb
+func callAsTyped(verb Verb, args []string, flags Flags, more ...string) string {
+	parts := append([]string{"x", verb.Name}, more...)
 	for _, own := range verb.OwnFlags() {
 		if value, ok := flags[own].(string); ok && value != "" {
 			parts = append(parts, "--"+own, quote(value))
@@ -619,14 +678,19 @@ func overview(m mode, words []string, all bool) error {
 			}
 			rows = append(rows, ordered{{"name", family}, {"gist", familyOf(family).Gist}, {"verbs", names}})
 		}
-		emit(prefix, kv{"data", ordered{{"families", rows}}}, kv{"next", "x schema <family>"}, kv{"ok", true}, kv{"status", "ok"})
+		emit(prefix, kv{"data", ordered{{"families", rows}}}, kv{"next", "x <verb> --help"}, kv{"ok", true}, kv{"status", "ok"})
 	} else if m.json {
 		groups := ordered{}
 		for _, family := range familyList {
 			var members []ordered
-			for _, verb := range matched {
-				if verb.Family() == family.Name {
-					members = append(members, ordered{{"name", verb.Name}, {"purpose", verb.Purpose}})
+			ofFamily := slices.DeleteFunc(slices.Clone(matched), func(v Verb) bool { return v.Family() != family.Name })
+			for _, group := range underHeadings(ofFamily) {
+				for _, verb := range group.members {
+					row := ordered{{"name", verb.Name}, {"purpose", verb.Purpose}}
+					if group.heading != "" {
+						row = append(ordered{{"heading", group.heading}}, row...)
+					}
+					members = append(members, row)
 				}
 			}
 			if members != nil {
@@ -670,7 +734,11 @@ func help(m mode, words []string) int {
 		return exitCode
 	}
 	if m.json {
-		emit(verb.Name, kv{"data", ordered{{"purpose", verb.Purpose}, {"usage", verb.Usage}}}, kv{"ok", true}, kv{"status", "ok"})
+		own := map[string]FlagSpec{}
+		for _, name := range verb.OwnFlags() {
+			own[name] = verb.Flags[name]
+		}
+		emit(verb.Name, kv{"data", ordered{{"purpose", verb.Purpose}, {"usage", verb.Usage}, {"args", verb.Args}, {"flags", own}}}, kv{"ok", true}, kv{"status", "ok"})
 		return exits["ok"]
 	}
 	fmt.Println(verbBoard(verb))

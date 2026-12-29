@@ -20,6 +20,7 @@ import {
   relayIn,
   relayOut,
   relaySent,
+  UNKNOWN_THREAD,
 } from './relay.js';
 import { waitingRowId } from './row-id.js';
 
@@ -203,6 +204,14 @@ function messageOf(said, content, rowId) {
 
 /** the words of a joined message's row @param {string} said the text its join row carried */
 export const joinedWords = (said) => messageOf(said, null, '').text;
+
+/** a row for a message the transcript does not hold yet, his last ones @param {string} id @param {string} said the text its join row carries @param {number} at @returns {Row} */
+export const waitingRow = (id, said, at) =>
+  blankRow(id, 'mine', {
+    ...messageOf(said, null, id),
+    at:        new Date(at).toISOString(),
+    isWaiting: true,
+  });
 
 /** a message's inline pictures @param {unknown} content @returns {{ data: string, media: string }[]} */
 const inlinePictures = (content) =>
@@ -600,7 +609,8 @@ export function createRowModel() {
             Date.parse(sent.at ?? '') || 0,
             heard,
           );
-          if (sent.relay.to === to) continue;
+          // a name found in its session file outlives a later message from there
+          if (sent.relay.to === to || to === UNKNOWN_THREAD) continue;
           sent.relay = { ...sent.relay, to };
           sent.version += 1;
           changed.add(sent.id);

@@ -102,6 +102,13 @@ test('a cli hinted once gets no second verb hint this session', async ($, on) =>
   expect(lines(r.context, '`railway --help`')).toEqual([]);
 });
 
+// `obsidian delete --help` deleted a note: the cli the hint is for sat in the list of safe ones (FRM-729)
+test('obsidian gets the verb hint like any new cli', async ($, on) => {
+  world(on);
+  const r = await bash($, 'obsidian x --help');
+  expect(lines(r.context, '`obsidian --help`')).toHaveLength(1);
+});
+
 // cobra, commander or our own: every verb parses --help, so it only prints
 const HELP_SAFE = [
   'x lane merge-auto --help',
@@ -110,8 +117,6 @@ const HELP_SAFE = [
   'claude plugin --help',
   'for f in a b; do x $f --help; done',
   '$R sync --help',
-  'obsidian --help',
-  'obsidian x --help',
 ] as const;
 
 for (const typed of HELP_SAFE)
@@ -124,16 +129,16 @@ for (const typed of HELP_SAFE)
 
 // FRM-426: a package runner hands --help to the package's own cli, so the hint names that cli, never the runner
 for (const typed of [
-  'pnpm dlx biome check --help',
-  'npx biome check --help',
-  'pnpx biome check --help',
-  'bunx biome check --help',
-  'pnpm exec biome check --help',
+  'pnpm dlx eslint check --help',
+  'npx eslint check --help',
+  'pnpx eslint check --help',
+  'bunx eslint check --help',
+  'pnpm exec eslint check --help',
 ])
-  test(`the verb hint names biome, never the runner: ${ typed }`, async ($, on) => {
+  test(`the verb hint names eslint, never the runner: ${ typed }`, async ($, on) => {
     world(on);
     const r = await bash($, typed);
-    expect(lines(r.context, '`biome --help`')).toHaveLength(1);
+    expect(lines(r.context, '`eslint --help`')).toHaveLength(1);
     expect(lines(r.context, '`pnpm --help`')).toEqual([]);
     expect(lines(r.context, '`npx --help`')).toEqual([]);
     expect(lines(r.context, '`pnpx --help`')).toEqual([]);
@@ -152,6 +157,6 @@ test('a script runner behind a package runner draws no hint: npx tsx script.ts -
 test('a package runner with no verb after the package draws no hint', async ($, on) => {
   world(on);
   expect(
-    lines((await bash($, 'npx biome --help')).context, 'lists its verbs'),
+    lines((await bash($, 'npx eslint --help')).context, 'lists its verbs'),
   ).toEqual([]);
 });

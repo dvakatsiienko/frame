@@ -66,6 +66,7 @@ function rowsWith(kept = {}) {
     reactionsOn:    () => [],
     room:           () => 700,
     sent:           { pathOf: () => null, relOf: () => null },
+    unloaded:       () => [],
     sideNotes:      () => [],
     withoutNotes:   (row: { text: string }) => row.text,
   } as never);

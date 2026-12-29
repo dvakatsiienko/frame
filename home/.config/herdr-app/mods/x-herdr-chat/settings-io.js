@@ -15,6 +15,7 @@ import {
   changeToApplied,
   settingsOf,
   settingsText,
+  SOUNDS,
   withApplied,
 } from './settings-store.js';
 import { SETTINGS_DIR, SETTINGS_FILE, WIND_FILE } from './shelf-paths.js';
@@ -37,7 +38,14 @@ export async function readShownSettings() {
     () => /** @type {string | null} */ (null),
   );
 
-  return { shown: withApplied(stored, store), stored };
+  // the sounds' switch is a file of its own, so a flip made in a shell shows here too
+  /** @type {Record<string, unknown>} */
+  const sounds = { [ SOUNDS ]: await areSoundsOn() };
+
+  return {
+    shown:  { ...withApplied(stored, store), ...sounds },
+    stored: { ...stored, ...sounds },
+  };
 }
 
 /**
@@ -78,7 +86,11 @@ export function createAppliedSync(tellBroken) {
 /** @param {Record<string, unknown>} [change] @returns {Promise<string>} the file's text after the write */
 export const writeSettings = (change) =>
   saveSettingsFile({ exec, home, readTextFile, writeTextFile }, (text) =>
-    settingsText(settingRows, text, change),
+    settingsText(
+      settingRows.filter((r) => r.key !== SOUNDS),
+      text,
+      change,
+    ),
   );
 
 // the second wind notes' defaults as x-mod-stash keeps them in its second-wind store, by row name; the mod's own
@@ -119,6 +131,18 @@ export async function setMetalHud(isOn) {
   if (r.code !== 0) throw new Error(r.stderr.trim() || 'defaults write failed');
 }
 
+// claude code's sounds are off while this file exists: the hooks that play them read it, `sounds-toggle` alone writes it
+const SOUNDS_OFF = '.local/state/x/sounds-off';
+const areSoundsOn = async () =>
+  (await readTextFile(`${ home() }/${ SOUNDS_OFF }`).catch(() => null)) === null;
+/** @param {boolean} isOn */
+export async function setSounds(isOn) {
+  const r = await exec(`${ home() }/.local/bin/sounds-toggle`, [
+    isOn ? 'on' : 'off',
+  ]);
+  if (r.code !== 0) throw new Error(r.stderr.trim() || 'sounds-toggle failed');
+}
+
 /** @typedef {Record<string, Record<string, unknown>>} KeysFile */
 
 const keysPath = () => `${ appHome() }/keys.json`;
@@ -151,7 +175,7 @@ export async function saveKeys(text, keys) {
   }
   await writeTextFile(keysPath(), `${ JSON.stringify(keys, null, 2) }\n`, text);
   // the save drops every mod's bind_keys: the keys door reloads each x-herdr mod, this one too (FRM-569)
-  const reloaded = await exec('node', [ KEYS_DOOR, 'reload' ], {
+  const reloaded = await exec('bun', [ KEYS_DOOR, 'reload' ], {
     cwd:     `${ home() }/frame`,
     timeout: 10 * 1000,
   });

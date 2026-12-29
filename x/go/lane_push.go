@@ -44,8 +44,8 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if linked && strings.HasPrefix(name, "worktree-fork-") {
-		return nil, &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
+	if isForkBranch(name, linked) {
+		return nil, forkBranchFail(name)
 	}
 	r.Open(name)
 	target := pushTarget{Own: linked && strings.HasPrefix(name, "codie/")}
@@ -77,6 +77,14 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 	return target, nil
 }
 
+func isForkBranch(name string, linked bool) bool {
+	return linked && strings.HasPrefix(name, forkBranch)
+}
+
+func forkBranchFail(name string) *Fail {
+	return &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
+}
+
 // the lane's own branch from its own tree: the push sends that tree's HEAD to that branch only, never forced, and the
 // pr's gates sit between it and main, so the plan stop guards nothing there
 func ownBranchPush(plan any) bool { return plan.(pushTarget).Own }
@@ -88,77 +96,116 @@ func askPush(plan any) string {
 
 func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	t := plan.(pushTarget)
-	name, sha, from := t.Branch, t.Sha, t.From
 	waits := flags["wait-ci"] == true
+	again := "x lane push --apply"
+	if waits {
+		again = "x lane push --wait-ci --apply"
+	}
+	pushed, err := pushSha(r, shaPush{branch: t.Branch, sha: t.Sha, from: t.From, waits: waits, ciStep: "ci", again: again})
+	if err != nil {
+		return nil, err
+	}
+	if waits {
+		r.Done(short(t.Sha)+" is green on github", "")
+	} else {
+		r.Done(fmt.Sprintf("%s on origin/%s", short(t.Sha), t.Branch), "x lane pr-open <title> <body-file>")
+	}
+	return pushed, nil
+}
+
+// git's own word for a push that lacks what the remote holds, no hook's
+var remoteMoved = regexp.MustCompile(`(?m)^ ! \[(?:remote )?rejected\] .*\((?:fetch first|non-fast-forward|cannot lock ref .*|incorrect old value provided)\)?$`)
+
+// one sha to one branch, never forced, whatever HEAD is by then: the push of each door that sends one
+type shaPush struct {
+	branch, sha, from string
+	// a wait for github's verdict after it
+	waits bool
+	// a peer's later push that took the remote past the sha is as good
+	laterIsGood bool
+	ciStep      string
+	// the same push again, for the retry line; fix is the whole next step once a hook or github said no
+	again, fix string
+	// the next step once the remote moved past what the sha holds, "" for a merge of it
+	moved string
+}
+
+// a failure with the pushed fields beside it came after the push stood
+func pushSha(r *Run, p shaPush) (ordered, error) {
 	// asked again after a peer's push, the remote is past the sha: nothing to push, and its run still answers
 	holds := func(remote string) bool {
-		return remote == sha || waits && remote != "" && holdsCommit(from, name, remote, sha)
+		return remote == p.sha || (p.waits || p.laterIsGood) && remote != "" && holdsCommit(p.from, p.branch, remote, p.sha)
 	}
 	if err := r.Step("push", "git push", func() (_ string, err error) {
-		if waits {
-			if remote, _ := remoteBranch(".", name); holds(remote) {
-				return "origin/" + name + " holds it already", nil
+		if p.waits {
+			if remote, _ := remoteBranch(p.from, p.branch); holds(remote) {
+				return "origin/" + p.branch + " holds it already", nil
 			}
 		}
-		done, err := checkoutGates(from)
+		done, err := checkoutGates(p.from, p.fix, p.again)
 		if err != nil {
 			return "", err
 		}
 		defer done()
-		leave, err := takePushTurn(from, "x lane push "+name, "x lane push --apply")
+		leave, err := takePushTurn(p.from, "x lane push "+p.branch, p.again)
 		if err != nil {
 			return "", err
 		}
 		defer func() { leave(err) }()
-		pushed, tries := pushRetrying(from, sha+":refs/heads/"+name)
+		pushed, tries := pushRetrying(p.from, p.sha+":refs/heads/"+p.branch)
 		if !pushed.ok {
-			return "", &Fail{Msg: fmt.Sprintf("push failed after %s — the git and hook output is above", plural(tries, "try")),
-				Next: "fix what the pre-push hooks name, then x lane push --apply", Log: nonBlank(pushed.log)}
+			next := cmp.Or(p.fix, "fix what the pre-push hooks name, then "+p.again)
+			// a no of a hook or of github ends on this line of git's; a connection that broke does not, and a 5xx is no answer
+			if !strings.Contains(pushed.log, "failed to push some refs") || serverError.MatchString(pushed.log) {
+				next = p.again
+			}
+			if remoteMoved.MatchString(pushed.log) {
+				return "", &Fail{Msg: "origin's " + p.branch + " moved on meanwhile, so it took nothing", Next: cmp.Or(p.moved, "git fetch origin "+p.branch+" && git merge origin/"+p.branch+", then "+p.again), Log: nonBlank(pushed.log)}
+			}
+			return "", &Fail{Msg: fmt.Sprintf("push failed after %s — the git and hook output is above", plural(tries, "try")), Next: next, Log: nonBlank(pushed.log)}
 		}
 		if tries > 1 {
-			return fmt.Sprintf("origin/%s, on try %d of %d", name, tries, pushTries), nil
+			return fmt.Sprintf("origin/%s, on try %d of %d", p.branch, tries, pushTries), nil
 		}
-		return "origin/" + name, nil
+		return "origin/" + p.branch, nil
 	}); err != nil {
 		return nil, err
 	}
 	var remote string
 	if err := r.Step("verify", "reading the remote back", func() (string, error) {
 		var err error
-		if remote, err = remoteBranch(".", name); err != nil {
+		if remote, err = remoteBranch(p.from, p.branch); err != nil {
 			return "", err
 		}
 		if !holds(remote) {
-			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", cmp.Or(remote, "empty"), sha), Next: "x lane push --apply"}
+			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", cmp.Or(remote, "empty"), p.sha), Next: p.again}
 		}
 		return "the remote holds " + short(remote), nil
 	}); err != nil {
 		return nil, err
 	}
-	pushed := ordered{{"branch", name}, {"from", from}, {"remote", remote}, {"sha", sha}}
-	if !waits {
-		r.Done(fmt.Sprintf("%s on origin/%s", short(sha), name), "x lane pr-open <title> <body-file>")
+	pushed := ordered{{"branch", p.branch}, {"from", p.from}, {"remote", remote}, {"sha", p.sha}}
+	if !p.waits {
 		return pushed, nil
 	}
-	if err := r.Step("ci", "waiting for github", func() (string, error) {
-		said, answered, err := waitForCI(from, name, sha)
+	if err := r.Step(p.ciStep, "waiting for github", func() (string, error) {
+		said, answered, err := waitForCI(p.from, p.branch, p.sha, p.again)
 		if err != nil {
 			return "", err
 		}
-		cleared := clearOwed(from, answered.HeadSha)
+		cleared := clearOwed(p.from, answered.HeadSha)
 		pushed = append(pushed, kv{"ci", ordered{{"cleared", cleared}, {"conclusion", answered.Conclusion}, {"head", answered.HeadSha}, {"url", answered.URL}}})
 		return said, nil
 	}); err != nil {
-		return nil, err
+		return pushed, err
 	}
-	r.Done(short(sha)+" is green on github", "")
 	return pushed, nil
 }
 
 // checkoutGates runs the pre-push gates that read the live checkout, each under that checkout's turn, before the push takes the gate turn:
 // waiting for a checkout with the gate turn held would deadlock with a commit there that waits for the gate turn to run its go suite.
 // the push's own hook then skips them; a plain git push holds no turn and runs them itself
-func checkoutGates(from string) (func(), error) {
+func checkoutGates(from, fix, again string) (func(), error) {
 	gates, err := readHookGates(from, "pre-push")
 	if err != nil {
 		return nil, err
@@ -171,7 +218,7 @@ func checkoutGates(from string) (func(), error) {
 			continue
 		}
 		if got, _ := run(from, nil, "", "sh", "-c", g.run); !got.ok {
-			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: "fix what " + g.name + " names, then x lane push --apply", Log: nonBlank(got.log)}
+			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: cmp.Or(fix, "fix what "+g.name+" names, then "+again), Log: nonBlank(got.log)}
 		}
 		passed = append(passed, g.name)
 	}

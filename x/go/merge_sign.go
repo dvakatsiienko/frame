@@ -15,6 +15,7 @@ var (
 	ticketOfBranch = regexp.MustCompile(`(?i)^codie/((?:FRM|BYT|PK)-\d+)(?:-|$)`)
 	ticketOfBody   = regexp.MustCompile(`(?m)^[ \t*-]*ticket:[ \t]*([A-Z]+-\d+)\b`)
 	fenceLine      = regexp.MustCompile("^[ \t]*(`{3,}|~{3,})(.*)$") // any indent: a fence nested in a list is a fence
+	fenceOnItem    = regexp.MustCompile("^[ \t]*(?:(?:[*+-]|\\d+[.)])[ \t]+)+(`{3,}|~{3,})(.*)$")
 	signedHeading  = regexp.MustCompile(`(?m)^## signed\s*$`)
 	nextHeading    = regexp.MustCompile(`(?m)^## `)
 	signedBodyHash = regexp.MustCompile(`· body ([0-9a-f]{8})\s*$`)
@@ -41,18 +42,39 @@ func ticketsOfPr(branch, body string) (tickets []string) {
 	return tickets
 }
 
-// markdown's own fences: a line of three or more backticks or tildes opens one, a bare run as long closes it, an unclosed one runs to the end
+// fencedLines says of each line, as strings.Split cuts them, whether it stands in a fence or draws one. markdown's own rule: a line of
+// three or more backticks or tildes opens one, on a bullet's own line too, a bare run of the same mark as long closes it, an unclosed one runs to the end
+func fencedLines(body string) []bool {
+	fenced, _ := readFences(body)
+	return fenced
+}
+
+// readFences also names the line a fence nobody closed opens on, -1 when each is closed
+func readFences(body string) (fenced []bool, unclosed int) {
+	open, unclosed := "", -1
+	for line := range strings.SplitSeq(body, "\n") {
+		line = strings.TrimRight(line, "\r")
+		m := fenceLine.FindStringSubmatch(line)
+		if m == nil && open == "" {
+			m = fenceOnItem.FindStringSubmatch(line)
+		}
+		opens := open == "" && m != nil && !(m[1][0] == '`' && strings.Contains(m[2], "`"))
+		fenced = append(fenced, open != "" || opens)
+		switch {
+		case opens:
+			open, unclosed = m[1], len(fenced)-1
+		case open != "" && m != nil && m[1][0] == open[0] && len(m[1]) >= len(open) && strings.TrimSpace(m[2]) == "":
+			open, unclosed = "", -1
+		}
+	}
+	return fenced, unclosed
+}
+
 func outsideFences(body string) string {
 	var kept strings.Builder
-	open := ""
-	for line := range strings.Lines(body) {
-		m := fenceLine.FindStringSubmatch(strings.TrimRight(line, "\r\n"))
-		switch {
-		case open == "" && m != nil && !(m[1][0] == '`' && strings.Contains(m[2], "`")):
-			open = m[1]
-		case open != "" && m != nil && m[1][0] == open[0] && len(m[1]) >= len(open) && strings.TrimSpace(m[2]) == "":
-			open = ""
-		case open == "":
+	fenced := fencedLines(body)
+	for i, line := range strings.SplitAfter(body, "\n") {
+		if !fenced[i] {
 			kept.WriteString(line)
 		}
 	}
@@ -151,7 +173,7 @@ func (d *mergeDecision) selfWait(pr pullHead, self []string) (string, error) {
 		return "", nil
 	}
 	return "self-edit, needs dima's word — " + strings.Join(self, ", ") + "; " + sign.detail +
-		"; once his own prompt names #" + d.PR + " or he ticks an orbit ask «⚠️ merge " + path.Base(d.Repo) + "#" + d.PR + "»: x lane merge-auto " + d.PR + " --apply --dima-ok " + d.PR, nil
+		"; once his own prompt names #" + d.PR + " or he ticks an orbit ask «⚠️ merge " + path.Base(d.Repo) + "#" + d.PR + "»: x lane land-on-main " + d.PR + " --apply --dima-ok " + d.PR, nil
 }
 
 // what a ticket's last body hash says about the body above its sign block
@@ -175,18 +197,24 @@ var (
 // unescaped takes linear's save-time escapes out, the form ticket-sign.ts hashes
 func unescaped(text string) string { return linearEscape.ReplaceAllString(text, "$1") }
 
-// signedBlock splits a body at the ## signed block that closes it: an earlier heading sits in a quote or a fence
-func signedBlock(body string) (above, block string, ok bool) {
+// signedSpan is where the ## signed block that closes a body stands: its heading's start, then the block's own bytes up to the
+// next heading. an earlier heading sits in a quote or a fence, so the last one counts, for every reader and writer of a sign alike
+func signedSpan(body string) (head, from, to int, ok bool) {
 	all := signedHeading.FindAllStringIndex(body, -1)
 	if all == nil {
-		return "", "", false
+		return 0, 0, 0, false
 	}
 	at := all[len(all)-1]
-	block = body[at[1]:]
-	if next := nextHeading.FindStringIndex(block); next != nil {
-		block = block[:next[0]]
+	to = len(body)
+	if next := nextHeading.FindStringIndex(body[at[1]:]); next != nil {
+		to = at[1] + next[0]
 	}
-	return body[:at[0]], block, true
+	return at[0], at[1], to, true
+}
+
+func signedBlock(body string) (above, block string, ok bool) {
+	head, from, to, ok := signedSpan(body)
+	return body[:head], body[from:to], ok
 }
 
 // asSigned folds linear's link rewrite and escapes back to the bare text and trims trailing blank lines to the one blank
@@ -375,12 +403,12 @@ func readSign(ticket, body string) chunkSign {
 	case state == signDrifted:
 		return chunkSign{detail: fmt.Sprintf("%s's body changed after its last signed line (body %s, now %s): re-sign it", ticket, last, now)}
 	case isDevBuild():
-		return chunkSign{detail: ticket + " pre-approved, but this merge-auto is a dev build: a self-edit merges only through main's build, run from the main checkout"}
+		return chunkSign{detail: ticket + " pre-approved, but this land-on-main is a dev build: a self-edit merges only through main's build, run from the main checkout"}
 	}
 	return chunkSign{held: true, detail: ticket + " pre-approved at the sign, body " + now}
 }
 
-// a pr that edits merge-auto must never be gated by its own code: the shim's stamp, and x/go as the binary's tree
+// a pr that edits land-on-main must never be gated by its own code: the shim's stamp, and x/go as the binary's tree
 // holds it read against origin/main, a git failure counting as dev. a pr head's binary can drop this check, so
 // the merge runs from the main checkout; in the test binary the override stands in
 func isDevBuild() bool {

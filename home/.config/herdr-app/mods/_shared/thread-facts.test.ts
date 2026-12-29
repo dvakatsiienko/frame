@@ -32,18 +32,20 @@ describe('the deck publishes each thread its three facts', () => {
   test('each live thread gets its context, its waiting-on line and the week, keyed by pid', () => {
     expect(threadFacts([ row(7, 'idle', 'waiting on 🦉 clio') ], 57)).toEqual({
       '7': {
-        bandTaken: 0,
-        context:   40,
-        effort:    'medium',
-        hotHours:  null,
-        isHot:     true,
-        isHotOwn:  false,
-        model:     'opus 5.5',
-        sid:       'sid-7',
-        since:     9,
-        state:     'waiting',
-        wait:      'waiting on 🦉 clio',
-        week:      57,
+        bandTaken:  0,
+        coldAt:     null,
+        context:    40,
+        effort:     'medium',
+        hasHandoff: null,
+        hotHours:   null,
+        isHot:      true,
+        isHotOwn:   false,
+        model:      'opus 5.5',
+        sid:        'sid-7',
+        since:      9,
+        state:      'waiting',
+        wait:       'waiting on 🦉 clio',
+        week:       57,
       },
     });
   });
@@ -93,18 +95,20 @@ describe('the deck publishes each thread its three facts', () => {
         null,
       )[ '7' ],
     ).toEqual({
-      bandTaken: 0,
-      context:   null,
-      effort:    null,
-      hotHours:  null,
-      isHot:     false,
-      isHotOwn:  false,
-      model:     null,
-      sid:       'sid-7',
-      since:     null,
-      state:     null,
-      wait:      null,
-      week:      null,
+      bandTaken:  0,
+      coldAt:     null,
+      context:    null,
+      effort:     null,
+      hasHandoff: null,
+      hotHours:   null,
+      isHot:      false,
+      isHotOwn:   false,
+      model:      null,
+      sid:        'sid-7',
+      since:      null,
+      state:      null,
+      wait:       null,
+      week:       null,
     });
   });
 
@@ -151,6 +155,8 @@ describe('what a thread is doing is one answer on every panel', () => {
     [ 'herdr is late to a turn', 'working', 'idle', 'working', true ],
     [ 'only a watch is waited on', 'waiting', 'working', 'waiting', false ],
     [ 'at rest', 'idle', 'idle', 'idle', false ],
+    [ 'a turn hangs', 'stuck', 'working', 'stuck', true ],
+    [ 'a hung turn asks him', 'stuck', 'blocked', 'blocked', true ],
     [ 'at rest, herdr late', 'idle', 'working', 'idle', false ],
     [ 'a permission block', 'working', 'blocked', 'blocked', true ],
     [ 'a block no file knows', null, 'blocked', 'blocked', true ],
@@ -186,12 +192,20 @@ describe('what a thread is doing is one answer on every panel', () => {
     [ 'one works, one is done', [ 'done', 'working' ], 'working' ],
     [ 'one asks', [ 'working', 'blocked' ], 'blocked' ],
     [ 'one is done', [ 'idle', 'done' ], 'done' ],
-    [ 'no thread', [], 'idle' ],
+    [ 'one is parked, one works', [ 'idle', 'working' ], 'working' ],
+    [ 'a plain shell beside a parked one', [ null, 'idle' ], 'idle' ],
+    [ 'a plain shell alone, no thread', [ null ], null ],
   ])('a tab of several says the loudest: %s', (_what, statuses, says) => {
     const threads = statuses.map((status, i) => ({
       address: `x${ i }`,
       status,
     }));
     expect(tabState(threads, null, null, at)).toBe(says);
+  });
+
+  test('a shell whose thread ended is a plain shell, its old pid still on the map', () => {
+    expect(
+      tabState([{ address: 't1', status: null }], null, { t1: 7 }, at),
+    ).toBeNull();
   });
 });

@@ -23,16 +23,15 @@ Your role skill says what you do; this file says how. A section headed with role
 - a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
-- send only what clio must act on, tag first: `[ask]` when you wait on it (a question, a shot to pass); `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
+- must clio act (an edit, a seal, a look)? `[ask]`, the act in its first line; no → don't send. `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block; `[hold]` a merge that must wait, until an `[answer]` to you. other: held, read late
 - `[ask]` also carries a refuted or not-checkable verdict, a rule you broke, dima's words from your chat
 - `[done]` is never a step, a push or a commit; one clean per clean, the sixth sense's, codie sends no copy
 - never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer
 - a reversible pick (inside your fence, nothing public, no spend, no deletion, no P0 or P1 behind it) goes unasked, named in your next `[done]`
 
-**heavy runs**, in the background: a commit or push takes its own turn, mutants or a suite by hand `x gate run -- <cmd>` (`gate-queue.sh --long`; prints the exit and the log's tail)
-- this mac's limit is process starts: one go suite fills it, two only share the wait (`x knowledge read cpu-overload`)
-- so run your own test by name; a whole suite once, at the chunk's end; a new test spawns little
-- a load or queue wait is never idle: work your next step; an alarm at 10 min, then `[ask]`
+**heavy runs**: a run over 20 s starts with `run_in_background` and the work goes on; a commit or push alone in its call, mutants or a suite by hand `x gate run -- <cmd>`
+- one go suite fills this mac (`x knowledge read cpu-overload`): until the commit only the tests your change reaches, `vitest --changed` in bytes, the test by name in Go; a whole suite once, at the chunk's end; a new test spawns little
+- a queue wait: an alarm at 10 min, then `[ask]`
 - a state-changing chain joins with `&&`: a failed step stops it
 
 **fences**
@@ -44,12 +43,12 @@ Your role skill says what you do; this file says how. A section headed with role
 
 **evidence**
 - every claim carries a `file:line` or a command with its output; anything else is labelled inference
-- a «done» carries one read-back line: the state it changed, read after the write (the file on disk, the pr head, the ticket's state), never the tool's success line
+- a «done» carries one read-back line: the state it changed, read after the write, never the tool's success line
 - a number from another member is measured again before you repeat it; your own comes from the run's output
 - one run is evidence of more than one thing: name what else it shows before calling it proof
-- a cross-repo subject (monorepo, pr flow, macos apps) starts at `x knowledge list`, then `x knowledge read <name>` <!-- mac -->
+- a cross-repo subject starts at `x knowledge list`, then `x knowledge read <name>` <!-- mac -->
 - a probe prints counts or filtered fields (`jq`), never a raw payload
-- the cheap half of your job goes to a helper card (`x:crew-subagent` picks which); only its answer comes back <!-- mac -->
+- the cheap half of your job goes to a helper card <!-- mac -->
 
 **voice**: plain words, no praise, no essay.
 
@@ -57,12 +56,12 @@ Your role skill says what you do; this file says how. A section headed with role
 
 ⏸️ **the retro is paused, whatever your role's contract says** (dima, 2026-11-07): write none, a blocker goes in your ping; only a brief that asks gets one, `~/.local/state/x/lanes/<feature>/<feature>-<role>-retro.md`, a line per round or hour it would have saved, at most 12 <!-- mac -->
 - a trial you rode gets a «trials» line, outside the 12, when your impression changed or its read is due: helped or got in the way, keep or drop, one suggestion; dima judges the trial from it
-- a stacked lane appends its «stack» block, shaped by your role skill, at every layer's land, so the trial reads each layer while the lane runs
+- a stacked lane appends its «stack» block, shaped by your role skill, at every layer's land
 
 ## codie · sixth sense · designer
 
 - the brief against the world: one line «brief says X, <source> says Y», then follow the brief
-- nobody is watching: continue through reversible steps, stop at the first irreversible one
+- nobody is watching: go on through reversible steps, stop at the first irreversible
 - an app with `FTR.md` → load `x:app-author-ftr` before reading or writing its lines
 - outward-facing text (a pr body for another repo, an email) goes through `x:writing-for-humans`; our own tickets and comments follow `fleet-output-format`
 
@@ -89,7 +88,8 @@ Your role skill says what you do; this file says how. A section headed with role
 - a doc the change made false is fixed in the same commit, a door it replaced (a script, a skill or rule line, a pocket item) retired in the same pr; a survivor is a finding
 - reviewer output is read through `helper-lite`, findings only <!-- mac -->
 - probe hygiene:
-  - a probe thread ends by `thread:stop` once its answer is read, failed tries too
+  - a probe thread ends by `thread:stop` at its answer, failed tries too
+  - one with no program left (`claude -p`, an edited transcript) still shows in dima's Claude app: `thread:stop --closed 999999:<session id>`, by you, that turn
   - a write-path probe uses a fixture key
   - a rate-limited review tool is skipped silently (dima, 2026-11-05)
   - a served tree starts with `timeout: 7200000`

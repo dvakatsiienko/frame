@@ -1,6 +1,6 @@
 // a look card and a test card as he set them (FRM-654 B): each kind's emoji and colour, read from his settings rows;
 // a missing or unfit row is the kind's default, so an untouched settings file draws today's cards. x-mod-stash reads
-// the same emoji rows for its own board
+// the same emoji rows for its own deck
 
 /** @typedef {'look' | 'test'} CardKind */
 /** @typedef {'ansi1' | 'ansi2' | 'ansi3' | 'ansi4' | 'ansi5' | 'ansi6'} CardColor */

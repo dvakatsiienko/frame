@@ -272,6 +272,17 @@
     return wrong;
   };
 
+  // a link that leaves the app opens beside it: hidden ones count too, a menu's link is as wrong when it shows
+  checks.outsideLinks = () =>
+    [ ...document.querySelectorAll('a[href], area[href]') ]
+      .filter(
+        (a) =>
+          /^https?:$/.test(a.protocol) &&
+          a.host !== location.host &&
+          a.target !== '_blank',
+      )
+      .map((a) => `${ label(a) } → ${ a.host } leaves the app in its own tab`);
+
   const pass = [];
   const fail = {};
 

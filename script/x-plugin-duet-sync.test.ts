@@ -25,7 +25,7 @@ function setup() {
   const installed = join(root, 'installed');
   cpSync(repo, installed, { dereference: true, recursive: true });
   const run = () =>
-    spawnSync('node', [ script, '--repo', repo, '--installed', installed ], {
+    spawnSync('bun', [ script, '--repo', repo, '--installed', installed ], {
       encoding: 'utf8',
       timeout:  10_000,
     });

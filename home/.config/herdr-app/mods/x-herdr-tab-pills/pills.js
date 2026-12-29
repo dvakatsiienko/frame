@@ -20,26 +20,28 @@ export function leadPane(all, tabId) {
 // antenna's address → pid map
 
 /** the loudest first: what a tab of several threads shows */
-const LOUDEST = [ 'blocked', 'working', 'waiting', 'done', 'idle' ];
+const LOUDEST = [ 'blocked', 'stuck', 'working', 'waiting', 'done', 'idle' ];
 
 /**
  * what a tab's strip says: its thread's state, the same as antenna's row; `done`: herdr saw it finish while he looked
  * away, which no state file knows
- * @param {{ address?: string | null, status?: string | null }[]} threads the terminals the tab speaks for
+ * @param {{ address?: string | null, status?: string | null }[]} terminals the tab's; herdr gives a status to a
+ *   thread alone, while antenna's map keeps the pid of one that ended
  * @param {unknown} published what `shared(THREADS_KEY)` holds
  * @param {Record<string, number> | null | undefined} pids address → pid
  * @param {number} now
- * @returns {string} `idle` for a tab with no thread
+ * @returns {string | null} null: no thread in it
  */
-export function tabState(threads, published, pids, now) {
-  const states = threads.map(({ address, status }) => {
+export function tabState(terminals, published, pids, now) {
+  const states = terminals.map(({ address, status }) => {
+    if (!status) return null;
     const pid = address ? pids?.[ address ] : null;
     const state = threadState(published, pid, status, now);
 
     return state === 'idle' && status === 'done' ? 'done' : state;
   });
 
-  return LOUDEST.find((state) => states.includes(state)) ?? 'idle';
+  return LOUDEST.find((state) => states.includes(state)) ?? null;
 }
 
 /**

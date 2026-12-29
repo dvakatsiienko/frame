@@ -1,7 +1,7 @@
 // draws the readme's badges in the banner's style: gruvbox violet, scanlines, softly rounded.
 // `bun run badges:sync` redraws the stored facts into assets/badges/. `--ci <result> <dir>` draws only
-// ci.svg — the ci workflow calls it after every main run and pushes it to the `badges` branch,
-// which is how a badge in our own style still turns red live.
+// ci.svg — the ci workflow draws it to compare with the published one and pushes it to the `badges`
+// branch when the result differs, which is how a badge in our own style still turns red live.
 import {
   existsSync,
   globSync,
@@ -83,19 +83,14 @@ const mirrored = Number(
   run('bun', [ 'script/frame-link.ts' ]).match(/(\d+) entries mirrored/)?.[ 1 ],
 );
 
-const vitestOut = '/tmp/frame-badges-vitest.json';
-run('bun', [
-  '--bun',
-  'x',
-  '--no-install',
-  'vitest',
-  'run',
-  '--reporter=json',
-  `--outputFile=${ vitestOut }`,
-]);
-const tests: { numPassedTests: number } = JSON.parse(
-  readFileSync(vitestOut, 'utf8'),
+const report = '/tmp/frame-badges-tests.xml';
+run('bun', [ 'run', 'test', '--reporter=junit', `--reporter-outfile=${ report }` ]);
+// the whole run's own row; a red run threw above, and a todo counts among the skipped
+const tally = readFileSync(report, 'utf8').match(
+  /<testsuites [^>]*?\btests="(\d+)"[^>]*?\bskipped="(\d+)"/,
 );
+if (!tally) throw new Error(`no tally in ${ report }`);
+const passed = Number(tally[ 1 ]) - Number(tally[ 2 ]);
 
 const bun: string = JSON.parse(
   readFileSync(`${ root }package.json`, 'utf8'),
@@ -123,7 +118,7 @@ const badges = [
     color: '#b8bb26',
     label: 'tests',
     name:  'tests',
-    value: String(tests.numPassedTests),
+    value: String(passed),
   },
   { color: '#fabd2f', label: 'bun', name: 'bun', value: bun },
   { color: '#689d6a', label: 'renovate', name: 'renovate', value: renovate },

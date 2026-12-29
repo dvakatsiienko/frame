@@ -1,4 +1,4 @@
-// usage: node script/sign-hash.ts <FRM-N>
+// usage: bun script/sign-hash.ts <FRM-N>
 // the body hash a sign line carries beside x's hash of the live body; x's sign reader is the one truth (FRM-598)
 
 import { execFileSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { aboveSigned, xSignHash } from './ticket-sign.ts';
 
 const id = process.argv[ 2 ];
 if (!id) {
-  console.error('usage: node script/sign-hash.ts <FRM-N>');
+  console.error('usage: bun script/sign-hash.ts <FRM-N>');
   process.exit(2);
 }
 const file = join(mkdtempSync(join(tmpdir(), 'sign-')), 'body.md');

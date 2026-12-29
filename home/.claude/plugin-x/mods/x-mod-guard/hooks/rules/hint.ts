@@ -14,6 +14,7 @@ import {
 } from './command.ts';
 import { isOwnRepo } from './hazard.ts';
 import { commandsDeep } from './nested.ts';
+import { waitsOnAnotherJob } from './wait-loop.ts';
 import { commandWrites, pythonWrites } from './writes.ts';
 
 export const PR_HINT =
@@ -35,13 +36,26 @@ const LOOP_HINT =
   "x-mod-guard hint: `claude -p` inside `while read` eats the loop's stdin — end it with `</dev/null`";
 // a commit or push chain held a coder 71 of 371 minutes on mods lane 4, a steer waiting behind it (FRM-470, dima's o72)
 const CHAIN_HINT =
-  'x-mod-guard hint: `x lane commit` and `x lane push` run hooks for minutes — run them with run_in_background: true, alone in their message, and wait on the notification';
+  'x-mod-guard hint: `x lane commit` and `x lane push` run hooks for minutes — run them with run_in_background: true, alone in their message, and wait on the notification; a real need ends the line with `# fg-ok: <why>`';
+// coders and reviewers sat for minutes in front of a loop that only watched another job's file (FRM-804)
+const WAIT_HINT =
+  'x-mod-guard hint: this loop holds the session on another job — a job started with `run_in_background: true` notifies when it ends, and `Monitor` watches a file or a process; go on with your next step, a real need ends the line with `# fg-ok: <why>`';
 // rg skips dot dirs: a «0 left» proof over frame missed 4 live pointers under home/.claude (PK-139, 2026-10-14)
 const RG_HINT =
   'x-mod-guard hint: `rg` skips dot dirs like `home/.claude` — add `--hidden` when the search must reach them';
 // a pipe's exit is its last stage's: `gh api … | jq … && next` runs `next` after a failed gh api (PK-188)
 const PIPESTATUS_HINT =
   "x-mod-guard hint: the `&&` after `| jq` reads jq's exit, not the producer's — check `$pipestatus[1]` (zsh) or start with `set -o pipefail`";
+// two failed commits of 17 Dec sat behind a `tail` (FRM-729:W29)
+const LANE_PIPE_HINT =
+  'x-mod-guard hint: piped into `tail` or `head`, `x lane commit` and `x lane push` lose their exit and their error — run it alone as `… > <file> 2>&1; echo "exit $?"`, then read the file\'s tail';
+// true when a chain of pipes from this command reaches `tail` or `head`
+function isCutShort(all: readonly Command[], from: number) {
+  for (let i = from; all[ i ]?.sep === '|'; i++)
+    if (/^(tail|head)$/.test(all[ i + 1 ]?.name ?? '')) return true;
+
+  return false;
+}
 // curl -s exits 0 on a 404 and pipes its error page on as data (PK-188)
 const CURL_FAIL_HINT =
   'x-mod-guard hint: `curl -s` exits 0 on an http error and pipes the error page on — add `curl -f` (or `--fail-with-body`)';
@@ -84,10 +98,10 @@ export function helpScripts(command: string, cwd: string, ctx: Context) {
   return out;
 }
 // cobra, commander or our own: every verb parses --help and only prints
-const HELP_SAFE = new Set([ 'x', 'gh', 'git', 'claude', 'obsidian' ]);
+const HELP_SAFE = new Set([ 'x', 'gh', 'git', 'claude' ]);
 const SHELL_WORDS = new Set([ 'for', 'case', 'select', 'function', 'in' ]);
 // a package runner hands the words after the package to the package's own cli, so that cli is the one a hint names
-// (FRM-426: `pnpm dlx biome check --help` hinted `pnpm --help`)
+// (FRM-426: `pnpm dlx eslint check --help` hinted `pnpm --help`)
 const PKG_RUNNERS = new Set([ 'npx', 'bunx', 'pnpx' ]);
 function ranCli(c: Command) {
   const ops = operands(c.args);
@@ -274,6 +288,14 @@ export function stashDirs(command: string, cwd: string, ctx: Context) {
     .filter(isStashSet)
     .map((c) => gitDir(c, ctx));
 }
+// the hints a session hears once
+export const ONCE_HINTS: readonly string[] = [
+  PR_HINT,
+  EDIT_HINT,
+  CHAIN_HINT,
+  JQ_HINT,
+  WAIT_HINT,
+];
 // a hint, never a rewrite: the raw command runs as typed, one context line names the x verb that covers it
 export function hints(command: string, cwd: string, ctx: Context) {
   const found = new Set<string>();
@@ -297,6 +319,13 @@ export function hints(command: string, cwd: string, ctx: Context) {
     !/<\s*\/dev\/null/.test(command)
   )
     found.add(LOOP_HINT);
+  if (
+    ctx.isForeground &&
+    !ctx.isCard &&
+    waitsOnAnotherJob(command, all) &&
+    !isForegroundOk(command)
+  )
+    found.add(WAIT_HINT);
   const isPipefail = PIPE_READ.test(command);
 
   for (const [ i, c ] of all.entries()) {
@@ -328,13 +357,15 @@ export function hints(command: string, cwd: string, ctx: Context) {
     )
       found.add(PR_HINT);
     if (
-      ctx.isForeground &&
       /(^|\/)x$/.test(c.name) &&
       c.args[ 0 ]?.text === 'lane' &&
       (c.args[ 1 ]?.text === 'commit' || c.args[ 1 ]?.text === 'push') &&
-      !isForegroundOk(command)
-    )
-      found.add(CHAIN_HINT);
+      !isHelp(c.args)
+    ) {
+      if (!isPipefail && isCutShort(all, i)) found.add(LANE_PIPE_HINT);
+      else if (ctx.isForeground && !isForegroundOk(command))
+        found.add(CHAIN_HINT);
+    }
     if (c.name === 'gh' && isGhJq(c.args)) found.add(JQ_HINT);
     if (c.name === 'rg' && ctx.home && rgMissesDots(c, ctx)) found.add(RG_HINT);
     if (isStashSet(c) && ctx.sharedCheckouts?.has(gitDir(c, ctx)))
@@ -345,6 +376,9 @@ export function hints(command: string, cwd: string, ctx: Context) {
         found.add(LANE_HINT);
     }
   }
+
+  // one line about a lane call: the lost exit first
+  if (found.has(LANE_PIPE_HINT)) found.delete(CHAIN_HINT);
 
   for (const cli of verbHelps(command, cwd, ctx)) found.add(verbHint(cli));
 

@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 const herdr = vi.hoisted(() => ({
   commands: [] as string[],
@@ -35,6 +35,11 @@ vi.mock('herdr', () => ({
 const { DECK_TOGGLED } = await import('../_shared/chat-asks.js');
 const { takeCommands } = await import('./commands.js');
 
+beforeEach(() => {
+  herdr.ran.length = 0;
+  herdr.wrote.length = 0;
+});
+
 // FRM-585 A4: with no words selected it moves no view, and the words that stood are its press's
 test('F6 hands the chat when it was pressed, and moves no view', async () => {
   vi.useFakeTimers({ now: 5000, toFake: [ 'Date' ] });
@@ -42,7 +47,6 @@ test('F6 hands the chat when it was pressed, and moves no view', async () => {
   takeCommands();
   await new Promise((done) => setTimeout(done, 0));
   expect([ herdr.ran, herdr.wrote ]).toEqual([[], [[ 'chat.annotate', 5000 ]]]);
-  herdr.wrote.length = 0;
   vi.useRealTimers();
 });
 

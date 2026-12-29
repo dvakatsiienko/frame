@@ -138,37 +138,40 @@ test("FRM-591's round lines key slice E apart, the ticket's total read across bo
     [ 'frame-commits | FRM-591', 'frame-commits | FRM-591 slice e' ],
     { open: 4, severe: 1, unknown: 3 },
     {
-      open:    9,
+      open:    2,
       severe:  2,
       ticket:  'frame-commits | FRM-591',
-      unknown: 7,
+      unknown: 0,
     },
   ]);
 });
 
 // sixth sense's spec read: each slice comes with its own dispatch, so the total counts every key of the ticket
-test('a ticket held in one key has no total apart from it, and every slice counts, whenever dispatched', () => {
-  const one = { 'l | FRM-1': { at: 5, count: 4, shas: [] } };
+test('a ticket held in one key has no total apart from it, and every slice counts its rounds with a P0 or P1, whenever dispatched', () => {
+  const one = { 'l | FRM-1': { at: 5, count: 4, severe: 3, shas: [] } };
   const two = {
     ...one,
-    'l | FRM-1 slice 2':  { at: 1, count: 3, shas: [] },
-    'l | FRM-10 slice 1': { at: 5, count: 9, shas: [] },
+    'l | FRM-1 slice 2':  { at: 1, count: 3, severe: 2, shas: [] },
+    // written before the field: none of its rounds is known
+    'l | FRM-1 slice 3':  { at: 1, count: 4, shas: [] },
+    'l | FRM-10 slice 1': { at: 5, count: 9, severe: 9, shas: [] },
   };
   expect([
     ticketOpen(one, 'l | FRM-1'),
     ticketOpen(two, 'l | FRM-1')?.open,
     ticketOpen(two, 'l | FRM-1 slice 2')?.open,
-  ]).toEqual([ undefined, 7, 7 ]);
+  ]).toEqual([ undefined, 5, 5 ]);
 });
 
 // FRM-748:W1, the alarm's second half: three slices each at the cap stay under it, one round more on any reaches dima
 test("a ticket's slices under their own caps reach the ticket cap together, and a chunk past its own cap still speaks first", () => {
-  const at = (open: number, total: number) =>
+  const at = (open: number, total: number, isSevere = true) =>
     roundAlarm({
+      isSevere,
       lane:    'l | FRM-1 slice 3',
       open,
       severe:  0,
-      total:   { open: total, severe: 1, ticket: 'l | FRM-1', unknown: 0 },
+      total:   { open: total, severe: total, ticket: 'l | FRM-1', unknown: 0 },
       unknown: 0,
     });
   const { counted, key, scope } = at(2, 10);
@@ -176,12 +179,15 @@ test("a ticket's slices under their own caps reach the ticket cap together, and 
     at(3, 8).key,
     key,
     at(4, 12).key,
+    // a round that named neither never raises the ticket's, though its total stands past the cap
+    at(2, 10, false).key,
     roundLine(counted.open, 0, undefined, false, scope),
     roundLine(9, 0, undefined, false, TICKET_SCOPE),
     capLine(`${ key }, all its slices`, 10, 'codie', 0, false, scope?.cap),
   ]).toEqual([
     'l | FRM-1 slice 3',
     'l | FRM-1',
+    'l | FRM-1 slice 3',
     'l | FRM-1 slice 3',
     "round 10 with a P0 or P1 across this ticket's slices, past the cap of 9: the coordinator has the count and says go on or stop; nothing is refused, keep working",
     "round 9 with a P0 or P1 across this ticket's slices: a next one is past the cap of 9",

@@ -31,17 +31,23 @@ type FlagSpec struct {
 	Description string `json:"description"`
 	// a repeated string flag keeps every value, joined by commas; without it the last one wins
 	Repeats bool `json:"repeats,omitempty"`
+	// the verb never runs without it; one needed only beside another flag stays the verb's own check
+	IsRequired bool `json:"isRequired,omitempty"`
 }
 
 type Verb struct {
-	Name       string              `json:"name"`
-	Purpose    string              `json:"purpose"`
+	Name    string `json:"name"`
+	Purpose string `json:"purpose"`
+	// one of the family's Headings, for a family that has them
+	Heading    string              `json:"heading,omitempty"`
 	Args       []ArgSpec           `json:"args"`
 	Flags      map[string]FlagSpec `json:"flags"`
 	NeedsApply bool                `json:"needsApply"`
 	Hidden     bool                `json:"hidden,omitempty"`
-	Steps      []string            `json:"steps"`
-	Usage      string              `json:"usage"`
+	// the verb this old name became: the row holds a name and a purpose alone, and reads as that verb's in all else
+	RenamedTo string   `json:"renamedTo,omitempty"`
+	Steps     []string `json:"steps"`
+	Usage     string   `json:"usage"`
 	// what the verb reads or writes outside the repo, so a fixer finds what the door hides
 	Touches []string `json:"touches,omitempty"`
 	// the files and script names this verb took over; a contract test is red while one exists or is called
@@ -53,6 +59,8 @@ type Family struct {
 	Name    string `json:"name"`
 	Gist    string `json:"gist"`
 	Example string `json:"example"`
+	// what its verbs are for, in the order its board and its json print them
+	Headings []string `json:"headings,omitempty"`
 	// a proxying family's passthrough when no verb fits, and whose token its verbs act with
 	RawDoor  string `json:"rawDoor,omitempty"`
 	Identity string `json:"identity,omitempty"`
@@ -79,6 +87,15 @@ func loadRegistry(raw []byte) ([]Family, []Verb) {
 	}
 	for i := range source.Verbs {
 		verb := &source.Verbs[i]
+		if became := slices.IndexFunc(source.Verbs, func(v Verb) bool { return v.Name == verb.RenamedTo }); verb.RenamedTo != "" && became >= 0 {
+			old := *verb
+			*verb = source.Verbs[became]
+			verb.Name, verb.Purpose, verb.Hidden, verb.RenamedTo, verb.Replaces = old.Name, old.Purpose, true, old.RenamedTo, nil
+			verb.Flags = maps.Clone(verb.Flags)
+			for global := range globalFlags {
+				delete(verb.Flags, global)
+			}
+		}
 		if verb.Args == nil {
 			verb.Args = []ArgSpec{}
 		}
@@ -103,7 +120,9 @@ func usageOf(verb Verb) string {
 		parts = append(parts, "[--apply]")
 	}
 	for _, own := range verb.OwnFlags() {
-		if spec := verb.Flags[own]; spec.Type == "string" {
+		if spec := verb.Flags[own]; spec.IsRequired {
+			parts = append(parts, fmt.Sprintf("--%s <%s>", own, spec.Value))
+		} else if spec.Type == "string" {
 			parts = append(parts, fmt.Sprintf("[--%s <%s>]", own, spec.Value))
 		} else {
 			parts = append(parts, "[--"+own+"]")
@@ -229,4 +248,30 @@ func lintPurpose(verb Verb) []string {
 		problems = append(problems, "purpose uses a vague word — name the effect")
 	}
 	return problems
+}
+
+type headedVerbs struct {
+	heading string
+	members []Verb
+}
+
+// underHeadings groups one family's verbs in its headings' order; a verb whose heading is none of them stands last, under none, so a call
+// never loses it, and the registry's test reds
+func underHeadings(members []Verb) (groups []headedVerbs) {
+	if len(members) == 0 {
+		return nil
+	}
+	headings := familyOf(members[0].Family()).Headings
+	for _, heading := range append(slices.Clone(headings), "") {
+		group := headedVerbs{heading: heading}
+		for _, verb := range members {
+			if verb.Heading == heading || heading == "" && !slices.Contains(headings, verb.Heading) {
+				group.members = append(group.members, verb)
+			}
+		}
+		if group.members != nil {
+			groups = append(groups, group)
+		}
+	}
+	return groups
 }

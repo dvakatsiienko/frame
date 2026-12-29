@@ -26,7 +26,7 @@ export async function readPlanSteps(
   if (!entry) return { state: 'gone' };
   const kept = planParses.get(path);
   if (kept?.mtimeMs === entry.mtimeMs && Array.isArray(kept.steps))
-    return { steps: kept.steps };
+    return { changedAt: entry.mtimeMs, steps: kept.steps };
   const now = await $.clock.now();
   if (
     kept?.mtimeMs === entry.mtimeMs &&
@@ -42,7 +42,7 @@ export async function readPlanSteps(
   }
   planParses.set(path, { mtimeMs: entry.mtimeMs, steps });
 
-  return { steps };
+  return { changedAt: entry.mtimeMs, steps };
 }
 
 // FRM-649 (FRM-616:W36–W38): a lane card's title is x's lane record, «<scope> — <what>», read once per change of the lane's

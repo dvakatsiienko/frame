@@ -109,7 +109,7 @@ type FillMark = {
   overrun?:  true;
 };
 const FILL_NOTICE = () =>
-  `${ emoji('second-wind') } context at {fill} %: a second wind is coming. nothing planned and nothing pending: take it now. work in hand: wind at a good point of your own, nothing is urgent, {wind} % is the upper boundary, where the mod asks for it; plan your nearest steps so you finish the meaningful part you are in, commit it and solve its tails, never mid-build or mid-step. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ ORBIT_TOOL } op second-wind.`;
+  `${ emoji('second-wind') } context at {fill} %: get ready for your second wind. start nothing new from here: no new topic, lane, card or build; a new wish is folded and goes into the handoff as a first-act. nothing in hand: take the wind now. work in hand: finish it gracefully to the nearest point where nothing stands half done, commit it, solve its tails, then wind there; never mid-build or mid-step. a talk with dima is no reason to wait: his open questions ride in the handoff. {wind} % is the upper boundary, where the mod asks for it. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ ORBIT_TOOL } op second-wind with slug (that handoff's) and pending (none, or what still runs).`;
 const FILL_PROPOSE = () =>
   `${ emoji('second-wind') } second wind due at {fill} %: past the {wind} % boundary, and this thread's 🍃 second wind auto is off: propose the wind to dima in orbit at your next good stop, never take it yourself.`;
 const WIND_NOTE_AUTO = () =>
@@ -364,36 +364,44 @@ async function windLine(
 
   return was.state === 'cancelled' ? WIND_LINES.cancelled() : undefined;
 }
-// the op second-wind: the session names the handoff it wrote; the compact waits for this turn's end
+// the op second-wind: the session names the handoff it wrote; the compact waits for this turn's end. a refusal says every
+// fault it has at once, so no session learns them call by call
 export async function windReady(
   $: EngineInterface,
   input: Record<string, unknown>,
 ): Promise<{ deny: string } | { result: string }> {
+  const faults: string[] = [];
   const pending = typeof input.pending === 'string' ? input.pending.trim() : '';
   if (!pending)
-    return {
-      deny: 'orbit second-wind: pending is required: «none», or the work still pending (a subagent, a watch, a task not parked; a background command is no pending)',
-    };
-  if (pending.toLowerCase() !== 'none')
-    return {
-      deny: `orbit second-wind: not yet, pending: ${ pending }. the compact waits, the work does not: do every step that run doesn't need, then call again with pending: none once it resolves`,
-    };
+    faults.push(
+      'pending is required: «none», or the work still pending (a subagent, a watch, a task not parked; a background command is no pending)',
+    );
+  else if (pending.toLowerCase() !== 'none')
+    faults.push(
+      `not yet, pending: ${ pending }. the compact waits, the work does not: do every step that run doesn't need, then call again with pending: none once it resolves`,
+    );
   const name = typeof input.slug === 'string' ? input.slug.trim() : '';
   if (!/^[\w][\w.-]*$/.test(name))
-    return {
-      deny: 'orbit second-wind: name the handoff you just wrote, slug: "<lane or topic>-<n>"',
-    };
+    faults.push('name the handoff you just wrote, slug: "<lane or topic>-<n>"');
+  else if (!(await hasHandoff($, name)))
+    faults.push(
+      `no handoff «${ name }» in the store; write it with x:handoff first`,
+    );
   const sid = await currentId($);
   const watch = sid ? await liveWatch($, sid) : undefined;
   if (watch)
+    faults.push(
+      `held by your watch «${ watch }»: stop it with TaskStop and call again`,
+    );
+  if (!sid) faults.push('this session has no id yet');
+  if (faults.length || !sid)
     return {
-      deny: `orbit second-wind: held by your watch «${ watch }»: stop it with TaskStop and call again`,
+      deny: `orbit second-wind: ${
+        faults.length > 1
+          ? `${ faults.length } things to fix before one more call. ${ faults.map((f, i) => `${ i + 1 }) ${ f }`).join('. ') }`
+          : faults.join('')
+      }`,
     };
-  if (!(await hasHandoff($, name)))
-    return {
-      deny: `orbit second-wind: no handoff «${ name }» in the store; write it with x:handoff first`,
-    };
-  if (!sid) return { deny: 'orbit second-wind: this session has no id yet' };
   // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all;
   // a wind taken on the mod's fill notice is the mod's, though the session named it before the ask came; one the
   // coordinator proposed with 🍃 off is the proposal's own, never dima's by-hand count (FRM-729 G); a compact drops the
@@ -415,7 +423,7 @@ export async function windReady(
   };
 }
 // a compact the wind did not run (the threshold, a typed /compact) already refreshed the session: an ask or a handoff
-// still being written dies with it, or the board keeps «finishing its step» forever (clio's 10-14 auto-compact, o96)
+// still being written dies with it, or the deck keeps «finishing its step» forever (clio's 10-14 auto-compact, o96)
 // a compact's fill, read once the engine has swapped in the compacted messages: its own measure inside the compact,
 // and a breakdown read inside this hook, still count the messages from before it (probed on 2.1.322, FRM-505)
 export const COMPACT_SETTLE_MS = 1000;
@@ -523,7 +531,7 @@ async function hasHandoff($: EngineInterface, slug: string) {
 }
 // a read that failed, ran out of time or found several handoffs says nothing of this one
 const HANDOFF_GONE = /no pending handoff matches|handoff store is clean/u;
-export async function peekHandoff(
+async function peekHandoff(
   $: EngineInterface,
   slug: string,
   timeoutMs?: number,
@@ -561,7 +569,7 @@ async function runWind(
   view: ViewDoors,
 ) {
   try {
-    // the slug goes first, so a turn end during the compact finds nothing to run; the board keeps 🌀
+    // the slug goes first, so a turn end during the compact finds nothing to run; the deck keeps 🌀
     await applyWind($, sid, { type: 'runStarted' });
     // the handoff can leave the store after the op's peek (another ingest, a delete): the compact never runs on nothing
     if (!(await hasHandoff($, slug))) {
@@ -609,7 +617,7 @@ async function compactFailedFor(
     WIND_LINES.compactFailed((await sessionName($)) ?? sid, why, slug),
   );
 }
-// a toast reaches no one in a pane nobody watches: the board shows the stop, the coordinator hears it, and the
+// a toast reaches no one in a pane nobody watches: the deck shows the stop, the coordinator hears it, and the
 // session's next turn says how to ingest by hand
 async function windStoppedFor(
   $: EngineInterface,
@@ -756,11 +764,23 @@ export async function compactSession(
     await steersOnCompact($).catch(() => undefined);
     if (!isWinds) armRelease($, view, COMPACT_SETTLE_MS);
     // the next measure comes only at this turn's end, and a wind's ingest is one long turn: until then the
-    // fill from before the compact would stand on the band and every board
+    // fill from before the compact would stand on the band and every deck
     await drawFill($, undefined).catch(() => undefined);
     const compacted = await currentId($);
-    if (compacted)
+    if (compacted) {
       await $.store.delete(FILL + compacted).catch(() => undefined);
+      // the compact read the cache: ❄️ goes, as a cold send reads it too
+      const reply = (await $.store
+        .get(REPLY + compacted)
+        .catch(() => undefined)) as Reply | undefined;
+      if (reply)
+        await $.store
+          .set(REPLY + compacted, {
+            ...reply,
+            pingedAt: await $.clock.now(),
+          } satisfies Reply)
+          .catch(() => undefined);
+    }
     $.clock.after(COMPACT_SETTLE_MS, () =>
       drawFillAfterCompact($).catch(() => undefined),
     );

@@ -25,16 +25,16 @@ func pushCheckoutWorld(t *testing.T, commitHook, gate string) (dir, origin strin
 	return dir, origin
 }
 
-// the commit moves a peer's file aside and back: the gate that met it half done would not find the file
+// the commit's hook moves a file aside and back: the gate that met it half done would not find the file
 func TestAPushReadsItsCheckoutOnlyBetweenCommits(t *testing.T) {
 	t.Parallel()
 	state, env := turnOn(t)
 	scratch := t.TempDir()
 	started, release, seen := filepath.Join(scratch, "started"), filepath.Join(scratch, "release"), filepath.Join(scratch, "seen")
-	dir, origin := pushCheckoutWorld(t, "touch "+started+"; "+markerWait(release), "ls peer.txt >> "+seen)
+	dir, origin := pushCheckoutWorld(t, "mv peer.txt .git/peer.txt; touch "+started+"; "+markerWait(release)+"; mv .git/peer.txt peer.txt", "ls peer.txt >> "+seen)
 	write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
 	sent := gitT(t, dir, "rev-parse", "HEAD")
-	commit := xStart(t, dir, env, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
+	commit := xStart(t, dir, env, "lane", "commit", message(t), "--", "readme.txt")
 	until(t, "the commit's hook runs", func() bool { return exists(started) })
 	if exists(filepath.Join(dir, "peer.txt")) {
 		t.Fatal("control: the peer's file is in the tree, so the gate proves nothing")

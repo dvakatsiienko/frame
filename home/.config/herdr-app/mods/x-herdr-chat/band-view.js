@@ -52,7 +52,12 @@ import { appendPress } from './press-write.js';
 import { PRESS_DIR, PRESS_FILE, WIND_FILE } from './shelf-paths.js';
 import { json, onShelfWrite, USAGE } from './shelf.js';
 import { StepShimmer } from './step-shimmer.js';
-import { isMidturn, THREADS_KEY, threadState } from './thread-facts.js';
+import {
+  freshThreads,
+  isMidturn,
+  THREADS_KEY,
+  threadState,
+} from './thread-facts.js';
 import { sans } from './ui-type.js';
 import { appliedOf, autoWindOf, WIND, windOf } from './wind-lines.js';
 
@@ -158,6 +163,7 @@ export function createBand({
   function barNow(now, wait) {
     const status = statusNow(now);
     const isWorking = status === 'working';
+    const isHung = status === 'stuck';
     const turnAt = turnStart();
     const isStuck = stopped?.isStuck === true && stopped.turn === turnBy();
     const parts = stateParts({
@@ -173,15 +179,22 @@ export function createBand({
     return {
       clock:   parts.hasClock && turnAt !== null ? turnClock(now - turnAt) : null,
       hasStop: parts.hasStop && shownAddress() !== null,
+      isHung,
       isWorking,
       line:    stateLine({
+        hungSince: isHung
+          ? (freshThreads(shared(THREADS_KEY), now)?.[ String(pid()) ]?.since ??
+            null)
+          : null,
         isBlocked: status === 'blocked',
-        isStuck:   isWorking && isStuck,
+        isStuck:   (isWorking || isHung) && isStuck,
         isWorking,
         msg:       typeof report === 'object' ? report?.msg : null,
         wait,
       }),
-      mark: parts.mark,
+      mark:  parts.mark,
+      // antenna's row alone tells a wait or a block by its colour: here a thin grey line
+      strip: status === 'waiting' || status === 'blocked' ? null : status,
     };
   }
 
@@ -400,17 +413,14 @@ export function createBand({
 
   /**
    * a band button as T11's toggles: off, an ink 16 % edge on no ground and a faded emoji; on, white with a 1.5 px ink
-   * edge; the override on is his hazard, orange; near its second wind, a still blue edge (FRM-620:W47)
+   * edge; the override on is pink (dima, 23 Dec); near its second wind, a still blue edge (FRM-620:W47)
    * @param {import('./band.js').BandButton} btn @param {Theme} t
    */
   function bandChip(btn, t) {
-    const isOverride = btn.key === 'override';
     const edge = btn.isNear
       ? t.working
       : btn.isOn
-        ? isOverride
-          ? t.blocked
-          : (t.start_edge ?? t.foreground)
+        ? (t.start_edge ?? t.foreground)
         : /** @type {Color} */ (`${ t.foreground }29`);
 
     return (
@@ -424,7 +434,9 @@ export function createBand({
         .rounded(8)
         .border(btn.isOn || btn.isNear ? 1.5 : 1)
         .border_color(edge)
-        .when(btn.isOn, (el) => el.bg(isOverride ? t.blocked : t.raised))
+        .when(btn.isOn, (el) =>
+          el.bg((btn.key === 'override' && t.override_on) || t.raised),
+        )
         .tooltip(btn.isNear ? `${ btn.tip }: near, it runs soon` : btn.tip)
         .when(!btn.isLive, (el) => el.opacity(0.4).cursor_not_allowed())
         .when(btn.isLive, (el) =>
@@ -450,7 +462,7 @@ export function createBand({
    * @param {ReturnType<typeof bandNow>['buttons']} buttons
    * @param {Theme} t
    */
-  function bar({ clock, hasStop, isWorking, line }, buttons, t) {
+  function bar({ clock, hasStop, isHung, isWorking, line, strip }, buttons, t) {
     words.ground = t.band_ground ?? t.raised;
     words.isMoving = isWorking && !isReduced();
 
@@ -482,13 +494,7 @@ export function createBand({
             .left(0)
             .top(-LEDGE.height)
             .child(
-              cornerStrip(
-                t,
-                isWorking ? 'working' : 'idle',
-                LEDGE.height * 2 - 1,
-                11,
-                { breath: null },
-              ),
+              cornerStrip(t, strip, LEDGE.height * 2 - 1, 11, { breath: null }),
             ),
         )
         .child(
@@ -511,7 +517,7 @@ export function createBand({
                     .child(
                       TextView.markdown('chat-bar-wait', line)
                         .font_family(sans())
-                        .text_color(t.muted),
+                        .text_color(isHung ? t.foreground : t.muted),
                     ),
             ),
         )
@@ -572,7 +578,7 @@ export function createBand({
     cx.timer.after(3000, (later) => {
       // a later press, another thread or a new turn: this one has nothing left to say
       if (stopped !== press || turnBy() !== press.turn) return;
-      if (statusNow(Date.now()) !== 'working') return;
+      if (![ 'stuck', 'working' ].includes(statusNow(Date.now()))) return;
       press.isStuck = true;
       later.notify();
       later.timer.after(8000, (after) => {
@@ -590,7 +596,7 @@ export function createBand({
    * @param {Context} cx
    */
   function pressBand(btn, cx) {
-    if (btn.key === 'board') {
+    if (btn.key === 'deck') {
       toggleDeck({ layout, run: runCommand, setShared });
       cx.notify();
 

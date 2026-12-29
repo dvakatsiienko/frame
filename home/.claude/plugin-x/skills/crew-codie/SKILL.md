@@ -22,8 +22,7 @@ the report goes back to whoever briefed you.
 
 dima typed the job himself, for something small. no ticket exists and none is expected, so the work
 starts without an id. you stay on `main` in the current checkout: no worktree, no pr. run straight
-through, no «may I» before each step, and ask only at a real fork or before anything irreversible; commit on his word, push when
-he says slay.
+through, no «may I» before each step, and ask only at a real fork or before anything irreversible; commit and push on your own (`x:cmt`).
 
 chapter 1 holds in full. the lane chapters hold for hygiene (commit shape, identity, no stray files),
 not for ceremony. **done** in dima mode: the change runs, proven, and your chat report opens with the
@@ -42,10 +41,10 @@ read these in order, and name each in your first reply:
 then whatever the brief calls for:
 
 - **impeccable named** (a verb, a pass, «refine with impeccable») → `../crew-lead/impeccable-refine.md`
-  first: the tool's docs answer mechanics, that file answers order, gates and who runs what.
+  first: the tool's docs answer mechanics, that file order, gates and who runs what.
 - **a design canvas linked** → render its boards to png before the first file: `Artifact read <canvas url>`
   with `path: artifact-type/dc-runtime.js`, save it, then
-  `bun --cwd ~/frame design:comp-render <studio>/jobs/<app>/takes/project <runtime.js> <out dir>`
+  `bun --cwd ~/frame design:comp-render <studio>/designs/<app>/takes/project <runtime.js> <out dir>`
   (`--help` for one board and its dials). read the pngs as a checklist of the comp's devices. before
   «final», shoot the built view at every window shape the brief names (at least 1728×1117, 1440×900,
   900×1200) and compare each with `design:diff`.
@@ -72,52 +71,47 @@ brief says which, and when it does not, ask once, up front.
   commits with `--repo <path>`, on its main.
 - **a refused commit**: fix it, then `x lane commit --dry <msg-file> <paths…>` reads its gates again with nothing committed; never before every commit.
 - **«pushed»** means what `x lane push` read back from the remote, never `@{u}`.
-- **commit as you go**, and push the first real commit the same turn, then every step (`/cmt y+`
-  stands): sixth sense reads only the pushed head.
+- **commit as you go**, and push the first real commit the same turn, then every step but while a review, sixth sense's too, reads the pushed head: commit, push after.
 - **every commit body**: first line names the step (`step 3 of BYT-25: …`), no closing keyword next to an id, trailer `Agent: codie · <model>`, and nothing else.
 - **the pr opens at your first push**, through `x lane pr-open --apply <title> <body-file>`, a real pr (`x:github-contrib`). its title takes
   the `x:cmt` shape, because the squash commit takes the title and body verbatim. its body follows
   `mattpocock-skills:pr` in ≤ ~25 lines, with `- ticket: <id>` and never a closing keyword (clio closes after the merge, `x:cmt`).
-  paste the url in your chat and your ping.
-- **on `main`**: a quick lane commits as it goes, its dispatch pick the word; you push your own head through `x lane push` and send «round N» to sixth sense alone (dima, 2026-11-03); dima mode commits only on his word. a push never asks (dima, 2026-10-22; the rule is `_clio/memory/habit-dima-comms.md` § commit and push never ask): bytes `main` only when the brief says so or a live check needs it. `x lane commit <msg-file> <paths…>`
-  takes only your paths in a dirty shared checkout; when your change sits on someone's uncommitted hunks
-  you cannot separate, carry them and name them in the body.
+  the url goes in your ping.
+- **on `main`**: a quick lane commits as it goes, dispatch the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, no hand merge; what can lose dima's words (ticket, vault, chat) or a commit lands after the clean, a live fault's fix first (dima, 2026-12-24); «round N» goes to sixth sense alone (dima, 2026-11-03). a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
+  takes only your paths in a dirty shared checkout; someone's hunks you cannot separate are carried and named in the body.
 - **the merge is clio's**, on sixth sense's clean (dima, 2026-10-22): one merge to main costs 6 prod deploys.
 - **a stacked lane** (the brief says `pr mode: stacked`): read [stacked-lane.md](stacked-lane.md) before the first branch
 
 ## 3. «final» — the review chain
 
 «final» is a handshake: nothing merges before it, and it comes after your own review, once
-`x lane review <pr>` exits 0. when the last step is done, work this list in order:
+`x lane review --apply <pr>` exits 0. when the last step is done, work this list in order:
 
 1. **run the thing** (the dna's «run the thing first»), and land one screenshot in the pr. a live proof that writes
    shared pr state (the body, labels) is sixth sense's; you prove locally.
-2. **the local reviews, one of each per chunk, started together in the background** (dima, 2026-11-05), the checks read off `x lane merge-auto <pr>`'s dry run: `security` → one `/security-review` before sixth sense's round 1, again on «final» if fixes touch roles or guard doors (a quick risky chunk: before its `[done]`), its ping naming the sha the pass read, which sixth sense stamps; a worthy finding fixed as a rider, the rest unfiled (FRM-548:W5, FRM-548:W6); all-`light` → no sixth sense. each brief names `REVIEW.md` by absolute path. `mattpocock-skills:code-review`'s spec axis on the `wisphunter` card; one plain `wisphunter` card; the built-in `/code-review` only where no ci round gates the merge (quick, main); no sixth sense adds a second built-in. `coderabbit review --agent --base main` beside them, nothing waits on it. fix what they find, push. the ci review (step 5) is the last review, always one run. after a sixth sense round: fix, rerun the covering tests, no review rerun; one scoped `wisphunter` read a chunk, only on a fix past 50 lines or 20 % of the chunk, a new file, concurrency, stored state or a fail-open path.
+2. **the local reviews, one of each per chunk, started together in the background** (dima, 2026-11-05), and your next step starts at once, no push before their finds are in. the checks read off `x lane land-on-main <pr>`'s dry run: `security` → one `/security-review` before sixth sense's round 1, again on «final» if fixes touch roles or guard doors (a quick risky chunk: before its `[done]`), its ping naming the sha the pass read, which sixth sense stamps; a worthy finding fixed as a rider, the rest unfiled (FRM-548:W5, FRM-548:W6); all-`light` → no sixth sense. each brief names `REVIEW.md`'s path and one fixed `<base>..<sha>` to read at. `mattpocock-skills:code-review`'s spec axis on the `wisphunter` card; one plain `wisphunter` card; the built-in `/code-review` only where no ci round gates the merge (quick, main). `coderabbit review --agent --base main` beside them, nothing waits on it. the ci review (step 5) is the last, one run. after a sixth sense round: fix, rerun the covering tests, then the reviewer's own probe plus three near variants of it, all green before «round N»; no review rerun; one scoped `wisphunter` read a chunk, only on a fix past 50 lines or 20 % of the chunk, a new file, concurrency, stored state or a fail-open path.
 3. each review gets one graded line (reviewer, findings, useful or noise) in your done report,
-   which names `local reviews: <n>`; your worktree cannot write the shared log, so clio copies the lines into
+   which names `local reviews: <n>`; clio copies the lines into
    `~/frame/docs/test-drive/review-rounds.md` § graded lines at land.
-   steps 1–3 run on every assignment, quick-lane ones included.
+   steps 1–3 run on every assignment, quick lanes too.
 4. **with a sixth sense** named in the brief (`🌗 🔎 <area> | #<pr>`): «final» is a `SendMessage` to it,
-   with the pr url and head sha (a quick lane's later chunk: at «final» you send its sixth sense (`x lane show`) `next: <ticket> main:<base> final: <head> spec: <path>`; rounds go to it); your «final» carries any note clio's land needs and any find for dima, which its clean report hands on. it reads the ci reviewer for you; every reviewer thread is still yours to
-   answer on github. fix what each round lists, push (the ci reviewer's one round
+   with the pr url, head sha and GitHub's run id (a frame branch, no pr → `gh workflow run ci.yml --ref <branch>` starts one; a quick lane's later chunk: at «final» you send its sixth sense (`x lane show`) `next: <ticket> main:<base> final: <head> spec: <path>`; rounds go to it); your «final» carries any note clio's land needs and any find for dima, which its clean report hands on. it reads the ci reviewer for you; every reviewer thread is still yours to
+   answer on github. fix what each round lists (refusal 2 of a rule: `x:crew-sixth-sense` § rounds), push (the ci reviewer's one round
    was spent at «final»; a round on an ancestor of the head still counts), then message «round N on <sha>»; the loop
    runs as the dna's pr pair says. on `clean` you post your done comment and send clio nothing: the sixth sense's `[done]` is the one report. `x lane review` stays yours; the reviewer handling in 5 and the hand-over in 6 are
    skipped.
-5. **the ci reviewer** on a pr, in `bytes` and `frame`: `x lane review <pr>` is its door, and it fires at once. it requests the one round, up to
-   the 1-round cap. run it once, at «final», never per push, alone in its call, after reading the push's result.
+5. **the ci reviewer** on a pr, in `bytes` and `frame`: `x lane review --apply <pr>` is its door, and it fires at once. it requests the one round.
+   run it once, at «final», never per push, alone in its call, after reading the push's result.
    fix what is real; answer «declined: <why>» on the thread.
 6. **hand over**, once both reviews are handled: the «final» line to the coordinator (dima is never added as a
-   reviewer; clio merges): `[done]` + pr url + head sha + «final». leave no untracked file in the worktree,
-   since one blocks the merge cleanup.
-
-the done report names every pass and what it returned; the retro says which layer found what nobody
-else did.
+   reviewer; clio merges): `[done]` + pr url + head sha + «final». no untracked file stays in the worktree:
+   it blocks the merge cleanup.
 
 ## 4. the pr watch
 
-arm it in the same turn the pr opens, and keep it until the pr closes: one persistent `Monitor`, a 60 s
-poll, one read per tick, `x gh pr <n> --since …` (`x:github-contrib` § babysitting). dima's questions usually land as comments
-on diff lines. it wakes you only on a red, an asking comment, a conflict or the merge (his o2).
+arm it in the turn the pr opens, keep it until the pr closes: `gh event listen` in a `Monitor`, one
+`x gh pr <n> --since …` per event (`x:github-contrib` § babysitting holds the line). dima's questions land as comments
+on diff lines. act on a red, an asking comment, a conflict or the merge (his o2).
 
 - a red check → fix and push
 - a comment from dima or a review bot → answer on the thread, then act
@@ -144,8 +138,7 @@ on diff lines. it wakes you only on a red, an asking comment, a conflict or the 
   queues instead of failing) goes into that app's `AGENTS.md`, never only the comment.
 - **the retro's standing focus**: the brief and the tools first — what blocked you, every guard refusal
   counted, the docs you lacked, how the exit lines fit the work; then steers that came late or on a false
-  premise, what nobody asked, a verify-recipe gap for the app you touched. blunt, naming the moment: it
-  is input, never a complaint.
+  premise, what nobody asked, a verify-recipe gap for the app you touched.
 
 **done** = the final commit or pr url, the linear comment (with a sixth sense: «verified clean, round N»)
 and, with no sixth sense, the ping. nothing else counts.

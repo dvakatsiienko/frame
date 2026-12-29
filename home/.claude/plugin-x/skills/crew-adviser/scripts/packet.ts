@@ -293,13 +293,14 @@ export function decisionOf(
       return { args: words.slice(3), cwd: dir, kind: 'merge' };
     // a merge goes through x since FRM-427, often behind a `timeout N`; with no --apply it only plans
     const at = words[ 0 ] === 'timeout' ? 2 : 0;
+    const target = mergeSelectors(words.slice(at + 3)).selector ?? '';
     if (
       words[ at ] === 'x' &&
       words[ at + 1 ] === 'lane' &&
-      words[ at + 2 ] === 'merge-auto' &&
       words.includes('--apply') &&
-      // an --override-off/--override-on call names no pr, so it merges nothing
-      mergeSelectors(words.slice(at + 3)).selector
+      // an --override-off/--override-on call names no pr, so it merges nothing; land-on-main takes a branch too, and that is no pr
+      ((words[ at + 2 ] === 'merge-auto' && target) ||
+        (words[ at + 2 ] === 'land-on-main' && /^\d+$/.test(target)))
     )
       return { args: words.slice(at + 3), cwd: dir, kind: 'merge' };
     if (head === 'claude' && words.includes('--bg')) return { kind: 'spawn' };

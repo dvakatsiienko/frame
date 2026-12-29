@@ -1,5 +1,5 @@
 // moves a pocket item to another priority and the end of that band's order, so pocket-check stays green:
-// usage: node pocket-move.ts <PK-N> now|next|later
+// usage: bun pocket-move.ts <PK-N> now|next|later
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -11,7 +11,7 @@ const priorities = [ 'now', 'next', 'later' ] as const;
 if (import.meta.main) {
   const [ id, priority ] = process.argv.slice(2);
   if (!id || !/^PK-\d+$/i.test(id) || !isPriority(priority)) {
-    console.error('usage: node pocket-move.ts <PK-N> now|next|later');
+    console.error('usage: bun pocket-move.ts <PK-N> now|next|later');
     process.exit(2);
   }
   const ordinal = ordinalFor(ordinals(id), priority);
@@ -30,7 +30,7 @@ if (import.meta.main) {
   );
   console.log(`${ id.toUpperCase() } → ${ priority } (ordinal ${ ordinal })`);
   try {
-    execFileSync('node', [ path.join(pocket, 'script/pocket-check.ts') ], {
+    execFileSync('bun', [ path.join(pocket, 'script/pocket-check.ts') ], {
       stdio: 'inherit',
     });
   } catch {

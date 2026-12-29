@@ -145,7 +145,7 @@ test.each([
   ],
   [
     'the plan',
-    writtenFields(`${ STASH }/hooks/session-record.ts`, 'plan: o.plan', 'sid,'),
+    writtenFields(`${ STASH }/hooks/session-record.ts`, 'plan: o.plan', 'round:'),
     properties.plan,
   ],
   [

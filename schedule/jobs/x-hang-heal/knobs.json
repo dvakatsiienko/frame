@@ -3,10 +3,10 @@
   "dialogMin": 3,
   "hangMin": 10,
   "heldStuckMin": 12,
-  "holdsStaleMin": 5,
   "loopRepeat": 5,
   "parkedMin": 10,
   "quietMin": 30,
+  "reviewerMin": 30,
   "sleepGapMin": 3,
   "toolHintMin": 30
 }

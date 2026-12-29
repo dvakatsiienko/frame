@@ -243,7 +243,7 @@ test('a message held under the name, the store before, joins once and its key go
   ]).toEqual([ 1, false ]);
 });
 
-test('the held message marks the wind as writing, so the board reads ✍️', async ($, on) => {
+test('the held message marks the wind as writing, so the deck reads ✍️', async ($, on) => {
   const w = receiveWorld(on);
   w.store.set(`context:${ SID }`, 70);
   await start($);

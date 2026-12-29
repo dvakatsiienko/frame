@@ -40,6 +40,8 @@
     <key>ThrottleInterval</key>
     <integer>10</integer>
 
+    <key>EnvironmentVariables</key><dict><key>LOGGER_LEVEL</key><string>WARNING</string></dict>
+
     <key>StandardOutPath</key>
     <string>/Users/dima/.local/share/x-changedetector/daemon.log</string>
 

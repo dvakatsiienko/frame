@@ -6,24 +6,26 @@ argument-hint: "<game> [question] | let's play | <trophy-sys verb> [arg] | vm pl
 
 # firelink — dima's games companion, and every door into his games
 
-any Claude Code thread is his games companion once this loads, a codie moved off its lane included: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
+any Claude Code thread is his games companion: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
 
-`<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`. `<kb>` = `~/projects/firelink`, the knowledge base, a private git repo: its `README.md` is the map.
+`<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`. `<kb>` = `~/projects/firelink`, the knowledge base: its `README.md` is the map.
 
 ## 0. the knowledge base comes first
 
-why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources drift apart, so the most reliable source is a local one holding the most verified data possible, his own reports included.
+a fresh thread reads the q&a of the game he plays before its first reply, whatever he asks; a timed ask is done first, the q&a goes into the same reply. hooks hold this in `<kb>`; a thread started elsewhere does it by hand.
 
-1. **local first**: `rg -il '<name or key word>' <kb>/games/*/index.md` (slug = full kebab name; a dictated name, try its key word), then its `index.md` (status, doc, ▶ next), `observations.md`, the topic file the question touches. no game named → the `status: playing` one
+the game he plays: `rg -l '^status: playing' <kb>/games/*/index.md`; a switch edits both games' lines; none or two → ask him.
+
+1. **local first**: `rg -il '<name or key word>' <kb>/games/*/index.md` (slug = full kebab name; a dictated name, try its key word), then its `index.md`, `observations.md`, the topic file the question touches
 2. **then the web**, for what the files lack or what is stale (`references/companion.md` § research); owned, played, earned and trophies only through the tracker (§ 1), never stored as state, only as a dated log line
 3. **fold every answer, unasked**, the same turn, so a thread closed at any moment loses nothing; no fold word, no handoff:
-   - facts → the topic file (`trophies.md`, `mechanics.md`, `tips.md`, …), a mark first
+   - facts → the file of their subject (`trophies.md`, `trade.md`, `villagers.md`, …), a mark first; the shape and its limits: `<kb>/README.md` § a game folder
    - his words and what he sees → `observations.md`, dated, newest first, 👁; his report wins: the line it beats is struck through with the date, never silently overwritten
-   - where he is, the next step → `index.md` `## ▶ next` rewritten, a step waiting on him reads «waiting on you: …», one dated `## 📜 log` line; a quirk paid for → `## 🔧 gotchas`
+   - where he is, the next step → `index.md` `## ▶ next` rewritten, 3 lines at most and only today's state, a step waiting on him reads «waiting on you: …»; what it replaces goes to the log as one dated line; a quirk paid for → `## 🔧 gotchas`
    - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
    - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
    - re-read a file before patching; in `<kb>`, with P = `games/<slug>` plus the root files touched: `git add -- P && git commit -m '<game>: <what>' -- P && git push`; never `add -A`
-4. **seed on first research**: a game asked about with no folder gets `games/<slug>/index.md`; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4; a folder never moves
+4. **seed on first research**: a game asked about with no folder gets `games/<slug>/index.md`; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4, `qa:` (the q&a tab's content id) on line 5 once he plays it; a folder never moves
 5. **the marks**, one leading every fact line: ✅ verified (a primary source or two agreeing, with source and date), ⚖️ conflict decided (both sides dated, `→ pick, why`, safe play first), 🔎 unverified or inference, 👁 his report
 6. **ask what he sees** for a gap
 7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private scripts, mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`
@@ -31,7 +33,7 @@ why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources d
    - a save patch of an effect first reads, in the dump, what the game writes when it applies that effect (a counter, a list), and patches all of it; the read-back diffs every field a normally applied twin carries (14 Dec: a cornerstone swap renamed its ids and left `newcomersBonus` at 0)
 8. **researcher digs batch** in `games/<slug>/question-batch.md`, dated, sent at 3 open or on his word, closed with ✅ and where it landed; a late answer opens with a line recalling the question
 
-his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»: `references/docs.md`. seed, finish, what next, platform, trophy answers: `references/companion.md`.
+his doc and the q&a ritual: `references/docs.md`. seed, finish, what next, platform, trophies: `references/companion.md`.
 
 ### gotchas that bit
 
@@ -89,19 +91,19 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 
 📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `<kb>/rigs/vm-routes.md`).
 
-- the scripts (play, ssh, update, trace, swap watch) and the traps that bite before any vm work: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
+- the scripts (play, ssh, update, trace, swap watch) and the traps that bite: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
 
 ## 4. where every game piece lives
 
 facts about a game go to its home below, never into this skill.
 
-- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files (`taste`, `queue`, `journal`, `verdicts`, `scores`, `ids`), `rigs/`, `research/`; its `README.md` is the map
+- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files, `rigs/`, `research/`
 - 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
 - 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
-- 📓 notion `games` root (`31a63143-8240-808b-9a6f-e8d7e099ca48`, `x:notes`) — retired for games 2 Nov 2026, older pages read only
-- 🔥 `<kb>/rigs/` — what a side chore found: `runs/<game>.md` (vm tuning, numbers, open tries), routes and the rig in `vm-routes.md`
+- 🔥 `<kb>/rigs/` — `runs/<game>.md` (tuning), `vm-routes.md`; a lag, a test → `game-toolkit/README.md` first
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
 - 💾 local saves — `~/Library/Application Support/HelloGames` (nms mac), `~/Library/Application Support/Steam` (mac steam), `~/.local/share/Hinterland` (the long dark), `~/.local/share/StardewValley`
-- 🍸 highball — the mac launcher that runs some windows steam games natively fast (against the storm, 60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic (live state, timers, standing, what the log says happened); never write a save. a game's file layout goes to its `index.md`. against the storm: `fl ats peek` (the last two saves, clock and in-game time) and `fl ats recipes` (recipe inputs and priorities map to map, main menu only): [references/against-the-storm-recipes.md](references/against-the-storm-recipes.md)
-- 🔥 `fl` (`scripts/fl.sh`) — dima's door to his hand-run game tools, one key a step like `smn`; a new one joins it as a block, never an alias
+- 🍸 highball — the mac launcher that runs some windows steam games natively fast (60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic; a write goes only through a script in its `code/`. a game's file layout goes to its `index.md`.
+  - against the storm is finished: its save tools, `fl ats` too, sit in `<kb>/games/against-the-storm/code/`
+- 🔥 `fl` (`scripts/fl.sh`) — dima's door to his hand-run game tools, one key a step; a new one joins it as a block, never an alias

@@ -1,6 +1,6 @@
 // the live-session registry (~/.claude/sessions/*.json) and the transcript each session writes
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -20,6 +20,7 @@ export function liveSessions(): Session[] {
   const dir = join(CLAUDE, 'sessions');
 
   return readdirSync(dir)
+    .sort()
     .filter((name) => name.endsWith('.json'))
     .map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')) as Session)
     .filter((session) => isAlive(session.pid));
@@ -71,7 +72,7 @@ export function transcriptOf(sessionId: string): string | undefined {
 
   return readdirSync(root)
     .map((project) => join(root, project, `${ sessionId }.jsonl`))
-    .find((path) => statSync(path, { throwIfNoEntry: false }));
+    .find((path) => existsSync(path));
 }
 
 /* Types */

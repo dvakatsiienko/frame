@@ -68,12 +68,17 @@ func closingLine(frame, id string) (line landedLine, open string, has bool) {
 	if path == "" {
 		return line, "", false
 	}
+	line, open = closingOf(path, lines, id)
+	return line, open, true
+}
+
+func closingOf(path string, lines []string, id string) (line landedLine, open string) {
 	line = landedLine{name: "closing"}
 	at := closingIndex(lines, id)
 	if at < 0 {
 		line.detail = home(path) + " holds no closing slice for " + id
 		line.fix = "end " + id + "'s slices in " + home(path) + " with «- [ ] NN · " + id + " " + closingWords + "»"
-		return line, "", true
+		return line, ""
 	}
 	mark, _, _ := stepOf(lines[at], id)
 	isOpen := mark == " "
@@ -81,27 +86,26 @@ func closingLine(frame, id string) (line landedLine, open string, has bool) {
 		line.detail = "«" + earlier + "» sits open ahead of " + id + "'s closing slice in " + home(path)
 		line.fix = "tick or reword that line, the glide card stays on it"
 		if isOpen {
-			return line, path, true
+			return line, path
 		}
-		return line, "", true
+		return line, ""
 	}
 	if !isOpen {
 		line.ok, line.detail = true, id+"'s closing slice is ticked"
-		return line, "", true
+		return line, ""
 	}
 	line.detail, line.fix = id+"'s closing slice is open in "+home(path), "x lane landed "+id+" --apply"
-	return line, path, true
+	return line, path
 }
 
 // tickClosing marks the one closing line and leaves every other byte as it was
 func tickClosing(path, id string) error {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	lines := strings.Split(string(raw), "\n")
-	if at := closingIndex(lines, id); at >= 0 {
-		lines[at] = strings.Replace(lines[at], "- [ ]", "- [x]", 1)
-	}
-	return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
+	_, err := patchFile(path, func(text string) (patched, error) {
+		lines := strings.Split(text, "\n")
+		if at := closingIndex(lines, id); at >= 0 {
+			lines[at] = strings.Replace(lines[at], "- [ ]", "- [x]", 1)
+		}
+		return patched{text: strings.Join(lines, "\n")}, nil
+	})
+	return err
 }

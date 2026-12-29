@@ -4,7 +4,12 @@
 import type { EngineInterface } from 'claude-code';
 
 import { QUIET_LOG_APPEND } from './parse.ts';
-import { currentId, homeDir, sessionName } from './session-identity.ts';
+import {
+  currentId,
+  homeDir,
+  sessionName,
+  threadRecords,
+} from './session-identity.ts';
 import { errorText } from './util.ts';
 
 const LEDGER_DIR = '.claude/shelf/board/delivery-ledger';
@@ -14,7 +19,12 @@ export type LedgerLine = {
   fromSid?: string;
   // a delivered line names the held line it releases by that line's time
   heldAt?:  number;
+  // the sender's lane and ticket as it wrote, the receiver's when it runs none, and its role: x keeps a lane's merge on a
+  // hold whose sender is long gone
+  lane?:    string;
+  role?:    string;
   tag:      string;
+  ticket?:  string;
   verdict:  'delivered' | 'held' | 'logged' | 'passed';
 };
 async function ledgerFile($: EngineInterface, sid: string) {
@@ -34,13 +44,28 @@ export async function ledgerNote(
     if (!sid) throw new Error('this session has no id');
     // the registry name joins this thread's files across a /clear, which moves it to a new id
     const toName = await sessionName($);
+    const records = await threadRecords($);
+    const recordOf = (id?: string) => records.find((t) => t.sessionId === id);
+    const own = recordOf(sid);
+    const senderOf = (l: LedgerLine) => {
+      const sender = l.fromSid ? recordOf(l.fromSid) : undefined;
+      const of = sender?.lane ? sender : own;
+
+      return {
+        ...(of?.lane ? { lane: of.lane } : {}),
+        ...(sender?.role ? { role: sender.role } : {}),
+        ...(of?.lane && of.ticket ? { ticket: of.ticket } : {}),
+      };
+    };
     const r = await $.process.run([
       'sh',
       '-c',
       QUIET_LOG_APPEND,
       'sh',
       await ledgerFile($, sid),
-      ...lines.map((l) => JSON.stringify({ ...l, to: sid, toName })),
+      ...lines.map((l) =>
+        JSON.stringify({ ...l, ...senderOf(l), to: sid, toName }),
+      ),
     ]);
     if (r.exitCode !== 0) throw new Error(r.stderr.trim() || 'append failed');
   } catch (err) {

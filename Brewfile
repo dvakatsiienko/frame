@@ -10,6 +10,7 @@ tap "openclaw/tap"
 tap "oven-sh/bun"
 tap "saffsanity/sill"
 tap "schpet/tap"
+tap "stuible/tap"
 tap "teamookla/speedtest"
 
 # ── Shell ───────────────────────────────────────────────────────────────────
@@ -21,6 +22,7 @@ brew "starship"                  # the prompt
 # ── Moving around ───────────────────────────────────────────────────────────
 brew "zoxide"                    # z — jump to any directory by frecency
 brew "fzf"                       # fuzzy finder, wired into zoxide's interactive mode
+brew "gum"                       # menus and type-to-filter lists for shell tools (`fl`)
 brew "eza"                       # ls
 brew "bat"                       # cat, with highlighting
 brew "fd"                        # find
@@ -40,6 +42,7 @@ brew "gh"                        # GitHub CLI
 brew "git-filter-repo"           # history rewriting, for the rare surgery
 brew "git-lfs"                   # the lfs filter is wired in .gitconfig with required=true,
                                  # so without this binary an lfs-carrying repo fails to CLONE
+brew "git-crypt"                 # opens the encrypted files of this repo
 brew "git-delta"                 # core.pager in .gitconfig — syntax-highlighted diffs. binary is
                                  # `delta`; git skips the pager off-tty, so agents still see plain diffs
 brew "agent-browser"            # headless browser cli for coders: rust daemon, attach in 30 ms, --json verbs.
@@ -65,7 +68,6 @@ brew "typescript"                # global tsc/tsserver; the pnpm global shim die
 # ── Editors and formatters ──────────────────────────────────────────────────
 brew "vim"
 brew "neovim"
-brew "biome"                     # JS/TS toolchain
 brew "stylua"                    # Lua formatter
 
 # ── Containers ──────────────────────────────────────────────────────────────
@@ -98,15 +100,19 @@ brew "ctx7"                      # context7 docs cli — test drive vs the conte
 # ── Odds and ends ───────────────────────────────────────────────────────────
 brew "lutzifer/tap/keyboardswitcher"    # drives the Raycast layout switcher
 brew "teamookla/speedtest/speedtest"
+brew "himalaya"                         # the mail cli
+brew "gmailctl"                         # the mail filters, gmail/
 brew "duti"                             # sets the default app per file type
 brew "tree-sitter-cli"                  # was an npm global; brew owns it now
 brew "vercel"                           # vercel/vc — deploys; was a pnpm global that broke
+brew "macmon"                           # chip heat and power as json, no sudo: `macmon pipe -s 1`; for 🔥 fl's game runs
 brew "mole"                             # `mo` — uninstall + clean + disk treemap; every destructive verb takes --dry-run
 
 # ── Casks ───────────────────────────────────────────────────────────────────
 cask "1password-cli"             # op — SSH agent + signing
 cask "obsidian"                  # notes — the vault is icloud, config in ~/Library/Application Support/obsidian; ships the official `obsidian` cli
 cask "raycast"                   # the launcher — self-updates ahead of brew, `brew upgrade --greedy` follows
+cask "herdr-app"                 # the window every thread runs in
 cask "warp"                      # terminal — until the rex verdict; Rex Beta is the daily one, no cask yet
 cask "iterm2"                    # terminal — fallback; its prefs live in import/iterm2
 cask "font-hack-nerd-font"       # the font iTerm2 profiles name; without it, glyphs render as boxes
@@ -120,9 +126,11 @@ cask "battle-net"                # blizzard launcher — the cask is an INSTALLE
 cask "saffsanity/sill/sill"      # a mac window on the iphone/ipad, touch + pencil + keys; the ios app is App Store id6816359860 (2026-10-15)
 cask "keka"                      # archiver — bundles its own 7zz/unar/unrar/zstd, so no archive CLIs are needed alongside it
 brew "mas"                       # app store cli — the door for App-Store-only apps below; an app must be «gotten» once on the account first
-cask "clearvpn"                  # the vpn — macpaw, premium free for ukrainians via diia (adopted 2026-10-13)
+cask "clearvpn"                  # the vpn — macpaw, free for ukrainians via diia until 15 feb 2027, then paid (adopted 2026-10-13)
+cask "windscribe"                # a free vpn beside clearvpn, 10 GB a month, on trial (2026-12-29); the cask is an INSTALLER, run it once
 cask "coderabbit"                # `coderabbit` cli — local ai code review; the gh app is retired, cli only
 cask "wispr-flow"                # voice-to-text dictation, ai auto-edit; auto_updates, brew only installs
+cask "handy"                     # dictation, free, open source, offline; on trial beside wispr, docs/test-drive/dictation-handy.md
 cask "superwhisper"              # dictation, local whisper/parakeet models + llm reformat; auto_updates, adopted 2026-09-12
 
 # ── Apps hoisted from /Applications (the 2026-09-16 sweep) ──────────────────
@@ -132,7 +140,9 @@ cask "betterdisplay"             # display control + `betterdisplaycli`
 cask "vorssaint"                 # menu bar toolkit (gpl, local-first) — features are installed per-feature in its hub; on trial 2026-09-24
 cask "claude"                    # claude desktop
 cask "grok-build-app"            # the editor, Cursor until its Dec 2026 rename
+cask "cuadriver"                 # Cua Driver — mac app driver on trial beside agent-desktop, pinned at 0.87.0
 cask "discord"
+cask "stuible/tap/disbar"          # hides macOS 27.3's pill for apps that control the mac; updates itself
 cask "figma"
 cask "firefox"
 cask "google-chrome"             # the browser

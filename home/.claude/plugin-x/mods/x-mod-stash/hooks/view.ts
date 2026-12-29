@@ -1,4 +1,4 @@
-// 🖼️ the view (FRM-662): what the band and the board draw, made from every owner's state and written to `$.state` only
+// 🖼️ the view (FRM-662): what the band and the deck draw, made from every owner's state and written to `$.state` only
 // when it changed; load re-reads the store into it, a press shows its change at once; viewDoors hands load and publish
 // to the owners below, the one door upward
 
@@ -53,10 +53,10 @@ import { errorText, resetObject } from './util.ts';
 import { windShown } from './wind.ts';
 
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
-// what the band and the board draw: renders read it, and a write redraws them, no invalidate
+// what the band and the deck draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
-// what only the board pane draws, its clock included: the band never reads it, so a tick never redraws the band
-const BOARD_VIEW = { key: 'board', plugin: 'x-mod-stash' } as const;
+// what only the deck pane draws, its clock included: the band never reads it, so a tick never redraws the band
+const DECK_VIEW = { key: 'deck', plugin: 'x-mod-stash' } as const;
 
 // the band's own reads between two loads: load refreshes them, a press shows its change at once; this session's own
 // second wind as the store holds it, 🍃 auto wind, 🔋 waker, and what its last reply waits on, its 🔭 line; `held` is the
@@ -78,7 +78,7 @@ export async function load($: EngineInterface) {
   const flag = (await $.store.get(AFK_KEY)) as Afk | undefined;
   const { afk: wasAfk, afkBy: wasBy } = warm;
   holdAfk(flag?.on === true, flag?.by);
-  // afk flipped from any board re-arms keep-hot here, since afk warms a remote-controlled session
+  // afk flipped from any deck re-arms keep-hot here, since afk warms a remote-controlled session
   if (warm.afk !== wasAfk || warm.afkBy !== wasBy)
     await armHot($, viewDoors($));
   await refreshShown($);
@@ -93,7 +93,7 @@ export async function load($: EngineInterface) {
     : undefined;
   const wasOn = shown.isWindOn;
   shown.isWindOn = (await partsShown($))('stash.second-wind');
-  // a wind he took back, from any band or board, or 🐦‍🔥 switched off over one still ahead: what it held goes in now, with
+  // a wind he took back, from any band or deck, or 🐦‍🔥 switched off over one still ahead: what it held goes in now, with
   // no turn end ahead to carry it
   if (
     ((wasWind === 'asked' || wasWind === 'writing') &&
@@ -123,11 +123,11 @@ export async function load($: EngineInterface) {
   await publish($);
 }
 // the band's view the module's values make
-export function viewOf(isBoardOpen: boolean): StashView {
+export function viewOf(isDeckOpen: boolean): StashView {
   return {
     afk:            warm.afk,
     isAutoWind:     shown.isAutoWindOn,
-    isBoardOpen,
+    isDeckOpen,
     isHot:          Boolean(warm.hot),
     isOverrideOn:   isOverrideOn(),
     isSettingsOpen: settings.isSettingsOpen,
@@ -145,29 +145,29 @@ export function viewDoors($: EngineInterface): ViewDoors {
   return { load: () => load($), publish: () => publish($) };
 }
 let published = '';
-let boardPublished = '';
+let deckPublished = '';
 // writes the view to $.state when it changed; every site that reads it while drawing redraws
 export async function publish($: EngineInterface) {
-  const isBoardOpen = await isOpen($);
-  // a closed board unmounts its fields: the next open draws the stored text, not a held one; a board typed into
+  const isDeckOpen = await isOpen($);
+  // a closed deck unmounts its fields: the next open draws the stored text, not a held one; a deck typed into
   // within the quiet window is on screen, whatever the read said (FRM-492)
   if (
-    isBoardOpen === false &&
+    isDeckOpen === false &&
     // clock-ok: compared with the fields' own Date.now() stamps, so both sides read one clock
     !isTypingAt(typedAts(), Date.now())
   ) {
     await flushFields($, viewDoors($));
     await forgetMountedText($);
   }
-  // a lane clio moved shows on this board at its next poll
-  if (isBoardOpen) await showLanes($, await readLanes($));
-  if (isBoardOpen) {
-    // each board write redraws the pane, and the desktop then rebuilds the bars' svg in the band (a blink and a
-    // restarted breath, FRM-354): it writes only when what the board shows changes — a row's facts, or a span such as
+  // a lane clio moved shows on this deck at its next poll
+  if (isDeckOpen) await showLanes($, await readLanes($));
+  if (isDeckOpen) {
+    // each deck write redraws the pane, and the desktop then rebuilds the bars' svg in the band (a blink and a
+    // restarted breath, FRM-354): it writes only when what the deck shows changes — a row's facts, or a span such as
     // `busy 3m` turning its minute — never for the clock alone
     const now = await $.clock.now();
     const kept = keptSteers();
-    const board = {
+    const deck = {
       at:        now,
       isColour:  await readSwitch($, 'colour'),
       isRing:    await readSwitch($, 'ring'),
@@ -180,27 +180,27 @@ export async function publish($: EngineInterface) {
           }
         : {}),
     };
-    const boardText = JSON.stringify({
-      ...board,
-      at: board.members?.map((m) =>
+    const deckText = JSON.stringify({
+      ...deck,
+      at: deck.members?.map((m) =>
         m.statusSince === undefined ? null : span(now - m.statusSince),
       ),
     });
-    // the poll's board redraw waits while a steer is typed into: a redraw scrolled the field back to its start
+    // the poll's deck redraw waits while a steer is typed into: a redraw scrolled the field back to its start
     // (dima's o8, 16:54: «far less often» after the save delay; the poll was what was left)
     if (
-      boardText !== boardPublished &&
+      deckText !== deckPublished &&
       !isTypingAt(
         typedAts(),
         // clock-ok: compared with the drafts' own Date.now() stamps, so both sides read one clock
         Date.now(),
       )
     ) {
-      boardPublished = boardText;
-      await $.state.set(BOARD_VIEW, board).catch(() => undefined);
+      deckPublished = deckText;
+      await $.state.set(DECK_VIEW, deck).catch(() => undefined);
     }
   }
-  const view = viewOf(isBoardOpen === true);
+  const view = viewOf(isDeckOpen === true);
   const text = JSON.stringify(view);
   if (text === published) return;
   published = text;
@@ -265,5 +265,5 @@ export async function pressPace($: EngineInterface) {
 export function resetView() {
   resetObject(shown, loaded());
   published = '';
-  boardPublished = '';
+  deckPublished = '';
 }

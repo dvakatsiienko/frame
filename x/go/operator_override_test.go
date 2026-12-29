@@ -27,7 +27,10 @@ func overrideWorld(t *testing.T, store string, paths ...string) (*mergeWorld, st
 
 func prsOn() string { return `{"prs":{"by":"word","at":"` + overrideAt + `"}}` }
 
-// every check that answers no, and every read that fails, under one on: all in one world to spare its git spawns
+// a store with the security pass a risky path asks, and no clean
+func onlySecurityPass(w *mergeWorld) string { return `{"o/r#7:security":"` + w.head + `"}` }
+
+// every check but the security pass that answers no, and every read that fails, under one on: all in one world to spare its git spawns
 func TestOverrideLandsPastEveryCheck(t *testing.T) {
 	t.Parallel()
 	const openThread = `{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"isResolved":false,"path":"a.ts","line":1,"comments":{"nodes":[]}}]}}}}}`
@@ -36,17 +39,16 @@ func TestOverrideLandsPastEveryCheck(t *testing.T) {
 		setup func(w *mergeWorld)
 	}{
 		{"every check answers no: a self-edit, no clean, red ci, an open thread, no round", func(w *mergeWorld) {
-			write(t, w.store, `{}`)
+			write(t, w.store, onlySecurityPass(w))
 			w.hub.pages[repoPath+"/commits/"+w.head+"/check-runs"] = `{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"failure","html_url":"https://ci/1"}]}`
 			w.hub.pages["graphql"] = openThread
 			w.hub.pages[repoPath+"/actions/workflows/review.yml/runs"] = `{"workflow_runs":[]}`
 			w.env = append(w.env, "X_ROUND_REPO=o/r")
 		}},
-		{"every read fails: clean, ci, round, threads, risky, a graphql error, a stack", func(w *mergeWorld) {
-			write(t, w.store, `not json`)
+		{"every read fails: ci, round, threads, a graphql error, a stack", func(w *mergeWorld) {
+			write(t, w.store, onlySecurityPass(w))
 			w.hub.pages[repoPath+"/branches/main/protection/required_status_checks"] = serverDown
 			w.hub.pages[repoPath+"/actions/workflows/review.yml/runs"] = serverDown
-			w.hub.pages[repoPath+"/pulls/7/files"] = serverDown
 			w.hub.pages[repoPath+"/stacks"] = serverDown
 			w.hub.pages["graphql"] = `{"errors":[{"message":"Something went wrong"}]}`
 			w.env = append(w.env, "X_ROUND_REPO=o/r")
@@ -85,16 +87,64 @@ func TestOverrideLandsPastEveryCheck(t *testing.T) {
 	}
 }
 
+// FRM-792, his tick of 24 Dec: a risky pr waits for its security read under his override too
+func TestOverrideWaitsForARiskyPrsSecurityRead(t *testing.T) {
+	t.Parallel()
+	const server = "apps/vellum/server/pair.ts"
+	stored := func(body string) func(t *testing.T, w *mergeWorld) {
+		return func(t *testing.T, w *mergeWorld) { write(t, w.store, body) }
+	}
+	for _, c := range []struct {
+		name, path string
+		setup      func(t *testing.T, w *mergeWorld)
+		// "" lands
+		wait string
+	}{
+		{"no pass on a workflow", ".github/workflows/ci.yml", stored(`{}`), "no security pass recorded for o/r#7"},
+		{"no pass on vellum's server side", server, stored(`{}`), "no security pass recorded for o/r#7"},
+		{"a risky file changed past the pass", server, func(t *testing.T, w *mergeWorld) {
+			passed := onlySecurityPass(w)
+			w.commits(t, server, "late\n")
+			w.moveHead(t)
+			write(t, w.store, passed)
+		}, "1 risky file changed since: " + server},
+		{"a store that does not read", server, stored(`not json`), "no sixth sense store"},
+		{"paths that do not read, so nobody knows whether it is risky", "script/foo.ts", func(_ *testing.T, w *mergeWorld) {
+			w.hub.pages[repoPath+"/pulls/7/files"] = serverDown
+		}, "/pulls/7/files"},
+		{"vellum's page, with no pass and no clean", "apps/vellum/src/page.tsx", stored(`{}`), ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w, _ := overrideWorld(t, prsOn(), c.path)
+			c.setup(t, w)
+
+			got := w.run(t, "7", "--apply")
+
+			merges := len(w.hub.sent("PUT "))
+			if c.wait == "" {
+				if got.code != 0 || merges != 1 {
+					t.Fatalf("exit %d, %d merge calls, want it landed under the override:\n%s", got.code, merges, got.stdout)
+				}
+				return
+			}
+			if got.code != 1 || merges != 0 || !strings.Contains(envelopeOf(got).Error, c.wait) {
+				t.Fatalf("exit %d, %d merge calls, error %q, want a wait naming %q", got.code, merges, envelopeOf(got).Error, c.wait)
+			}
+		})
+	}
+}
+
 func TestOverrideLandsFromAWing(t *testing.T) {
 	t.Parallel()
 	w, _ := overrideWorld(t, prsOn(), "x/go/merge_auto.go")
 	wing := filepath.Join(t.TempDir(), "wing")
 	gitT(t, w.clone, "worktree", "add", "-q", "--detach", wing)
 
-	got := xIn(t, wing, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, wing, w.env, "lane", "land-on-main", "7", "--apply")
 
-	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
-		t.Fatalf("exit %d, %d merge calls\n%s", got.code, len(merges), got.stdout)
+	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 || !strings.Contains(got.stdout, `"name":"security"`) {
+		t.Fatalf("exit %d, %d merge calls, want it landed with the security check named\n%s", got.code, len(merges), got.stdout)
 	}
 }
 
@@ -234,7 +284,7 @@ func TestBrakeWithoutALiftingGrantStopsAsAtBase(t *testing.T) {
 			got := w.run(t, "7", "--apply")
 
 			want := "wait: brake on, needs dima's word — " + short(revert) + " reverts "
-			if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(envelopeOf(got).Error, want) || got.next != "x lane merge-auto 7" || strings.Contains(got.stdout, "lifted") {
+			if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(envelopeOf(got).Error, want) || got.next != "x lane land-on-main 7" || strings.Contains(got.stdout, "lifted") {
 				t.Fatalf("exit %d, %d merge calls, next %q, want %q and no lifted wording:\n%s", got.code, len(merges), got.next, want, got.stdout)
 			}
 		})
@@ -247,7 +297,7 @@ func TestBrakeCheckStillNamesTheBrakeUnderTheOverride(t *testing.T) {
 	w, _ := overrideWorld(t, prsOn(), "script/foo.ts")
 	w.hub.pages[repoPath+"/issues"] = `[{"number":8,"labels":[{"name":"` + brakeLabel + `"}]}]`
 
-	got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "merge-auto", "--brake-check", "--json")
+	got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "land-on-main", "--brake-check", "--json")
 
 	if got.code != 0 || !strings.Contains(got.stdout, "#8") {
 		t.Fatalf("exit %d, want the brake named:\n%s", got.code, got.stdout)
@@ -315,14 +365,14 @@ func TestOverrideOffClearsWhatItNames(t *testing.T) {
 			write(t, store, c.store)
 			env := []string{"X_OVERRIDE_STORE=" + store}
 
-			dry := xIn(t, t.TempDir(), env, append([]string{"lane", "merge-auto"}, c.args...)...)
+			dry := xIn(t, t.TempDir(), env, append([]string{"lane", "land-on-main"}, c.args...)...)
 			if dry.code != 4 || read(t, store) != c.store {
 				t.Fatalf("without --apply: exit %d, store %s, want 4 and it unchanged\n%s", dry.code, read(t, store), dry.stdout)
 			}
 			if !strings.Contains(dry.next, "--override-off") {
 				t.Errorf("the confirm command %q drops --override-off", dry.next)
 			}
-			got := xIn(t, t.TempDir(), env, append([]string{"lane", "merge-auto", "--apply"}, c.args...)...)
+			got := xIn(t, t.TempDir(), env, append([]string{"lane", "land-on-main", "--apply"}, c.args...)...)
 
 			if got.code != 0 || !jsonEqual(read(t, store), c.want) {
 				t.Fatalf("exit %d, store %s, want %s\n%s", got.code, read(t, store), c.want, got.stdout)
@@ -354,8 +404,8 @@ func TestOverrideOffKeepsItsArgvExact(t *testing.T) {
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			t.Parallel()
-			got := xIn(t, t.TempDir(), nil, append([]string{"lane", "merge-auto", "--apply"}, args...)...)
-			if got.code != 2 || !strings.Contains(got.stdout, "merge-auto") {
+			got := xIn(t, t.TempDir(), nil, append([]string{"lane", "land-on-main", "--apply"}, args...)...)
+			if got.code != 2 || !strings.Contains(got.stdout, "land-on-main") {
 				t.Fatalf("exit %d, want 2\n%s", got.code, got.stdout)
 			}
 			if slices.Contains(args, "--shift-only") && !strings.Contains(got.stdout, "narrows --override-off") {
@@ -369,7 +419,7 @@ func TestOverrideOffKeepsItsArgvExact(t *testing.T) {
 func overrideCheck(t *testing.T, w *mergeWorld) (ran, overrideCheckReport) {
 	t.Helper()
 	w.hub.pages[repoPath+"/pulls"] = `[{"number":7,"title":"a pr"}]`
-	got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "merge-auto", "--override-check")
+	got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "land-on-main", "--override-check")
 	var envelope struct {
 		Data overrideCheckReport `json:"data"`
 	}
@@ -386,6 +436,7 @@ func TestOverrideCheckNamesWhatWouldStopEachPr(t *testing.T) {
 	}{
 		{name: "on, a self-edit lands", store: prsOn(), lands: true},
 		{name: "on, a held pr names the hold", store: prsOn(), stops: "held by dima's hold", setup: func(w *mergeWorld) { write(t, holdRecordOf(w), `{"prs":["7"]}`) }},
+		{name: "on, a risky pr with no security pass names it", store: prsOn(), stops: "no security pass", setup: func(w *mergeWorld) { write(t, w.store, `{}`) }},
 		{name: "off, a self-edit names his word", stops: "self-edit, needs dima's word"},
 		{name: "on, a braked pr lands and names the brake it lifts", store: prsOn(), lands: true, brake: "label #8", setup: func(w *mergeWorld) {
 			w.hub.pages[repoPath+"/issues"] = `[{"number":8,"labels":[{"name":"` + brakeLabel + `"}]}]`
@@ -410,7 +461,7 @@ func TestOverrideCheckNamesWhatWouldStopEachPr(t *testing.T) {
 				t.Errorf("brake %q, want one starting %q", brake, c.brake)
 			}
 			if c.brake != "" {
-				board := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "merge-auto", "--override-check", "--board")
+				board := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "land-on-main", "--override-check", "--board")
 				if !strings.Contains(board.stdout, "#7: lands, brake lifted: "+c.brake) {
 					t.Errorf("the printed line lacks «lands, brake lifted: %s»:\n%s", c.brake, board.stdout)
 				}
@@ -465,7 +516,7 @@ func TestBrakeCheckAnswersOneReader(t *testing.T) {
 			w.hub.pages[repoPath+"/issues"] = c.issues
 
 			// the argv x-mod-guard's rawMergeBrake sends, its rows assert the same words
-			got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "merge-auto", "--brake-check", "--json")
+			got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "land-on-main", "--brake-check", "--json")
 
 			if got.code != c.code || !strings.Contains(got.stdout, c.want) {
 				t.Fatalf("exit %d, want %d and %q\n%s", got.code, c.code, c.want, got.stdout)
@@ -501,7 +552,7 @@ func TestBrakeCheckAnswersEveryRepoHolds(t *testing.T) {
 				write(t, filepath.Join(w.state, "merge-hold", name), body)
 			}
 
-			got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "merge-auto", "--brake-check", "--json")
+			got := xIn(t, t.TempDir(), append(w.env, "X_OVERRIDE_CLONES=o/r="+w.clone), "lane", "land-on-main", "--brake-check", "--json")
 
 			if got.code != 0 {
 				t.Fatalf("exit %d\n%s", got.code, got.stdout)
@@ -533,7 +584,7 @@ func TestHoldAndBrakeRecordsIgnoreHomeAndXState(t *testing.T) {
 			}
 			write(t, filepath.Join(real, record), body)
 
-			got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+real, "HOME="+moved, "X_STATE="+moved), "lane", "merge-auto", "7", "--apply")
+			got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+real, "HOME="+moved, "X_STATE="+moved), "lane", "land-on-main", "7", "--apply")
 
 			want := "held by dima's hold"
 			if name == "the brake" {
@@ -549,7 +600,7 @@ func TestHoldAndBrakeRecordsIgnoreHomeAndXState(t *testing.T) {
 func TestBrakeCheckWithNoCloneToReadExitsNonZero(t *testing.T) {
 	t.Parallel()
 	for _, clones := range []string{"", "o/b=/no/such/clone"} {
-		got := xIn(t, t.TempDir(), []string{"X_OVERRIDE_CLONES=" + clones}, "lane", "merge-auto", "--brake-check")
+		got := xIn(t, t.TempDir(), []string{"X_OVERRIDE_CLONES=" + clones}, "lane", "land-on-main", "--brake-check")
 		// the holds still read, so the guard keeps dima's holds apart from an unread brake
 		holds, isList := got.data["holds"].([]any)
 		if got.code == 0 || !strings.Contains(got.stdout, "the brake did not read") || !isList || len(holds) != 0 || got.data["holdsUnread"] != "" || got.data["brakeUnread"] == "" || got.data["brake"] != nil {
@@ -560,7 +611,7 @@ func TestBrakeCheckWithNoCloneToReadExitsNonZero(t *testing.T) {
 
 func TestOverrideCheckNamesAMissingClone(t *testing.T) {
 	t.Parallel()
-	got := xIn(t, t.TempDir(), []string{"X_OVERRIDE_CLONES=o/b=/no/such/clone", "X_GITHUB_URL=http://127.0.0.1:1"}, "lane", "merge-auto", "--override-check")
+	got := xIn(t, t.TempDir(), []string{"X_OVERRIDE_CLONES=o/b=/no/such/clone", "X_GITHUB_URL=http://127.0.0.1:1"}, "lane", "land-on-main", "--override-check")
 	if got.code != 0 || !strings.Contains(got.stdout, "no clone of o/b") {
 		t.Fatalf("exit %d\n%s", got.code, got.stdout)
 	}
@@ -569,7 +620,7 @@ func TestOverrideCheckNamesAMissingClone(t *testing.T) {
 func TestOverrideCheckKeepsItsArgvExact(t *testing.T) {
 	t.Parallel()
 	for _, args := range [][]string{{"--brake-check", "7"}, {"--brake-check", "--hold"}, {"--brake-check", "--dima-ok", "7"}, {"--override-check", "7"}, {"--override-check", "--override-off"}, {"--override-check", "--shift-only"}} {
-		if got := xIn(t, t.TempDir(), nil, append([]string{"lane", "merge-auto"}, args...)...); got.code != 2 {
+		if got := xIn(t, t.TempDir(), nil, append([]string{"lane", "land-on-main"}, args...)...); got.code != 2 {
 			t.Errorf("%v: exit %d, want 2\n%s", args, got.code, got.stdout)
 		}
 	}

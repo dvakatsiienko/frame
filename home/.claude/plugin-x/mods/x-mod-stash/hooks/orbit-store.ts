@@ -6,7 +6,7 @@ import type {
   StashOrbit,
   StashTick,
 } from '../types/stash.d.ts';
-import { isMobile, readFolds, resumeBoard, setMobile } from './board-state.ts';
+import { readFolds, resumeDeck } from './deck-state.ts';
 import { badge, emoji } from './emoji-names.ts';
 import { mounted } from './fields-rules.ts';
 import { isShown } from './orbit-ask-kind.ts';
@@ -37,7 +37,7 @@ import { errorText, KEPT_MS, serial } from './util.ts';
 const ORBIT = { key: 'orbit', plugin: 'x-mod-stash' } as const;
 
 export const PREFIX = 'asks:';
-// what the board draws from this session's $.state, kept per conversation in the store, so a session resumed in a new
+// what the deck draws from this session's $.state, kept per conversation in the store, so a session resumed in a new
 // process — a mac reboot relaunches every one — draws it again: $.state starts empty there (dima's ✨ wisps, 10-13 16:26
 // orbit and the sessions rows, 16:44 phases); kept past an exit, dropped after a week unused
 export const KEPT = 'kept:';
@@ -47,7 +47,7 @@ let orbit: StashOrbit = EMPTY_ORBIT;
 // false until this process read its orbit back, from $.state or the kept store; until then nothing is kept, so an
 // empty module copy never writes over the kept one
 let isOrbitLoaded = false;
-// kept in $.state for this session, and its open asks mirrored into the store, where the board's `🪐 n` counts every
+// kept in $.state for this session, and its open asks mirrored into the store, where the deck's `🪐 n` counts every
 // session's
 export async function saveOrbit(
   $: EngineInterface,
@@ -192,13 +192,15 @@ export async function recordTicks(
   // tick honoured for its 2 h, so that one tells him
   try {
     const now = await $.clock.now();
-    const rest = (await readTicks($)).filter(
-      (t) => now - t.at <= TICK_LIVE_MS && !asks.some((a) => a.id === t.id),
-    );
-    await writeTicks(
-      $,
-      isTicked ? [ ...rest, ...allAsksTicks(asks, now) ] : rest,
-    );
+    const live = (await readTicks($)).filter((t) => now - t.at <= TICK_LIVE_MS);
+    const rest = live.filter((t) => !asks.some((a) => a.id === t.id));
+    // a tick pressed again with a new steer keeps what its first press left: a message already let through stays spent
+    const ticks = allAsksTicks(asks, now).map((t) => {
+      const wakes = live.find((l) => l.id === t.id)?.wakes;
+
+      return wakes && t.wakes ? { ...t, wakes } : t;
+    });
+    await writeTicks($, isTicked ? [ ...rest, ...ticks ] : rest);
   } catch (err) {
     $.ui.log(`x-mod-stash: tick record not written: ${ errorText(err) }`);
     if (!isTicked)
@@ -215,6 +217,40 @@ export async function recordTick($: EngineInterface, tick: StashTick) {
   );
   await writeTicks($, [ ...rest, tick ]);
 }
+// one message to a cold thread his tick names (FRM-784): the ask's id when one stands, spent as it is found, so two sends at
+// once never share it. `sids`: every live thread the message may reach by its name; one he never ticked among them spends none
+export function takeWake($: EngineInterface, sids: string[]) {
+  return inMarking(async () => {
+    const now = await $.clock.now();
+    const kept = await readTicks($);
+    const tick = kept.find(
+      (t) =>
+        now - (t.pressedAt ?? t.at) <= TICK_LIVE_MS &&
+        sids.every((sid) => t.wakes?.includes(sid)),
+    );
+    if (!tick) return undefined;
+    await writeTicks(
+      $,
+      kept.map((t) =>
+        t === tick
+          ? { ...t, wakes: t.wakes?.filter((w) => !sids.includes(w)) }
+          : t,
+      ),
+    );
+
+    return tick.id;
+  });
+}
+export function giveWakeBack($: EngineInterface, id: string, sids: string[]) {
+  return inMarking(async () => {
+    await writeTicks(
+      $,
+      (await readTicks($)).map((t) =>
+        t.id === id ? { ...t, wakes: [ ...(t.wakes ?? []), ...sids ] } : t,
+      ),
+    );
+  });
+}
 export async function dropTicks($: EngineInterface, id: string) {
   const kept = await readTicks($);
   if (kept.some((t) => t.id === id))
@@ -224,15 +260,13 @@ export async function dropTicks($: EngineInterface, id: string) {
     );
 }
 type Kept = {
-  folds?:  Record<string, boolean>;
-  mobile?: boolean;
-  orbit?:  StashOrbit;
+  folds?: Record<string, boolean>;
+  orbit?: StashOrbit;
 };
 // a part at its empty value keeps nothing, so a /clear leaves no copy of the conversation it left
 const isKeptBlank = (k: Kept) =>
   !(k.orbit?.asks.length || k.orbit?.plan) &&
-  !Object.keys(k.folds ?? {}).length &&
-  !k.mobile;
+  !Object.keys(k.folds ?? {}).length;
 let keptJson = '';
 // the conversation a /clear or a /resume is leaving, until the one it goes to has its orbit: between the new id and its
 // restore $.state is empty, and a poll there would write «no asks» over what the new one kept
@@ -242,16 +276,15 @@ export const leaveOrbit = (sid: string | undefined) => {
 };
 export const isOrbitAway = (sid: string) =>
   leaving !== undefined && sid !== leaving;
-// every $.state part the board draws, written when one changed; a save passes its new value, since a read in the
+// every $.state part the deck draws, written when one changed; a save passes its new value, since a read in the
 // same dispatch still sees the old one
 export async function keepState($: EngineInterface, fresh: Kept = {}) {
   if (!isOrbitLoaded) return;
   const sid = await currentId($);
   if (!sid || (isOrbitAway(sid) && !fresh.orbit)) return;
   const k: Kept = {
-    folds:  fresh.folds ?? (await readFolds($)),
-    mobile: fresh.mobile ?? (await isMobile($)),
-    orbit:  fresh.orbit ?? (await $.state.get(ORBIT)).value,
+    folds: fresh.folds ?? (await readFolds($)),
+    orbit: fresh.orbit ?? (await $.state.get(ORBIT)).value,
   };
   const json = JSON.stringify([ sid, k ]);
   if (json === keptJson) return;
@@ -260,13 +293,13 @@ export async function keepState($: EngineInterface, fresh: Kept = {}) {
   else await $.store.set(KEPT + sid, { ...k, at: await $.clock.now() });
 }
 
-// a new process with an empty $.state takes back what its conversation kept: folds, mobile mode and held pings into
+// a new process with an empty $.state takes back what its conversation kept: folds and held pings into
 // $.state now, the orbit returned for the start to load; a lock the old process held clears at the next turn end
 async function resumeState($: EngineInterface): Promise<StashOrbit> {
   const sid = await $.session.id();
   const kept = (await $.store.get(KEPT + sid)) as Kept | undefined;
   if (!kept) return EMPTY_ORBIT;
-  await resumeBoard($, kept);
+  await resumeDeck($, kept);
   if (!kept.orbit) return EMPTY_ORBIT;
   // a new process draws a fresh pane: no box holds what the old one mounted with (FRM-492)
   const o = steeredOrbit(kept.orbit);
@@ -302,7 +335,7 @@ export async function startOrbit(
   isOrbitLoaded = true;
 }
 
-// herdr's presses for this session past what it read last; the file is herdr's board's alone, so this side only reads
+// herdr's presses for this session past what it read last; the file is herdr's deck's alone, so this side only reads
 // and keeps its own watermark. x-mod-guard reads the same file as his tick (FRM-544); no rule keeps an agent's write out of it
 async function herdrMarksOf($: EngineInterface, sid: string) {
   const home = await homeDir($).catch(() => undefined);
@@ -314,7 +347,7 @@ async function herdrMarksOf($: EngineInterface, sid: string) {
 
   return { after, ...herdrTicks(text, after) };
 }
-// dima's presses on herdr's board join this session's own orbit, as if made here; a steer typed here stays in its box over
+// dima's presses on herdr's deck join this session's own orbit, as if made here; a steer typed here stays in its box over
 // the press's (PK-149)
 export async function absorbMarks(
   $: EngineInterface,
@@ -329,7 +362,7 @@ export async function absorbMarks(
   await markActive($);
   let isSaved = false;
   // asks his newer ↩️ took back from an accepted mark: their tick record goes too, so the guard honours no tick the
-  // board no longer shows
+  // deck no longer shows
   const retracted: OrbitAsk[] = [];
   const accepted: (OrbitAsk & { herdrAt?: number })[] = [];
   await inMarking(async () => {
@@ -370,10 +403,10 @@ export async function absorbMarks(
           ? { ...was, steer: m.steer, steeredAt: m.steeredAt }
           : was;
         if (isOlder) return said;
-        // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: the deck's tick is a
+        // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: herdr's deck's tick is a
         // toggle, and the record would still stand for its 2 h
         if (m.mark !== 'accepted') retracted.push(a);
-        // his 🛎 from herdr gets the tick record a seat-board 🛎 gets: x-herdr-orbit prunes the press once read
+        // his 🛎 from herdr gets the tick record a seat-deck 🛎 gets: x-herdr-orbit prunes the press once read
         // and the turn that takes the ask clears its mark, so the record is what x-mod-guard honours for 2 h
         // (clio's o49 at 19:30, wing 1's o13 at 19:08); a tick pressed again takes the older record's place, one tick
         if (m.mark === 'accepted') accepted.push({ ...a, herdrAt: m.at });
@@ -403,19 +436,15 @@ export async function absorbMarks(
 export async function markAsks(
   $: EngineInterface,
   change: (a: OrbitAsk) => OrbitAsk,
-  isMark = false,
   typedId?: string,
 ) {
-  await inMarking(() => markAsksNow($, change, isMark, typedId));
+  await inMarking(() => markAsksNow($, change, typedId));
 }
 export async function markAsksNow(
   $: EngineInterface,
   change: (a: OrbitAsk) => OrbitAsk,
-  isMark: boolean,
   typedId: string | undefined,
 ) {
-  // only a 🛎️ or ↩️ press means dima is at the mac: a steer or a speak press never ends mobile mode (dima, 11:16)
-  if (isMark) await setMobile($, false);
   const o = await currentOrbit($);
   const asks = o.asks.map((a) => (a.isLocked || a.isResolved ? a : change(a)));
 

@@ -2,21 +2,24 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // x-mod-holds (the cc mod) holds a file from a session's first edit until it is committed; lane commit
 // reads the holds and refuses a named path another live session holds, so a coordinator's commit never
 // sweeps a codie's hunk (clio took a live codie's package.json, 2026-10-06). the mod writes each session's
 // holder and holds to its own file on the shelf, `board/holds/<sid>.json`, the one door x reads. the release
-// checks are the mod's own: an idle holder, a dead pid, a landed hold that is clean in git. an unreadable
-// file reads as no holds, so it never blocks
+// checks are the mod's own: an idle holder, a dead pid, a landed hold that is clean in git. a torn file
+// holds nothing, so it never blocks
 
 const holdsIdle = 30 * time.Minute
 
@@ -40,8 +43,8 @@ type holdsFile struct {
 
 // named is the path the caller passed, file the held file under it (the same path unless named is a dir)
 type heldPath struct {
-	named, file, session string
-	since                time.Duration
+	named, file, session, doing string
+	since                       time.Duration
 }
 
 // the holds dir: X_HOLDS in a test, none under X_TEST without it, the shelf's otherwise
@@ -56,15 +59,48 @@ func holdsDir() string {
 	return filepath.Join(userHome, ".claude", "shelf", "board", "holds")
 }
 
-func heldByOthers(tree string, paths []string) []heldPath { return heldBy(tree, paths, false) }
+// heldByOthers also asks git which changed files a glob takes, or an absolute path it could not place in the tree
+func heldByOthers(tree string, paths []string) ([]heldPath, error) {
+	held, err := heldBy(tree, paths, false)
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		if !filepath.IsAbs(path) && !strings.ContainsAny(path, `*?[\`) {
+			continue
+		}
+		listed, err := gitBytes(tree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", gitSpecs(tree, path)[0])
+		if err != nil {
+			return nil, &Fail{Refused: true, Msg: "git could not list the files " + path + " names, so whether a session holds one is not known: " + err.Error(), Next: "git status -- " + quote(path)}
+		}
+		var files []string
+		for entry := range strings.SplitSeq(string(listed), "\x00") {
+			if len(entry) > 3 && entry[3:] != path {
+				files = append(files, entry[3:])
+			}
+		}
+		under, err := heldBy(tree, files, false)
+		if err != nil {
+			return nil, err
+		}
+		for _, h := range under {
+			h.named = path
+			held = append(held, h)
+		}
+	}
+	return held, nil
+}
 
 // heldBy lists the live holds on the paths that belong to this session (mine) or to any other
-func heldBy(tree string, paths []string, mine bool) []heldPath {
+func heldBy(tree string, paths []string, mine bool) ([]heldPath, error) {
 	dir := holdsDir()
 	if dir == "" {
-		return nil
+		return nil, nil
 	}
-	sessions := readHoldsFiles(dir)
+	sessions, err := readHoldsFiles(dir)
+	if err != nil {
+		return nil, &Fail{Refused: true, Msg: "the holds of the other sessions do not read, so whether one holds a file is not known: " + err.Error(), Next: "ls -la " + quote(dir)}
+	}
 	self, now := os.Getenv("CLAUDE_CODE_SESSION_ID"), time.Now()
 	var held []heldPath
 	for _, path := range paths {
@@ -74,7 +110,7 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 				continue
 			}
 			for _, hold := range f.Holds {
-				file := strings.ToLower(hold.File)
+				file := foldName(hold.File)
 				// a named dir takes every held file under it
 				if file != key && !strings.HasPrefix(file, key+"/") {
 					continue
@@ -86,26 +122,32 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 				if err != nil {
 					rel = hold.File
 				}
-				held = append(held, heldPath{path, rel, session, now.Sub(time.UnixMilli(hold.At))})
+				held = append(held, heldPath{path, rel, session, holderDoing(f.Holder, now), now.Sub(time.UnixMilli(hold.At))})
 			}
 		}
 	}
-	return held
+	return held, nil
 }
 
-// every `<sid>.json` in the holds dir, by session id; one that does not parse holds nothing
-func readHoldsFiles(dir string) map[string]holdsFile {
+// every `<sid>.json` in the holds dir, by session id; one that does not parse holds nothing, one gone since the listing
+// neither; a dir or a file that does not open is an error
+func readHoldsFiles(dir string) (map[string]holdsFile, error) {
 	sessions := map[string]holdsFile{}
-	entries, _ := os.ReadDir(dir)
+	entries, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
 	for _, entry := range entries {
 		session, ok := strings.CutSuffix(entry.Name(), ".json")
 		if !ok || entry.IsDir() || strings.HasPrefix(session, ".") {
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
-		if err != nil {
-			sessions[session] = holdsFile{}
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
+		}
+		if err != nil {
+			return nil, err
 		}
 		var f holdsFile
 		if json.Unmarshal(raw, &f) != nil {
@@ -113,21 +155,31 @@ func readHoldsFiles(dir string) map[string]holdsFile {
 		}
 		sessions[session] = f
 	}
-	return sessions
+	return sessions, nil
 }
 
 // the mod keys a hold by the real path, lowercased (apfs is case-insensitive); a new file by its nearest real dir
-func heldKey(path string) string {
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		return strings.ToLower(real)
-	}
-	dir := filepath.Dir(path)
-	for ; dir != "/" && dir != "."; dir = filepath.Dir(dir) {
+func heldKey(path string) string { return foldName(realPathOf(path)) }
+
+// apfs takes a name in any case, and an accent as one letter or as two
+func foldName(name string) string { return strings.ToLower(norm.NFC.String(name)) }
+
+// a path's real path; one not on disk is read by its nearest folder that is
+func realPathOf(path string) string {
+	for dir := path; dir != "/" && dir != "."; dir = filepath.Dir(dir) {
 		if real, err := filepath.EvalSymlinks(dir); err == nil {
-			return strings.ToLower(real + path[len(dir):])
+			return real + path[len(dir):]
 		}
 	}
-	return strings.ToLower(path)
+	return path
+}
+
+// the holds mod says the same in its refusal (`x-mod-holds/hooks/release.ts` refusal)
+func holderDoing(holder *modHolder, now time.Time) string {
+	if holder == nil || holder.IdleSince == nil {
+		return "working now"
+	}
+	return fmt.Sprintf("idle %d min", int(math.Round(now.Sub(time.UnixMilli(*holder.IdleSince)).Minutes())))
 }
 
 func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
@@ -138,36 +190,43 @@ func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
 		return true
 	}
 	if holder.Pid != 0 && holder.Start != "" {
-		// a reused pid starts at another time
-		got, _ := run("", nil, "", "ps", "-o", "lstart=", "-p", strconv.Itoa(holder.Pid))
-		if strings.TrimSpace(got.out) != holder.Start {
+		// the mod stamps ps's own spacing («Jan  1»), processStarted joins it
+		if !holderAlive(treeClaim{Pid: holder.Pid, Started: strings.Join(strings.Fields(holder.Start), " ")}) {
 			return true
 		}
 	}
-	if hold.Landed {
-		// a folder gone or outside git can commit nothing, so it holds nothing — the mod's isClean
-		clean, _ := gitIn(filepath.Dir(hold.File), "status", "--porcelain", "--", hold.File)
-		return !clean.ok || clean.out == ""
+	if !hold.Landed {
+		return false
 	}
-	return false
+	// a folder gone or outside git can commit nothing, so it holds nothing; a status that failed for any other reason holds,
+	// the mod's isClean too
+	dir := filepath.Dir(hold.File)
+	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	clean, _ := run(dir, []string{"LC_ALL=C"}, "", "git", "status", "--porcelain", "--", ":(literal)"+hold.File)
+	if !clean.ok {
+		return strings.Contains(clean.log, "not a git repository")
+	}
+	return clean.out == ""
 }
 
-func heldFail(held []heldPath, msgFile string, paths []string) *Fail {
+func heldFail(held []heldPath, retry commitRetry) *Fail {
 	var msg []string
 	taken := map[string]bool{}
 	for _, h := range held {
 		taken[h.named] = true
-		msg = append(msg, fmt.Sprintf("%s is held by session %s, which took it %d min ago", h.file, h.session[:min(8, len(h.session))], int(math.Round(h.since.Minutes()))))
+		msg = append(msg, fmt.Sprintf("%s is held by session %s, which took it %d min ago, %s", h.file, h.session[:min(8, len(h.session))], int(math.Round(h.since.Minutes())), h.doing))
 	}
 	var free []string
-	for _, path := range paths {
+	for _, path := range retry.typed {
 		if !taken[path] {
 			free = append(free, path)
 		}
 	}
-	next := "ask the holder to commit it, then x lane commit " + msgFile + " -- " + strings.Join(paths, " ")
+	next := "ask the holder to commit it, then " + retry.verb + retry.head + " -- " + retry.paths
 	if len(free) > 0 {
-		next = "x lane commit " + msgFile + " -- " + strings.Join(free, " ")
+		next = retry.verb + retry.head + " -- " + quoteAll(free)
 	}
-	return &Fail{Refused: true, Msg: strings.Join(msg, "\n") + "\nnothing staged — commit only what this session holds", Next: next}
+	return &Fail{Refused: true, Msg: strings.Join(msg, "\n") + "\nnothing committed — commit only what this session holds", Next: next}
 }

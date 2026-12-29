@@ -4,7 +4,10 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import { bootNote } from './boot.ts';
+import { type ColdSend, coldSend, coldSendEnd } from './cold-send.ts';
+import { emoji } from './emoji-names.ts';
 import { flushFields, isTypedHere } from './fields.ts';
+import { noteJobStart } from './job-starts.ts';
 import { joinStep, turnAlive, whileCalling } from './joins-send.ts';
 import { typedJoinAt } from './joins.ts';
 import {
@@ -19,14 +22,17 @@ import {
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import { laneSeat } from './lanes-owner.ts';
+import { dropHandoff, isHandoffWrite, noteHandoff } from './last-handoff.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
 import { isFresh, ORBIT_TOOL, planText } from './orbit.ts';
+import { notePaceParkCall } from './pace-park.ts';
 import { awayNote, takeLaneSteers } from './prompt-notes.ts';
 import { quietSendEnd, quietSendStart, SEND_TOOL } from './quiet-send.ts';
 import { REACT_TOOL, reactToolCall, UNREACT_TOOL } from './reaction-record.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
+import { roundSent } from './round-wait.ts';
 import { laneRoundLine } from './rounds.ts';
 import { markSeatTold, seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
@@ -165,42 +171,82 @@ export async function onToolCall(
   // a wind blocks on work that STARTS after «pending: none», so the check runs before the call does
   if (!e.agentId)
     await windBlock($, e as Record<string, unknown>).catch(() => undefined);
+  const cold: ColdSend =
+    (e.tool as string) === SEND_TOOL
+      ? await coldSend($, e as Record<string, unknown>).catch(
+          (err: unknown) => ({
+            note: `${ emoji('cold-cache') } whether it is cold could not be read (${ errorText(err) }); sent`,
+          }),
+        )
+      : {};
   const send =
     (e.tool as string) === SEND_TOOL && !e.agentId
       ? await quietSendStart($, e as Record<string, unknown>).catch(
           () => undefined,
         )
       : undefined;
-  const r = e.agentId ? await next(e) : await whileCalling(() => next(e));
+  const command =
+    e.tool === 'Bash' && !e.agentId
+      ? ((e as { command?: unknown }).command as string | undefined)
+      : undefined;
+  const handoffFrom = isHandoffWrite(command) ? await $.clock.now() : undefined;
+  const r = cold.deny
+    ? ({ deny: cold.deny } as never)
+    : e.agentId
+      ? await next(e)
+      : await whileCalling(() => next(e));
+  await coldSendEnd(
+    $,
+    cold,
+    r.deny === undefined &&
+      !r.isError &&
+      (r.result as { success?: boolean } | undefined)?.success !== false,
+  ).catch(() => undefined);
   // a refusal carries no context: the seat line rides its reason
   if (r.deny !== undefined && seatNote) {
     await markSeatTold($, seatNote).catch(() => undefined);
 
     return { ...r, deny: `${ r.deny }\n${ seatNote.line }` };
   }
-  if (r.deny !== undefined || e.agentId) return r;
+  if (r.deny !== undefined) return r;
+  if (e.agentId)
+    return cold.note ? { ...r, context: [ ...(r.context ?? []), cold.note ] } : r;
   if (e.tool === 'TaskStop') noteTaskStop(e.task_id);
+  const job = (r.result as { backgroundTaskId?: string } | undefined)
+    ?.backgroundTaskId;
+  if (job) await noteJobStart($, job).catch(() => undefined);
   if (
     (e.tool as string) === WRAP_UP_TOOL &&
     oneLine((e as Record<string, unknown>).ask)
   )
     markWrapAsked();
-  if (
-    isWork(
-      e.tool as string,
-      (e as { command?: unknown }).command as string | undefined,
-    )
-  )
-    markWork();
-  const notes: string[] = [];
+  const isWorkStep = isWork(e.tool as string, command);
+  if (isWorkStep) markWork();
+  const isHandoff =
+    command !== undefined &&
+    handoffFrom !== undefined &&
+    (await noteHandoff($, command, handoffFrom).catch(() => false));
+  if (isWorkStep && !isHandoff) await dropHandoff($).catch(() => undefined);
+  const notes: string[] = cold.note ? [ cold.note ] : [];
   const sent = send
     ? await quietSendEnd($, send, r.result).catch(() => undefined)
     : undefined;
   if (sent?.line) notes.push(sent.line);
   // a fresh answer: core's `text` and `ref` still name the refusal
   const answer = sent?.held ? ({ result: sent.held } as never) : r;
+  if (
+    (e.tool as string) === SEND_TOOL &&
+    !r.isError &&
+    (r.result as { success?: boolean } | undefined)?.success !== false
+  )
+    await notePaceParkCall($, e as Record<string, unknown>).catch(
+      () => undefined,
+    );
   const isOn = await turnParts($);
   if ((e.tool as string) === SEND_TOOL && isOn('stash.rounds')) {
+    await roundSent($, e as Record<string, unknown>, r.result).catch(
+      () => undefined,
+    );
     const round = await laneRoundLine(
       $,
       e as Record<string, unknown>,
@@ -226,7 +272,8 @@ export async function onToolCall(
       }
     }
   }
-  if (takeBackOwed() && !back && isOn('stash.afk')) {
+  // a keep-hot ping's turn is none he reads: what it owes stays for the next one
+  if ((back || !turn.pinged) && takeBackOwed() && !back && isOn('stash.afk')) {
     back = await shiftBackNote($);
     if (back) notes.push(back);
   }
@@ -240,8 +287,8 @@ export async function onToolCall(
     notes.push(...(await takeLaneSteers($)).lines);
   }
   // 🐦‍🔥 a press while this session works slipstreams into its next tool step, as a tick does; an idle one waits
-  // for its next turn, never woken (dima, 19:14)
-  if (isOn('stash.second-wind')) {
+  // for its next turn, never woken (dima, 19:14); a ping's turn is none, or the wind would take the handoff it writes
+  if (!isPing && isOn('stash.second-wind')) {
     // a long turn crosses the lines with no prompt: the step reads its fill live (probed, 2.1.322)
     const fill = await $.session
       .usage()

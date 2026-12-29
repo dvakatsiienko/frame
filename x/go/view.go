@@ -38,9 +38,11 @@ type theme struct {
 // an agent call never needs
 var ui theme
 
-func newTheme() theme {
+func newTheme() theme { return themeOf(hasDarkBackground()) }
+
+func themeOf(isDark bool) theme {
 	p := dark
-	if !hasDarkBackground() {
+	if !isDark {
 		p = light
 	}
 	base := lipgloss.NewStyle()

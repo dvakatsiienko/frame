@@ -106,10 +106,6 @@ const goFuncCaps: Readonly<Record<string, { cap: number; why: string }>> = {
     cap: 228,
     why: 'its size on 2026-11-25, not cut yet',
   },
-  'x/go/fleet_growth.go fleetGrowth': {
-    cap: 138,
-    why: 'its size on 2026-11-25, not cut yet',
-  },
   'x/go/linear_set.go linearSet': {
     cap: 260,
     why: 'its size on 2026-11-25, not cut yet',

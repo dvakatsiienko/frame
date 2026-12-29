@@ -9,9 +9,20 @@ import {
   type Holder,
   holdsDir,
   IDLE_MS,
-  readHolds,
+  parseHolds,
 } from './holds-file.ts';
 import { isClean, short } from './paths.ts';
+
+// gone only when ps ran, found no such pid and complained of nothing; a ps that failed to run says nothing about a process
+async function startOf($: EngineInterface, pid: number | string) {
+  const ps = await $.process
+    .run([ 'ps', '-o', 'lstart=', '-p', String(pid) ])
+    .catch(() => null);
+  if (!ps) return 'unknown';
+  if (ps.stdout.trim()) return ps.stdout.trim();
+
+  return ps.exitCode === 1 && !ps.stderr.trim() ? 'gone' : 'unknown';
+}
 
 // a holder that ended, went idle or died holds nothing
 async function isGone(
@@ -23,15 +34,9 @@ async function isGone(
   if (holder.idleSince !== null && now - holder.idleSince >= IDLE_MS)
     return true;
   if (holder.pid && holder.start) {
-    const ps = await $.process.run([
-      'ps',
-      '-o',
-      'lstart=',
-      '-p',
-      String(holder.pid),
-    ]);
+    const start = await startOf($, holder.pid);
     // a reused pid starts at another time
-    if (ps.stdout.trim() !== holder.start) return true;
+    if (start !== 'unknown' && start !== holder.start) return true;
   }
 
   return false;
@@ -47,15 +52,17 @@ export async function pruneHolds($: EngineInterface, self: string) {
     // a writer that died between its write and its move leaves `.<sid>.json.<pid>.tmp` (holds-file.ts writeWhole)
     const writer = /^\..+\.(\d+)\.tmp$/.exec(f.name)?.[ 1 ];
     if (writer) {
-      const ps = await $.process.run([ 'ps', '-o', 'pid=', '-p', writer ]);
-      if (!ps.stdout.trim())
+      if ((await startOf($, writer)) === 'gone')
         await $.process.run([ 'rm', '-f', `${ dir }/${ f.name }` ]);
       continue;
     }
     if (!f.name.endsWith('.json')) continue;
     const sid = f.name.slice(0, -'.json'.length);
     if (sid === self || sid.startsWith('.')) continue;
-    const held = await readHolds($, `${ dir }/${ f.name }`);
+    // a file that does not open says nothing of its holder: only one that was read is ever removed
+    const text = await $.fs.read(`${ dir }/${ f.name }`).catch(() => undefined);
+    if (text === undefined) continue;
+    const held = parseHolds(text);
     if (!(await isGone($, held?.holder ?? undefined, now))) continue;
     await $.process.run([ 'rm', '-f', `${ dir }/${ f.name }` ]);
     await dropAll($, sid);
@@ -85,10 +92,18 @@ export async function claimsOn($: EngineInterface, path: string) {
   return claims;
 }
 
-export function refusal(file: string, sid: string, hold: Hold, now: number) {
-  const mins = Math.round((now - hold.at) / 60000);
+// x says the same of a held path at a commit (`x/go/holds.go` heldFail)
+export function refusal(
+  file: string,
+  { hold, holder, sid }: { hold: Hold; holder: Holder | null; sid: string },
+  now: number,
+) {
+  const minsSince = (at: number) => Math.round((now - at) / 60000);
+  const idleSince = holder?.idleSince ?? null;
+  const doing =
+    idleSince === null ? 'working now' : `idle ${ minsSince(idleSince) } min`;
 
-  return `x-mod-holds: ${ file } is held by session ${ short(sid) }, which took it ${ mins } min ago. wait, or ask it to commit the file.`;
+  return `x-mod-holds: ${ file } is held by session ${ short(sid) }, which took it ${ minsSince(hold.at) } min ago, ${ doing }. wait, ask it or the coordinator to commit the file, or raise an orbit ask quoting \`${ file }\` for dima's tick.`;
 }
 
 // the main seat moved to this session from the holder, after its last edit of the file: the hold follows the seat, never one
@@ -150,7 +165,7 @@ export async function heldBy(
     if (await isTakenOver($, c, claims)) continue;
 
     return {
-      deny:   refusal(file, c.sid, c.hold, now),
+      deny:   refusal(file, c, now),
       follows,
       holder: c.sid,
     };

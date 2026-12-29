@@ -26,11 +26,11 @@ main_session="$(sed -n 's/^session=//p' "${HOME:-/nonexistent}/.local/state/clio
 # the sweep moves a flyway's old note blocks to its archive before the check reads the file size; the runner twin's empty HOME skips it
 sweep_red=""
 if [ -n "${HOME:-}" ]; then
-	sweep="${POCKET_SWEEP_CMD:-node $(dirname "$0")/../../script/flyway-done.ts --sweep}"
+	sweep="${POCKET_SWEEP_CMD:-bun $(dirname "$0")/../../script/flyway-done.ts --sweep}"
 	sweep_out="$($sweep 2>&1)" || sweep_red="🔴 flyway sweep failed: $(tr '\n' ' ' <<<"$sweep_out" | cut -c1-300)"
 fi
 
-check="${POCKET_CHECK_CMD:-node $(dirname "$0")/../../script/pocket-check.ts}"
+check="${POCKET_CHECK_CMD:-bun $(dirname "$0")/../../script/pocket-check.ts}"
 out="$($check 2>&1)"
 status=$?
 

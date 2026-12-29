@@ -308,7 +308,7 @@ export const notes = (lines: string[]) => lines.filter((l) => l.includes('🐦�
 export const NOTICE = /^🐦‍🔥 context at \d+ %/;
 export const noticesOf = (lines: string[]) =>
   lines.filter((l) => NOTICE.test(l));
-// the prompt path reads the fill the board shows; each prompt is one turn
+// the prompt path reads the fill the deck shows; each prompt is one turn
 export async function turnAt(
   $: Engine,
   w: ReturnType<typeof world>,

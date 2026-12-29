@@ -39,7 +39,7 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 - `pnpm herdr-mods:land <mod> --dry` (a staged check: a bare `herdr-app check` writes herdr's types in), `herdr-app status`, `herdr-app shot`, read it
 - edit in frame; `pnpm herdr-mods:land --watch` lands each save whose staged check passes, live; a link never does
 - a change he can see lands live under `--watch` while he watches (dima 2026-11-17: «the cost of doing the wrong thing is higher»); one that only fixes code lands once at its job's end; «landing now» in the ping
-- a landing restarts the mod and stalls his chats: land yourself, then one look ask once live: what he sees, where, a shot; a land is never an ask (dima, 19 Nov 19:55); a chat land waits for afk or an empty quill, at most a minute (one already live is never asked), then an orbit ask for his quill through your coordinator, and you take the next step, never parked (dima, 2026-11-25)
+- a landing restarts the mod and stalls his chats: land yourself, then one look ask once live: what he sees, where, a shot; a land is never an ask (dima, 19 Nov 19:55); the chat's land holds its own wait, a minute at most: exit 3 prints your orbit ask, post it, take the next step, `--now` on his tick (dima, 2026-12-23)
 - AFK on by the Mac's clock is no yes of his: not to a click, not to a chat land
 - a herdr restart is his hand alone: it may lose his prompt
 - a change he would otherwise click is driven by automated clicks in a probe window first (x:herdr's probe kit); his look or test card only for what a script cannot judge; real-pointer clicks need his hands off: his AFK press is yes (the probe kit prints it), else your orbit ask; his window status is read before and after a launch (dima, 2026-11-30: «before look cards or even test cards, ask the herdr codie to do automated testing this way as much as possible»)
@@ -54,13 +54,13 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 - restart or kill a live thread for a proof: a throwaway one, killed after
 - start a second Herdr window on his home as he works (his draft dies); the probe kit's opens on his side screen and shares herdr-core: its tabs are his, so a close goes via the kit's `do`/`key --expect` a tab it made
 - close with a bare close: it kills dima's focused thread
-- trim a cc mod's band, board or orbit for a herdr twin: they are his fallback
+- trim a cc mod's band, deck or orbit for a herdr twin: they are his fallback
 
 ## hazards
 
 - `init`'s own awaits can run under another mod's store: start async work from `cx.timer.after(0)`
 - vim normal mode has no screen marker: empty Claude's prompt via `clearKeys` (`_shared/queued.js`)
-- a helper green in vitest can lack a herdr global (`TextEncoder`); `check` renders one frame: shoot a view that ran it
+- a helper green in a test can lack a herdr global (`TextEncoder`); `check` renders one frame: shoot a view that ran it
 - a locked screen draws nothing, a land looks dead: `ioreg -n Root -d1 -a | grep -A1 ScreenIsLocked`
 - a land never removes a file the build dropped: trash it from the live mod by hand
 - a `_shared` file goes in mod.json `shared` with its imports, imported `./x.js`: `../_shared/` fails

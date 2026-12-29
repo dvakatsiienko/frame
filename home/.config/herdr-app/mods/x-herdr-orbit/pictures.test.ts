@@ -4,6 +4,7 @@ import {
   askText,
   attachmentsOf,
   cardFiles,
+  pickText,
   pressPicture,
   viewerOf,
 } from './pictures.js';
@@ -218,6 +219,22 @@ describe("a path in an ask's text reads as its file name, its button under the t
     expect(askText('open "/tmp/Clean Shot.png" now', HOME)).toBe(
       'open "Clean Shot.png" now',
     );
+  });
+
+  test('a link keeps its page, and to a file it is the url a click opens', () => {
+    const text =
+      '[page](https://a.b/tmp/c.md), [notes (new)](~/My Notes/a (1).md) at /tmp/d.md';
+    expect(askText(text, HOME)).toBe(
+      '[page](https://a.b/tmp/c.md), [notes (new)](file:///Users/dima/My%20Notes/a%20%281%29.md) at d.md',
+    );
+    expect(pickText('open [it](/tmp/a.md) at /tmp/d.md', HOME)).toBe(
+      'open [it](file:///tmp/a.md) at /tmp/d.md',
+    );
+    expect(
+      attachmentsOf({ link: null, text: '[it](/tmp/a.md)' }, WHERE).map(
+        (f) => f.path,
+      ),
+    ).toEqual([ '/tmp/a.md' ]);
   });
 
   test('text with no path stays as written', () => {

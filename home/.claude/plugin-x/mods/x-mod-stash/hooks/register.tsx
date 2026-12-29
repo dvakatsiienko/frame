@@ -2,9 +2,8 @@
 import type { EngineInterface, Register } from 'claude-code';
 
 import { renderBand } from './band.tsx';
-import { setMobile } from './board-state.ts';
-import { boardCommand, drawBoard } from './board.tsx';
 import { openBoot } from './boot.ts';
+import { deckCommand, drawDeck } from './deck.tsx';
 import { needEmoji } from './emoji.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
 import { armRelease, moveClearedHeld, WIND_DELAY_MS } from './held.ts';
@@ -17,6 +16,7 @@ import {
   restartHot,
   seatDefaults,
 } from './keep-warm.ts';
+import { settleHandoff } from './last-handoff.ts';
 import { landRiding, noteQueueMove } from './orbit-presses.ts';
 import {
   currentOrbit,
@@ -57,28 +57,25 @@ import {
   starterOf,
   startRow,
 } from './turn-log.ts';
-import { beginQueuedTurn, endBusy, endStop, markActive } from './turn.ts';
+import { beginQueuedTurn, endBusy, endStop, markActive, turn } from './turn.ts';
 import { measureUsage, noteStep } from './usage.ts';
 import { errorText } from './util.ts';
 import { load, publish, viewDoors } from './view.ts';
 import { compactSession, windAfterTurn } from './wind-run.ts';
 
 // x-mod-stash: dima's command center above the prompt, one row; FTR.md lists every feature.
-// orbit: the session's asks to dima and its plan, written through its own tool, ticked in the board; its open asks are
-// mirrored into $.store (one key per session), so the board counts every session's.
+// orbit: the session's asks to dima and its plan, written through its own tool, ticked in the deck; its open asks are
+// mirrored into $.store (one key per session), so the deck counts every session's.
 // afk: one switch every session polls; while it is on, every prompt carries an away note, and a flip reaches a running turn.
 // keep-hot: while on and idle, one ping 50 min after the last turn ended keeps the prompt cache warm; the switch lives in $.store, so a reload keeps it
 
-// the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
+// the fleet deck: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
 // 🎛️ is a pane of its own, which the surface tabs beside 🚦: the band is capped by cc, the list outgrew it (dima's pick a of
 // four homes, 16:20); a tab row inside a pane was proven too, kept as an idea in api-map.md
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 // a render matcher's requestId is a literal at the call site: the validator reads an imported const as unknown, so the
 // two pane ids stay spelled here beside the roster's own
-const BOARD = 'x-cc-deck';
+const DECK = 'x-cc-deck';
 const SETTINGS_PANE = 'stash-settings';
-const MOBILE_SKILL = /(^|:)mobile-mode$/;
-const MOBILE_OFF = /ARGUMENTS:\s*off\b/i;
 
 // 📊 the turn log's 🎛️ switch: off, no row and no open stamp is written
 async function isLogOn($: EngineInterface) {
@@ -98,11 +95,8 @@ export const register: Register = (on) => {
     return next(e);
   });
 
-  // `/mobile-mode` turns the asks fence on, `/mobile-mode off` turns it off
   on('skill.prompt', async ($, e, next) => {
     await openBoot($, e.skill);
-    if (MOBILE_SKILL.test(e.skill))
-      await setMobile($, !MOBILE_OFF.test(e.text));
 
     return next(e);
   });
@@ -210,6 +204,7 @@ export const register: Register = (on) => {
     await keepShelf($);
     await windAfterTurn($, viewDoors($)).catch(() => undefined);
     armRelease($, viewDoors($), WIND_DELAY_MS);
+    await settleHandoff($, turn.pinged).catch(() => undefined);
     const endedAt = await $.clock.now();
     await endStop($, endedAt);
     const ownId = await currentId($);
@@ -231,14 +226,14 @@ export const register: Register = (on) => {
     return r;
   });
 
-  // the context fill the board shows
+  // the context fill the deck shows
   on('session.measure', async ($, e, next) => {
     await measureUsage($, e);
 
     return next(e);
   });
 
-  // the board shows each session's model and effort as its main loop's last request named them; a subagent's step never counts
+  // the deck shows each session's model and effort as its main loop's last request named them; a subagent's step never counts
   on('turn.step', async function* ($, e, next) {
     if (!e.agentId) {
       marksRead();
@@ -264,12 +259,13 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'quiet' }, ($, e) => quietCommand($, e.args));
 
-  on('command.run', { command: 'board' }, ($) => boardCommand($));
+  on('command.run', { command: 'deck' }, ($) => deckCommand($));
+  on('command.run', { command: 'board' }, ($) => deckCommand($));
 
-  // the row's 🚦 shows whether the board is open
+  // the row's 🚦 shows whether the deck is open
   on('ui.close', async ($, e, next) => {
     const r = await next(e);
-    if (e.id === BOARD) await publish($);
+    if (e.id === DECK) await publish($);
     if (e.id === SETTINGS_PANE) {
       setSettingsOpen(false);
       await publish($);
@@ -303,16 +299,17 @@ export const register: Register = (on) => {
     drawSettingsPane($, e),
   );
 
-  on('ui.render', { component: 'Pane', requestId: BOARD }, ($, e) =>
-    drawBoard($, e),
+  on('ui.render', { component: 'Pane', requestId: DECK }, ($, e) =>
+    drawDeck($, e),
   );
 
   on('session.end', async ($, e, next) => {
-    const isLeft = e.reason === 'clear' || e.reason === 'resume';
+    const by =
+      e.reason === 'clear' || e.reason === 'resume' ? e.reason : 'exit';
     try {
-      await endSession($, e.sessionId, isLeft);
+      await endSession($, e.sessionId, by);
     } finally {
-      if (!isLeft) resetModules();
+      if (by === 'exit') resetModules();
     }
 
     return next(e);
@@ -321,13 +318,14 @@ export const register: Register = (on) => {
   // `/clear` and `/resume` leave the conversation: its asks and holds go now, not at the next poll
   on('command.run', async ($, e, next) => {
     await markActive($).catch(() => undefined);
-    if (e.command !== 'clear' && e.command !== 'resume') return next(e);
+    const by = e.command;
+    if (by !== 'clear' && by !== 'resume') return next(e);
     const left = await currentId($);
     leaveOrbit(left);
     let r: Awaited<ReturnType<typeof next>>;
     try {
       r = await next(e);
-      if (left) await forget($, left).catch(() => undefined);
+      if (left) await forget($, left, by).catch(() => undefined);
       await moveClearedHeld($);
       if (e.command === 'resume') await resumeOrbit($);
       else await saveOrbit($, EMPTY_ORBIT);

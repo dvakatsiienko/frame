@@ -1,20 +1,20 @@
-# 🧭 roadmap, as of the last boot (22 Dec 13:06)
+# 🧭 roadmap, as of the last boot (29 Dec 13:11)
 
 ✅ health on track
-🌔 now: step 4, speak (v2, the redesign build FRM-288; its move into bytes and the fleet-privacy call FRM-481 decided at its turn; the designer sharpens here); next: portfolio → trophy-sys
+🌔 now: step 4, speak (v2 done (2026-12-26, dima); now its new wave: smart features, a new name, a new look, the word lit in the app; then speak for strangers); next: portfolio → trophy-sys
 
 **the main road**
 
-1. 🪸 fleet runs in herdr 19/23
-2. 🐋 safer, quieter mods 20/27
-3. 🌞 speak v2 shipped 7/10
-4. 🌞 site + cv shipped 0/4
-5. 🌞 showcase live 0/4
+1. 🌞 speak: new wave 0/1
+2. 🌞 the cv goes out 0/4
+3. 🌞 show & tell 0/8
+4. 🐋 autopilot runs the nights 0/4
+5. 🌞 speak for strangers 0/1
 
 **the side tracks**
 
-1. 🐉 the mac runs tests cheaper 5/10
-2. 🐉 review loop gets verbs 3/4
-3. 🧞 toolchain picks judged 2/6
-4. 🌞 vellum in your hands 0/2
-5. 🪸 frame lives in bytes 0/13
+1. 🐉 the cli hunted, daily pains gone 2/5
+2. 🐉 the mac runs tests cheaper 7/10
+3. 🫟 vellum's new look 0/1
+4. 🫟 herdr polish 0/8
+5. 🧞 toolchain picks judged 1/3

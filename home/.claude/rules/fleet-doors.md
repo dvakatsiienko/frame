@@ -14,13 +14,14 @@ door live in `rules/fleet-tooling.md`.
 
 ## doors
 
-- fleet ops (commit, push, pr, merge, unlock, …) → `x`, the fleet cli on dima's mac; bare `x` lists the families, `x schema <family>` the verbs · cc runs it natively; a project cloud thread runs `~/.local/bin/x` through the mac's Desktop Commander; a project coordinator cannot reach the mac — it routes the job to a thread
+- fleet ops (commit, push, pr, merge, unlock, …) → `x`, the fleet cli on dima's mac; bare `x` lists the families and their verbs, `x <verb> --help` prints one whole · cc runs it natively; a project cloud thread runs `~/.local/bin/x` through the mac's Desktop Commander; a project coordinator cannot reach the mac — it routes the job to a thread
 - dima's mac (shell, files, local clis) from a project → Desktop Commander under the `mcp__remote-devices__` prefix, present whenever the desktop app is open; a Desktop Commander without that prefix runs inside the cloud VM, not the mac · a «no Desktop Commander» answer means the prefixed list was not searched
 - gmail, slack, notion, api keys, the obsidian vault → `rules/fleet-tooling.md` § doors and clis
 - web search / extract / deep research → `parallel-cli` (key `op://dev/parallel-golden/credential`), a standing lane beside exa and the built-in WebSearch
 - deletes → `trash`, never `rm`
-- his gear (any device he owns, its model, version or settings: the mac, the monitor, the ps5, the air fryer) → the obsidian vault's `gear/` folder, read before naming one; a recipe or a setting is fitted to that model
-- a mac app (Duet, a game, the steamac vm window) → `agent-desktop`, cc only · `rules/fleet-tooling.md`
+- his inbox, `_hq/inbox.md` in the vault → `x:notes`; a report dropped there opens `**🔥 firelink**, **28 Dec**: …`
+- his gear (a device he owns, its model or settings: the mac, the ps5, the air fryer) → the obsidian vault's `gear/` folder, read before naming one; a recipe or a setting is fitted to that model
+- a mac app (Duet, a game, the steamac vm window) → the `x:drive-desktop` skill, cc only
 - Claude Duet → `fleet-flow.md` § duet; its window: `screencapture -x -o -l <id>`
-- Duet's own shell on the mac → the claude.ai connector «x-mcp-duet-mac-door»: Desktop Commander's own server behind a key, published by Tailscale Funnel; the launchd job `com.dima.x-mcp-duet-mac-door` starts it at login; a secret never prints through it
+- Duet's own shell on the mac → the claude.ai connector «x-mcp-duet-mac-door»: Desktop Commander's own server behind a key, published by Tailscale Funnel; a secret never prints through it
 - art (any picture, icon, avatar, gif, terminal clip) → the `x:art-kit` skill; illustration is made in atelier (`bytes/apps/atelier`)

@@ -353,7 +353,7 @@ test('a compact never draws the old fill its own measure carries', async ($, on)
   ]);
 });
 
-test('a second after a compact, the band and the board draw its new fill', async ($, on) => {
+test('a second after a compact, the band and the deck draw its new fill', async ($, on) => {
   const { clock, during, store } = meters(on);
   await measure($, 39, 63);
   await compact($, during, 63);

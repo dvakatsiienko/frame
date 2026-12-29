@@ -6,7 +6,7 @@ boot step 3's file: a groomed, sorted copy of dima's `inbox.md`, written by star
 - read: the pocket, `BACKLOG_CWD=~/frame/_clio backlog task list --plain`, to name homes
 - write: `<_hq>/inbox-groomed.md`, whole-file; nothing else in the vault, no commit (the vault is not a repo)
 - `<_hq>` = `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/_hq`
-- done: `node ~/frame/_clio/script/check-inbox-prep.ts` exits 0 (every content line of his sits verbatim in the prep)
+- done: `bun ~/frame/_clio/script/check-inbox-prep.ts` exits 0 (every content line of his sits verbatim in the prep)
 
 ## an item
 

@@ -19,7 +19,7 @@ describe('checkPocket', () => {
   test('the 3-day triage names items untouched for 2+ days', () => {
     const old = task({ updated_date: '2026-10-07 09:00' });
     expect(checkPocket(config, [ old ], today, '2026-10-06')).toEqual([
-      '3-day triage due (last 2026-10-06): PK-1 untouched 2+ days — revalidate each by hand: a stayer gets «kept: <date> — <why>», the rest move to linear; then `node script/pocket-check.ts --triaged`',
+      '3-day triage due (last 2026-10-06): PK-1 untouched 2+ days — revalidate each by hand: a stayer gets «kept: <date> — <why>», the rest move to linear; then `bun script/pocket-check.ts --triaged`',
     ]);
     expect(checkPocket(config, [ old ], today, '2026-10-08')).toEqual([]);
   });
@@ -43,6 +43,30 @@ describe('checkPocket', () => {
         today,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('the «closes when:» line', () => {
+  const red = [
+    'PK-1: open with no «closes when:» line: say what ends it, then close it the turn that comes true',
+  ];
+  const check = (fields: Record<string, string>, closing = '') =>
+    checkPocket(config, [ task(fields, 'body', closing) ], today);
+
+  test('an open item is red without it', () => {
+    expect(check({})).toEqual(red);
+    expect(check({}, 'closes when: soon')).toEqual(red);
+  });
+
+  test('an open item is green with it', () => {
+    expect(check({}, 'closes when: the pr is merged')).toEqual([]);
+  });
+
+  test('a flyway, a done item and an item born today need none', () => {
+    const flywayReds = check({ title: 'flyway: wing 1' }).join('\n');
+    expect(flywayReds).not.toContain('closes when');
+    expect(check({ status: 'done' })).toEqual([]);
+    expect(check({ created_date: `${ today } 09:00` })).toEqual([]);
   });
 });
 

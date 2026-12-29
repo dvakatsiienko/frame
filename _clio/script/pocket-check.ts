@@ -42,6 +42,7 @@ const NOW_CAP = 3;
 const TRIAGE_EVERY_DAYS = 3;
 const STALE_AFTER_DAYS = 2;
 const PARKED_LINE = /^parked:\s*\S/m;
+const CLOSES_WHEN_LINE = /^closes when: .{10,}/m;
 const ZERO_WIDTH_JOINER = String.fromCodePoint(0x200d);
 // the boot seeds it every evergreen day; counting it would trip the caps weekly by design
 const CAP_FREE_TITLE = /^🧬 evergreen turn|^flyway: /;
@@ -141,14 +142,14 @@ export function checkPocket(
       const fileLines = text.split('\n').length - 1;
       if (fileLines > FLYWAY_FILE_MAX_LINES)
         report(
-          `flyway is ${ fileLines } lines, the cap is ${ FLYWAY_FILE_MAX_LINES }: node script/flyway-done.ts --sweep`,
+          `flyway is ${ fileLines } lines, the cap is ${ FLYWAY_FILE_MAX_LINES }: bun script/flyway-done.ts --sweep`,
         );
       // dima, 2026-11-09 (o66, o68): open lines, then ⏳ waits, then 📅 dated, then 🦥 later; a finished line leaves that turn
       const lines = flywayLines(text);
       const leave = (ref: string) =>
-        `node script/flyway-done.ts ${ id } ${ ref.replace(/^#/, '') }`;
+        `bun script/flyway-done.ts ${ id } ${ ref.replace(/^#/, '') }`;
       const reword = (n: number) =>
-        `backlog task edit ${ id } --remove-ac ${ n }, then node script/flyway-done.ts ${ id } --add '<line>', its «— parked:» day kept`;
+        `backlog task edit ${ id } --remove-ac ${ n }, then bun script/flyway-done.ts ${ id } --add '<line>', its «— parked:» day kept`;
 
       for (const line of lines.filter((l) => !l.done)) {
         for (const named of line.text.match(POCKET_ID) ?? [])
@@ -169,7 +170,7 @@ export function checkPocket(
         const parked = line.text.match(PARKED)?.[ 1 ];
         if (!parked)
           report(
-            `${ line.ref } is a tail with no parked day: node script/flyway-done.ts ${ id } --sort stamps it; one that needs dima ends «— with: dima»`,
+            `${ line.ref } is a tail with no parked day: bun script/flyway-done.ts ${ id } --sort stamps it; one that needs dima ends «— with: dima»`,
           );
         if (parked && parked < today)
           report(
@@ -225,7 +226,7 @@ export function checkPocket(
       const misplaced = texts.findIndex((t, i) => t !== sorted[ i ]);
       if (misplaced >= 0)
         report(
-          `${ lines.filter((l) => !l.done)[ misplaced ]?.ref } is out of order: open, then ⏳, then 📅 by date, then 🦥 — node script/flyway-done.ts ${ id } --sort`,
+          `${ lines.filter((l) => !l.done)[ misplaced ]?.ref } is out of order: open, then ⏳, then 📅 by date, then 🦥 — bun script/flyway-done.ts ${ id } --sort`,
         );
     }
     const born = localDay(front.scalars.created_date ?? '');
@@ -336,6 +337,14 @@ export function checkPocket(
     ).split('<!-- SECTION:DESCRIPTION:END -->')[ 0 ];
     if (PARKED_LINE.test(live ?? ''))
       report("a parked item is linear's: move it there");
+    if (
+      !title.startsWith('flyway:') &&
+      born !== today &&
+      !CLOSES_WHEN_LINE.test(text)
+    )
+      report(
+        'open with no «closes when:» line: say what ends it, then close it the turn that comes true',
+      );
 
     // one outcome, one store: the item dies the turn its ticket is born, not when it closes
     const freshHeld = [ ...text.matchAll(HELD_LINE) ]
@@ -372,7 +381,7 @@ export function checkPocket(
       ordinal < 1000 + FLYWAY_SLOTS
     )
       report(
-        `ordinal ${ ordinal } is a flyway's slot: node script/pocket-move.ts ${ id } ${ priority }`,
+        `ordinal ${ ordinal } is a flyway's slot: bun script/pocket-move.ts ${ id } ${ priority }`,
       );
     if (!config.types.includes(front.scalars.type ?? ''))
       report(
@@ -419,7 +428,7 @@ export function checkPocket(
   const stale = staleItems(tasks, today).map((item) => item.id);
   if (stale.length > 0 && lastTriage <= daysBefore(today, TRIAGE_EVERY_DAYS))
     problems.push(
-      `3-day triage due (last ${ lastTriage || 'never' }): ${ stale.join(', ') } untouched ${ STALE_AFTER_DAYS }+ days — revalidate each by hand: a stayer gets «kept: <date> — <why>», the rest move to linear; then \`node script/pocket-check.ts --triaged\``,
+      `3-day triage due (last ${ lastTriage || 'never' }): ${ stale.join(', ') } untouched ${ STALE_AFTER_DAYS }+ days — revalidate each by hand: a stayer gets «kept: <date> — <why>», the rest move to linear; then \`bun script/pocket-check.ts --triaged\``,
     );
 
   return problems;
@@ -838,6 +847,7 @@ export function headFromGit(
 function readDir(dir: string): Task[] {
   return existsSync(dir)
     ? readdirSync(dir)
+        .sort()
         .filter((name) => name.endsWith('.md'))
         .map((name) => ({
           name,
@@ -863,7 +873,7 @@ function orbitStoreFile(): string {
 
   return join(
     dir,
-    readdirSync(dir).find((f) => f.startsWith('x-mod-stash_')) ?? '',
+    readdirSync(dir).find((f) => /^x-mod-stash_inline-.*\.json$/.test(f)) ?? '',
   );
 }
 

@@ -1,10 +1,24 @@
-// usage: bun run x-changedetector:watch-viewed <url…>   — marks each watch read once its change was read, so the next boot
-// lists only what moved since (PK-349:W2936)
+// usage: bun run x-changedetector:watch-viewed [--to <unix>] <url…>   — marks each watch read once its change was read, so the next
+// boot lists only what moved since (PK-349:W2936); --to marks it read up to the time of that read, so a later change still shows
 import { apiKey, watchApi, watchFor } from './watch-add.ts';
 
-async function main(inputs: string[]) {
-  if (!inputs.length) {
-    console.error('usage: bun run x-changedetector:watch-viewed <url…>');
+export function parseViewed(argv: string[], now: number) {
+  const hasTo = argv[ 0 ] === '--to';
+  const urls = hasTo ? argv.slice(2) : argv;
+  const at = hasTo ? (argv[ 1 ] ?? '') : String(now);
+  if (!urls.length || urls.some((u) => u.startsWith('--'))) return undefined;
+  // a time past now (milliseconds, a typo) would hide changes still to come
+  if (!/^[1-9]\d*$/.test(at) || Number(at) > now) return undefined;
+
+  return { to: Number(at), urls };
+}
+
+async function main(argv: string[]) {
+  const command = parseViewed(argv, Math.floor(Date.now() / 1000));
+  if (!command) {
+    console.error(
+      'usage: bun run x-changedetector:watch-viewed [--to <unix>] <url…>',
+    );
     process.exit(2);
   }
   const headers = { 'x-api-key': apiKey() };
@@ -12,10 +26,9 @@ async function main(inputs: string[]) {
     string,
     { url: string }
   >;
-  const now = Math.floor(Date.now() / 1000);
   let failed = 0;
 
-  for (const input of inputs) {
+  for (const input of command.urls) {
     const { url } = watchFor(input);
     const uuid = Object.entries(list).find(([ , w ]) => w.url === url)?.[ 0 ];
     if (!uuid) {
@@ -24,7 +37,7 @@ async function main(inputs: string[]) {
       continue;
     }
     const res = await fetch(`${ watchApi }/${ uuid }`, {
-      body:    JSON.stringify({ last_viewed: now }),
+      body:    JSON.stringify({ last_viewed: command.to }),
       headers: { ...headers, 'content-type': 'application/json' },
       method:  'PUT',
     });

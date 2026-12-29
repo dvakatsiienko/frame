@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"cmp"
-	"crypto/sha256"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,6 +37,8 @@ type summonPlanned struct {
 	ordered
 	record  thread
 	isFresh bool
+	// the command to run, for --apply alone: one printed by a check would start a thread no record holds
+	argv string
 	// a member home whose trust key --apply sets true before the member starts, "" when there is none
 	trustHome string
 }
@@ -45,7 +47,7 @@ func askSummon(plan any) string {
 	return "record the thread " + plan.(summonPlanned).record.Display + "?"
 }
 
-// briefSummonApply writes the record a check planned; the session id in the argv it printed is the one recorded
+// briefSummonApply writes the record a check planned, then prints the command that starts the thread under the recorded id
 func briefSummonApply(r *Run, _ []string, _ Flags, planned any) (any, error) {
 	plan := planned.(summonPlanned)
 	if plan.trustHome != "" {
@@ -62,15 +64,15 @@ func briefSummonApply(r *Run, _ []string, _ Flags, planned any) (any, error) {
 		}
 		return nil, &Fail{Msg: "the thread record was not written: " + err.Error(), Next: "x thread list"}
 	}
-	if r.human && plan.isFresh {
-		for _, field := range plan.ordered {
-			if field.key == "argv" {
-				fmt.Println(field.value)
-			}
+	answer := plan.ordered
+	if plan.isFresh {
+		answer = append(ordered{{"argv", plan.argv}, {"sessionId", plan.record.SessionID}}, answer...)
+		if r.human {
+			fmt.Println(plan.argv)
 		}
 	}
 	r.Done("ok: "+plan.record.SessionID+" is "+threadDisplay(plan.record), "")
-	return plan.ordered, nil
+	return answer, nil
 }
 
 // briefSummonPlan checks a summon command the way x:crew-lead § preflight would by hand, and never launches it:
@@ -300,32 +302,33 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return summonPlanned{ordered{{"argv", out}, {"brief", brief}, {"home", home}, {"role", role}, {"sessionId", record.SessionID}, {"display", threadDisplay(record)}}, record, true, mendHome}, nil
+	return summonPlanned{ordered{{"brief", brief}, {"home", home}, {"role", role}, {"display", threadDisplay(record)}}, record, true, out, mendHome}, nil
 }
 
 // the four standing roles start by a door of their own, never a lane brief, so their summon checks only what a start
 // needs: a claude call and the trusted home; a --bg start records after cc prints its job, through --session
 func summonStandingPlan(r *Run, command string, words []string, home string, record thread) (any, error) {
 	var failed []summonCheck
-	step := func(name, detail string, check func() string) {
+	step := func(name, detail, next string, check func() string) {
 		_ = r.Step(name, detail, func() (string, error) {
 			if why := check(); why != "" {
-				failed = append(failed, summonCheck{name, why, ""})
+				failed = append(failed, summonCheck{name, why, next})
 				return "1 finding", nil
 			}
 			return "ok", nil
 		})
 	}
-	step("argv", "a pane start, whose session id x picks", func() string {
+	byHand := "x brief summon --role " + standingRoleWord(record) + " --session <sid>"
+	step("argv", "a pane start, whose session id x picks", byHand, func() string {
 		if slices.Contains(words, "--bg") {
-			return "claude --bg ignores --session-id: start it, then record its session: x brief summon --role " + standingRoleWord(record) + " --session <sid>"
+			return "claude --bg ignores --session-id: start it, then record its session: " + byHand
 		}
 		return ""
 	})
 	mendHome := ""
-	step("trust", "the summon home's trust key", func() string {
+	step("trust", "the summon home's trust key", "cd "+quote(home)+" && claude", func() string {
 		if isTrusted, mend := trustOf(home); !isTrusted && mend == "" {
-			return home + " has no hasTrustDialogAccepted in ~/.claude.json"
+			return home + " has no hasTrustDialogAccepted in ~/.claude.json: start claude there once and accept its trust question"
 		} else {
 			mendHome = mend
 		}
@@ -348,7 +351,7 @@ func summonStandingPlan(r *Run, command string, words []string, home string, rec
 	if err != nil {
 		return nil, err
 	}
-	return summonPlanned{ordered{{"argv", out}, {"home", home}, {"role", record.Role}, {"sessionId", record.SessionID}, {"display", threadDisplay(record)}}, record, true, mendHome}, nil
+	return summonPlanned{ordered{{"home", home}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, true, out, mendHome}, nil
 }
 
 // a thread already running gets its standing role: a --bg start once cc printed its job, or the cutover's backfill;
@@ -359,7 +362,7 @@ func recordRunningPlan(r *Run, record thread, sid string) (any, error) {
 		return nil, err
 	}
 	record.SessionID = sid
-	return summonPlanned{ordered{{"sessionId", sid}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, false, ""}, nil
+	return summonPlanned{ordered{{"sessionId", sid}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, false, "", ""}, nil
 }
 
 // the caller gate, plus round 2's pane rule: a coordinator or wing record is never written for a caller in a herdr
@@ -372,7 +375,7 @@ func standingGate(verb string, record thread) error {
 	if !roleOf(record.Role).IsCoordinator || os.Getenv("HC_TERMINAL_ID") == "" {
 		return nil
 	}
-	if table, err := readProcessTable(); err == nil && len(callerChain(table, powerSessionsDir())) > 0 {
+	if chain, err := callers(); err == nil && len(chain) > 0 {
 		return nil
 	}
 	// dima, 15:47: while no coordinator record is live, his herdr layout still starts clio, warned; a dead clio's
@@ -412,98 +415,311 @@ func standingRoleWord(t thread) string {
 	return t.Role
 }
 
-// the argv a summon prints: the name the record draws, which the command's own -n must already be, and the session id
-// after the claude call, the one the command carries or one derived from its text, so a check and its --apply agree
+// the argv --apply prints: the name the record draws, which the command's own -n must already be, and the session id
+// after the claude call
 func summonArgv(command string, record thread) (string, thread, error) {
 	at := claudeCallAt(command)
 	if at == nil {
 		return "", record, usageFail("the claude call is quoted, so x cannot add its --session-id", "x brief summon "+quote(herdrClaude(command)))
 	}
-	if from, to := nameValueAt(command, at[1]); from >= 0 {
-		typed, display := unquoted(command[from:to]), threadDisplay(record)
-		if typed != display {
-			fixed := command[:from] + quote(display) + command[to:]
-			return "", record, &Fail{Refused: true, Msg: "-n names «" + typed + "», and x draws «" + display + "» for this thread: one thread, one name on every surface. another area word is --area <word>", Next: "x brief summon " + quote(fixed)}
-		}
+	display := threadDisplay(record)
+	from, to := flagValueAt(command, at[1], "-n")
+	if to < 0 {
+		return "", record, &Fail{Refused: true, Msg: "x found no name it can read in the claude call: write -n " + quote(display) + " right after claude", Next: "x brief summon " + quote(command[:at[1]]+"-n "+quote(display)+" "+command[at[1]:])}
 	}
-	record.SessionID = summonSessionID(command)
-	if !sessionIDFlag.MatchString(command) {
+	if second, end := flagValueAt(command, to, "-n"); second >= 0 {
+		return "", record, &Fail{Refused: true, Msg: "the claude call names its thread twice, the second time " + command[second:max(second, end)] + ": leave one -n", Next: "x brief summon '…'"}
+	}
+	if typed := unquoted(command[from:to]); typed != display {
+		fixed := command[:from] + quote(display) + command[to:]
+		return "", record, &Fail{Refused: true, Msg: "-n names «" + typed + "», and x draws «" + display + "» for this thread: one thread, one name on every surface. another area word is --area <word>", Next: "x brief summon " + quote(fixed)}
+	}
+	// the id the command carries, else a fresh one; one x can't read would start a thread its record does not know
+	if from, to := flagValueAt(command, at[1], "--session-id"); from >= 0 {
+		if to < 0 || !sessionID.MatchString(unquoted(command[from:to])) {
+			return "", record, &Fail{Refused: true, Msg: "--session-id " + command[from:max(from, to)] + " is no session id x can read: leave it out, x adds one", Next: "x brief summon '…'"}
+		}
+		record.SessionID = unquoted(command[from:to])
+	} else {
+		record.SessionID = randomUUID()
 		command = command[:at[1]] + "--session-id " + record.SessionID + " " + command[at[1]:]
 	}
 	return command, record, nil
 }
 
-var sessionIDFlag = regexp.MustCompile(`--session-id\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`)
+var sessionID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
-// the id a command's thread runs under: the one it carries, else a uuid derived from its text, the next free one when
-// a record, a live session file or a transcript already holds it, so a check and the --apply that follows it print the
-// same id and a repeated summon, an identical morning line included, gets its own
-func summonSessionID(command string) string {
-	if m := sessionIDFlag.FindStringSubmatch(command); m != nil {
-		return m[1]
-	}
-	held := map[string]bool{}
-	if path := threadStorePath(); path != "" {
-		if store, err := readThreadStore(path); err == nil {
-			for _, t := range store.Threads {
-				held[t.SessionID] = true
+func randomUUID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+
+var ansiEscape = regexp.MustCompile(`\\(['"\\])`)
+
+// a shell word as the program gets it: its quotes gone, its escapes read; a $NAME or a $( ) in it stays as typed
+func unquoted(word string) string {
+	var out strings.Builder
+	var quote byte
+	for i := 0; i < len(word); i++ {
+		c := word[i]
+		// $'…', where only a hidden quote or backslash is read; any other escape stays as typed
+		if quote == 0 && strings.HasPrefix(word[i:], "$'") {
+			end := pastEscaped(word, i+2, '\'')
+			inside := word[i+2:]
+			if end >= 0 {
+				inside = word[i+2 : end-1]
 			}
+			out.WriteString(ansiEscape.ReplaceAllString(inside, "$1"))
+			i += len("$'") + len(inside)
+			continue
+		}
+		isEscape := c == '\\' && i+1 < len(word) && (quote == 0 || quote == '"' && strings.IndexByte("$`\"\\\n", word[i+1]) >= 0)
+		switch {
+		case isEscape:
+			i++
+			if word[i] != '\n' {
+				out.WriteByte(word[i])
+			}
+		case quote != 0 && c == quote:
+			quote = 0
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote = c
+		default:
+			out.WriteByte(c)
 		}
 	}
-	for n := 0; ; n++ {
-		sum := sha256.Sum256([]byte(command + "\x00" + strconv.Itoa(n)))
-		b := sum[:16]
-		b[6] = b[6]&0x0f | 0x40
-		b[8] = b[8]&0x3f | 0x80
-		if id := fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:]); !held[id] && !hasSessionTrace(id) {
-			return id
+	return out.String()
+}
+
+// flagValueAt is the byte span of the word after the first flag of that name past from, quotes included; a flag named inside a quoted
+// word or a $( ), or past the command's own end, is text. -1 for start when there is none, for end when the word never closes
+func flagValueAt(command string, from int, flag string) (start, end int) {
+	isValue := false
+	for at := from; ; {
+		at = nextWord(command, at)
+		if at < 0 {
+			return -1, -1
 		}
+		stop := wordEnd(command, at)
+		if isValue {
+			return at, stop
+		}
+		if stop < 0 {
+			return -1, -1
+		}
+		if strings.HasPrefix(command[at:stop], flag+"=") {
+			return at + len(flag) + 1, stop
+		}
+		// the shell drops the quotes of a flag too
+		isValue = slices.Contains(flagSpellings(flag), unquoted(command[at:stop]))
+		at = stop
 	}
 }
 
-// a session id cc already ran under leaves a registry file or a transcript, though its record is long gone
-func hasSessionTrace(id string) bool {
-	if transcripts, _ := filepath.Glob(filepath.Join(projectsDir(), "*", id+".jsonl")); len(transcripts) > 0 {
-		return true
+// claude takes a name by either flag
+func flagSpellings(flag string) []string {
+	if flag == "-n" {
+		return []string{"-n", "--name"}
 	}
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
-	for _, file := range files {
-		if raw, err := os.ReadFile(file); err == nil && bytes.Contains(raw, []byte(id)) {
+	return []string{flag}
+}
+
+// the command's next word, past blanks, a line joined by a backslash, and a redirect with its target; -1 where the command ends:
+// at a separator, a comment or the text's end
+func nextWord(command string, at int) int {
+	for at >= 0 && at < len(command) {
+		rest := command[at:]
+		switch {
+		case rest[0] == ' ' || rest[0] == '\t':
+			at++
+		case strings.HasPrefix(rest, "\\\n"):
+			at += 2
+		case strings.HasPrefix(rest, "<(") || strings.HasPrefix(rest, ">("):
+			return at
+		case redirectOp.MatchString(rest):
+			target := at + len(redirectOp.FindString(rest))
+			if at = wordEnd(command, target); at == target {
+				return -1
+			}
+		case strings.IndexByte("\n;&|()#", rest[0]) >= 0:
+			return -1
+		default:
+			return at
+		}
+	}
+	return -1
+}
+
+var (
+	redirectOp = regexp.MustCompile(`^(?:&>>?|<<<|<<-?|[<>]&|>>|>\||<>|[<>])[ \t]*`)
+	// a here-string's `<<<` is none: its caller steps over it first
+	heredocOpen = regexp.MustCompile(`^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([^\s'"<>;&|()]+))`)
+)
+
+// where the shell word that starts at at ends; -1 when a quote or a $( ) in it never closes
+func wordEnd(command string, at int) int {
+	for at >= 0 && at < len(command) {
+		rest := command[at:]
+		isProcess := strings.HasPrefix(rest, "<(") || strings.HasPrefix(rest, ">(")
+		if !isProcess && strings.IndexByte(" \t\n;&|()<>", rest[0]) >= 0 {
+			return at
+		}
+		at = pastUnit(command, at)
+	}
+	return at
+}
+
+// a heredoc the line opened: its body starts at the next line and ends at the line that is its word
+type heredoc struct {
+	word  string
+	isTab bool
+}
+
+// the heredoc that opens at at, and past its opening word; at itself when none does
+func opensHeredoc(command string, at int) (heredoc, int) {
+	m := heredocOpen.FindStringSubmatch(command[at:])
+	if m == nil {
+		return heredoc{}, at
+	}
+	return heredoc{m[2] + m[3] + unquoted(m[4]), m[1] == "-"}, at + len(m[0])
+}
+
+// past the bodies of the heredocs a line opened, from the start of the next one, their quotes being text; -1 when one never closes
+func pastBodies(command string, at int, open []heredoc) int {
+	for _, doc := range open {
+		for isClosed := false; !isClosed; {
+			if at >= len(command) {
+				return -1
+			}
+			line, _, _ := strings.Cut(command[at:], "\n")
+			isClosed = line == doc.word || doc.isTab && strings.TrimLeft(line, "\t") == doc.word
+			at += len(line) + 1
+		}
+	}
+	return min(at, len(command))
+}
+
+// past one byte of shell text, or past the whole quote, backtick, ${ }, $( ) or <( ) that opens there; -1 when it never closes
+func pastUnit(command string, at int) int {
+	rest := command[at:]
+	switch {
+	case rest[0] == '\\':
+		return min(at+2, len(command))
+	case rest[0] == '\'':
+		if end := strings.IndexByte(rest[1:], '\''); end >= 0 {
+			return at + end + 2
+		}
+		return -1
+	case rest[0] == '`':
+		return pastEscaped(command, at+1, '`')
+	case strings.HasPrefix(rest, "$'"):
+		return pastEscaped(command, at+2, '\'')
+	case rest[0] == '"':
+		return pastDoubled(command, at+1, '"')
+	case strings.HasPrefix(rest, "${"):
+		for at += 2; at >= 0 && at < len(command); {
+			if command[at] == '}' {
+				return at + 1
+			}
+			at = pastUnit(command, at)
+		}
+		return -1
+	case strings.HasPrefix(rest, "$("):
+		return pastGroup(command, at+2, strings.HasPrefix(rest, "$(("))
+	case strings.HasPrefix(rest, "<(") || strings.HasPrefix(rest, ">("):
+		return pastGroup(command, at+2, false)
+	}
+	return at + 1
+}
+
+// past the closing byte of a double-quoted span, or of a ${ } inside one, where an apostrophe is text
+func pastDoubled(command string, at int, closing byte) int {
+	for at >= 0 && at < len(command) {
+		rest := command[at:]
+		switch {
+		case rest[0] == closing:
+			return at + 1
+		case strings.HasPrefix(rest, "${"):
+			at = pastDoubled(command, at+2, '}')
+		case strings.IndexByte("\\`\"", rest[0]) >= 0 || strings.HasPrefix(rest, "$("):
+			at = pastUnit(command, at)
+		default:
+			at++
+		}
+	}
+	return -1
+}
+
+// past the closing byte of a span where a backslash hides the next one
+func pastEscaped(command string, at int, closing byte) int {
+	for ; at < len(command); at++ {
+		switch command[at] {
+		case '\\':
+			at++
+		case closing:
+			return at + 1
+		}
+	}
+	return -1
+}
+
+// past the `)` of the group whose inside starts at at; `<<` in arithmetic is a shift, never a heredoc
+func pastGroup(command string, at int, isMath bool) int {
+	var open []heredoc
+	for at >= 0 && at < len(command) {
+		if command[at] == ')' {
+			return at + 1
+		}
+		at, open = pastStep(command, at, isMath, open)
+	}
+	return -1
+}
+
+// past the next thing of a command list: a group, a here-string, a heredoc's opening, a comment, a line's end with the bodies it
+// opened, or one unit of a word
+func pastStep(command string, at int, isMath bool, open []heredoc) (int, []heredoc) {
+	rest := command[at:]
+	switch {
+	case rest[0] == '(':
+		return pastGroup(command, at+1, isMath || strings.HasPrefix(rest, "((")), open
+	case isMath:
+	case strings.HasPrefix(rest, "<<<"):
+		return at + 3, open
+	case rest[0] == '#' && (at == 0 || strings.IndexByte(" \t\n;&|(", command[at-1]) >= 0):
+		line, _, _ := strings.Cut(rest, "\n")
+		return at + len(line), open
+	case rest[0] == '\n':
+		return pastBodies(command, at+1, open), nil
+	default:
+		if doc, past := opensHeredoc(command, at); past > at {
+			return past, append(open, doc)
+		}
+	}
+	return pastUnit(command, at), open
+}
+
+// whether the shell puts something else in the word's place: a $NAME, a $( ), a backtick outside single quotes, a leading ~
+func isExpanded(word string) bool {
+	isQuoted := false
+	for i := 0; i < len(word); i++ {
+		switch c := word[i]; {
+		case c == '\\':
+			i++
+		case c == '\'' && !isQuoted:
+			i += 1 + max(strings.IndexByte(word[i+1:], '\''), 0)
+		case c == '"':
+			isQuoted = !isQuoted
+		case c == '`' || c == '$' && expansion.MatchString(word[i:]) && !(isQuoted && word[i+1] == '\''):
 			return true
 		}
 	}
-	return false
+	return strings.HasPrefix(word, "~")
 }
 
-// a shell word without the quotes that held it
-func unquoted(word string) string {
-	if len(word) >= 2 && (word[0] == '\'' || word[0] == '"') && word[len(word)-1] == word[0] {
-		return word[1 : len(word)-1]
-	}
-	return word
-}
-
-// nameValueAt is the byte span of the word after the claude call's first -n, quotes included; -1 when it has none
-func nameValueAt(command string, from int) (int, int) {
-	// from sits right after `claude `, so a space before it makes the first flag findable like any other
-	i := strings.Index(" "+command[from:], " -n ")
-	if i < 0 || from+i+3 >= len(command) {
-		return -1, -1
-	}
-	start := from + i + 3
-	if q := command[start]; q == '\'' || q == '"' {
-		end := strings.IndexByte(command[start+1:], q)
-		if end < 0 {
-			return -1, -1
-		}
-		return start, start + end + 2
-	}
-	end := strings.IndexAny(command[start:], " \t\n")
-	if end < 0 {
-		return start, len(command)
-	}
-	return start, start + end
-}
+var expansion = regexp.MustCompile(`^\$[\w{('@*#?$!-]`)
 
 func summonRefused(failed []summonCheck, command string) error {
 	msg := []string{plural(len(failed), "step") + " the summon skips"}
@@ -628,15 +844,13 @@ func withResumeFlags(command string) (string, error) {
 	if call == nil || at < 0 || at > call[0] {
 		return command, nil
 	}
-	start, end := at+len(resumeFlagsKey), len(command)
-	if start < len(command) && (command[start] == '\'' || command[start] == '"') {
-		close := strings.IndexByte(command[start+1:], command[start])
-		if close < 0 {
-			return command, nil
-		}
-		end = start + close + 2
-	} else if space := strings.IndexAny(command[start:], " \t\n"); space >= 0 {
-		end = start + space
+	if at > 0 && strings.IndexByte("'\"", command[at-1]) >= 0 {
+		return "", usageFail("the env word is quoted whole, so x cannot set its flags: write "+resumeFlagsKey+"''", "x brief summon …")
+	}
+	start := at + len(resumeFlagsKey)
+	end := wordEnd(command, start)
+	if end < 0 {
+		return command, nil
 	}
 	argv := shellWords(command[call[0]:])
 	flags := resumeFlagList(argv, slices.IndexFunc(argv, isSummonPrompt))
@@ -687,26 +901,17 @@ func herdrFindings(head, argv []string, prompt int, inHerdr bool) []string {
 // the claude the command runs: the first claude word outside quotes and $( ), so a quoted name holding the word
 // never takes the --session-id; its start and the index past its space
 func claudeCallAt(command string) []int {
-	var quoted byte
-	depth := 0
-	for i := 0; i < len(command); i++ {
-		c := command[i]
-		switch {
-		case quoted != 0:
-			if c == quoted {
-				quoted = 0
-			}
-		case c == '\'' || c == '"' || c == '`':
-			quoted = c
-		case c == '$' && strings.HasPrefix(command[i:], "$("):
-			depth++
-			i++
-		case c == ')' && depth > 0:
-			depth--
-		case depth == 0 && strings.HasPrefix(command[i:], "claude") && len(command) > i+6 && strings.IndexByte(" \t\n", command[i+6]) >= 0 &&
-			(i == 0 || strings.IndexByte(" \t\n;&|(", command[i-1]) >= 0):
+	var open []heredoc
+	for i := 0; i >= 0 && i < len(command); {
+		if strings.HasPrefix(command[i:], "claude") && len(command) > i+6 && strings.IndexByte(" \t\n", command[i+6]) >= 0 &&
+			(i == 0 || strings.IndexByte(" \t\n;&|(", command[i-1]) >= 0) {
 			return []int{i, i + 7}
 		}
+		if command[i] == '(' && !strings.HasPrefix(command[i:], "((") {
+			i++
+			continue
+		}
+		i, open = pastStep(command, i, false, open)
 	}
 	return nil
 }
@@ -755,22 +960,18 @@ func withoutPromptSuggestions(command string) (string, error) {
 		return command, nil
 	}
 	const key = "promptSuggestionEnabled"
-	flagAt := strings.Index(" "+command[at[1]:], " --settings ")
-	if flagAt < 0 {
+	from, to := flagValueAt(command, at[1], "--settings")
+	if second, _ := flagValueAt(command, max(to, at[1]), "--settings"); to >= 0 && second >= 0 {
+		return "", usageFail("the claude call carries two --settings, and x merges one", "x brief summon … --settings '{…}'")
+	}
+	if from < 0 {
 		return command[:at[1]] + `--settings '{"` + key + `":false}' ` + command[at[1]:], nil
 	}
-	start := at[1] + flagAt + len(" --settings ") - 1
-	from, to := start, start
-	if start < len(command) && (command[start] == '\'' || command[start] == '"') {
-		end := strings.IndexByte(command[start+1:], command[start])
-		if end < 0 {
-			return "", usageFail("the --settings json is not closed", "x brief summon … --settings '{…}'")
-		}
-		to = start + end + 2
-	} else if end := strings.IndexAny(command[start:], " \t\n"); end >= 0 {
-		to = start + end
-	} else {
-		to = len(command)
+	if to < 0 {
+		return "", usageFail("the --settings json is not closed", "x brief summon … --settings '{…}'")
+	}
+	if isExpanded(command[from:to]) {
+		return "", usageFail("the --settings value "+command[from:to]+" holds a word the shell replaces, which x can't read: write its value out, in single quotes", "x brief summon … --settings '{…}'")
 	}
 	// a value not opening with { is a settings file: its json is read and merged into the one inline flag that replaces it
 	value := unquoted(command[from:to])

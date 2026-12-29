@@ -95,7 +95,9 @@ if (
   const plan = planKeysChange(
     readFileSync(file, 'utf8'),
     change === 'reload' ? null : change,
-    readdirSync(mods).filter((mod) => existsSync(join(mods, mod, 'main.js'))),
+    readdirSync(mods)
+      .sort()
+      .filter((mod) => existsSync(join(mods, mod, 'main.js'))),
   );
   const now = new Date();
 

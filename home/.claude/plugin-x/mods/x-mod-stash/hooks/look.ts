@@ -1,4 +1,4 @@
-// the board's one palette, every card's colours read from it (dima's o107, 21:17): mid-tones at 3.2:1 or more on a light
+// the deck's one palette, every card's colours read from it (dima's o107, 21:17): mid-tones at 3.2:1 or more on a light
 // pane and 4.2:1 on a dark one; `dim` is the theme's own gray; `calm` is the ctx meter's blue
 
 import { emoji } from './emoji-names.ts';
@@ -68,6 +68,12 @@ const IDLE_WARN_MS = 30 * 60_000;
 const IDLE_HOT_MS = 45 * 60_000;
 // the prompt cache lives an hour: an idle row past it is cold, marked ❄️ (FRM-426, W5)
 const CACHE_TTL_MS = 60 * 60_000;
+// between two turns; «shell» is a turn's end with a background shell still running, and its cache dies the same
+const RESTING = [ 'idle', 'shell' ] as const;
+// when that hour ends for a cache last read at `since`: herdr draws ❄️ from here on
+export const coldFrom = (since: number) => since + CACHE_TTL_MS;
+export const isColdCache = (status: string | undefined, ms: number) =>
+  RESTING.some((s) => s === status) && ms >= CACHE_TTL_MS;
 
 // the meters: a bar of whole cells, the reading filled and one cell marked — the pace on the 5h bar, the compaction
 // point on the context one; runs of one kind come out joined, so each draws as one Text
@@ -349,7 +355,7 @@ export const ctxBar = (percent: number) => {
 
   return `${ '▮'.repeat(on) }${ '▯'.repeat(5 - on) } ${ `${ p }%`.padStart(4) }`;
 };
-// a calm meter's fill: the board's green and blue mid-tones, 3.6:1 or more on white and 4.2:1 on a dark pane
+// a calm meter's fill: the deck's green and blue mid-tones, 3.6:1 or more on white and 4.2:1 on a dark pane
 export const METER_TINTS = {
   calm5h:  PALETTE.ok,
   calmCtx: PALETTE.calm,
@@ -381,13 +387,17 @@ export const idleTint = (ms: number) =>
       ? PALETTE.warn
       : undefined;
 
-// the mark beside a row's name: ⚠ for a fault (a background name off the fleet pattern) beats ❄️ for an idle row past the cache
+// the mark beside a row's name: ⚠ for a fault (a background name off the fleet pattern) beats ❄️ for a cold row
 export const markOf = (m: {
-  isIdle:       boolean;
-  ms:           number;
   isOffPattern: boolean;
+  ms:           number;
+  status:       string | undefined;
 }) =>
-  m.isOffPattern ? '⚠' : m.isIdle && m.ms >= CACHE_TTL_MS ? '❄️' : undefined;
+  m.isOffPattern
+    ? '⚠'
+    : isColdCache(m.status, m.ms)
+      ? emoji('cold-cache')
+      : undefined;
 
 export const span = (ms: number) => {
   // a status stamped a moment ahead of this clock reads 0m, never -1m
@@ -396,7 +406,7 @@ export const span = (ms: number) => {
   return m < 60 ? `${ m }m` : `${ Math.floor(m / 60) }h ${ m % 60 }m`;
 };
 
-// the board's sections sit in cards, no colour (dima, 16:48 «colors are ugly»): the desktop a 30 % grey that reads the same on
+// the deck's sections sit in cards, no colour (dima, 16:48 «colors are ugly»): the desktop a 30 % grey that reads the same on
 // light and dark, a touch softer than `subtle` (16:54 too faint, 17:00 «too hard», 17:08 «slightly less»); the terminal `subtle`
 export const cardBorder = (surface: string) =>
   surface === 'desktop' ? '#8080804d' : 'subtle';

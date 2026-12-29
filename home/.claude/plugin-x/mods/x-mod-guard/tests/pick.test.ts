@@ -37,7 +37,7 @@ const press = (a: Ask, over: Record<string, unknown> = {}) =>
     ...over,
   });
 
-// his press on x-herdr-orbit for this session, read beside x-mod-stash's orbit for it; `ticks` the seat board's records
+// his press on x-herdr-orbit for this session, read beside x-mod-stash's orbit for it; `ticks` the seat deck's records
 function world(
   on: On,
   {
@@ -199,7 +199,7 @@ test('a tick opens the command its pick quotes, never one its body turns down', 
   ]);
 });
 
-test('a press row from a deck that writes no pick still opens what the text quotes', async ($, on) => {
+test('a press row from a herdr deck that writes no pick still opens what the text quotes', async ($, on) => {
   const old = ask({ text: `⚠️ \`${ 'git branch -D foo' }\`` });
   const { ran } = world(on, {
     asks:    [ old ],
@@ -211,7 +211,7 @@ test('a press row from a deck that writes no pick still opens what the text quot
   ]);
 });
 
-test("a seat board tick whose record quotes the pick's command runs it once", async ($, on) => {
+test("a seat deck tick whose record quotes the pick's command runs it once", async ($, on) => {
   const { ran } = world(on, {
     presses: [],
     ticks:   [ tickOn(CLEANUP, 'o2') ],

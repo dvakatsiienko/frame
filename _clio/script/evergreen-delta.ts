@@ -1,4 +1,4 @@
-// usage: node script/evergreen-delta.ts [--since YYYY-MM-DD] [--day YYYY-MM-DD] [--save-heads] — the evergreen delta: every package that moved since the last run, `name from -> to`, by lane, for the read's researcher cards
+// usage: bun script/evergreen-delta.ts [--since YYYY-MM-DD] [--day YYYY-MM-DD] [--save-heads] — the evergreen delta: every package that moved since the last run, `name from -> to`, by lane, for the read's researcher cards
 // the repos are compared with the heads the previous run saved in its log dir (heads.json), so a move lands in one report only; --save-heads writes them, run once at the finish line, when both repos are pushed; --since, or a first run with none saved, starts at that date
 // --since defaults to the oldest `markedAt` in evergreen/sources.json (the last run, before this run marks); --day names the run's log dir, ~/.local/state/clio/evergreen/<day>/ (brew-upgrade.log, bun-g.json, uv-outdated.txt)
 import { execFileSync } from 'node:child_process';

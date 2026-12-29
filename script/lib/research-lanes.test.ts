@@ -17,7 +17,7 @@ import { expect, onTestFinished, test } from 'vitest';
 const script = path.resolve(import.meta.dirname, '../research-lanes.sh');
 const builder = path.resolve(import.meta.dirname, '../recipe-brief.ts');
 // a brief as recipe:brief marks it; `built` runs the real builder in the fixture instead
-const MARKED = `<!-- shared-vectors: ${ '0'.repeat(64) } -->\nthe question\n`;
+const MARKED = `<!-- shared-vectors: ${ '0'.repeat(64) } -->\npapers: yes\nthe question\n`;
 // sv formats a local date as yyyy-mm-dd, the same day `date +%F` prints
 const today = new Date().toLocaleDateString('sv');
 
@@ -25,6 +25,7 @@ function runLanes(
   stamp: string,
   briefDir: 'recipe' | 'outside',
   brief: string = MARKED,
+  owed?: { day: string; papers: boolean },
 ) {
   const root = mkdtempSync(path.join(tmpdir(), 'lanes-'));
   onTestFinished(() => rmSync(root, { recursive: true }));
@@ -46,11 +47,17 @@ function runLanes(
     mkdirSync(path.join(root, 'script'));
     copyFileSync(builder, path.join(root, 'script/recipe-brief.ts'));
     spawnSync(
-      'node',
+      'bun',
       [ path.join(root, 'script/recipe-brief.ts'), 'refresh-probe' ],
       { timeout: 10_000 },
     );
   } else writeFileSync(path.join(dir, 'brief.md'), brief);
+  if (owed) {
+    const earlier = path.join(dir, 'earlier');
+    mkdirSync(earlier);
+    writeFileSync(path.join(dir, `papers-owed-${ owed.day }-1`), earlier);
+    if (owed.papers) writeFileSync(path.join(earlier, 'papers.md'), 'a find\n');
+  }
   // the copy has no spender, so these rows read the gates even under a verify run's X_VERIFY
   const run = spawnSync('sh', [ copy, path.join(dir, 'brief.md') ], {
     encoding: 'utf8',
@@ -104,6 +111,61 @@ test('a recipe brief with no shared-vectors marker is refused, naming bun run re
   expect(entries).toEqual([ 'brief.md' ]);
 });
 
+test.each([
+  [ 'no papers line', 'the question\n' ],
+  [ 'a no with no reason', 'papers: no\nthe question\n' ],
+  [ 'a no with an empty reason', 'papers: no — \nthe question\n' ],
+  [ 'an undecided one', 'papers: yes or no\nthe question\n' ],
+])('a brief with %s is refused before any lane starts', (_, brief) => {
+  const { run, entries } = runLanes('', 'outside', brief);
+
+  expect(run.status).toBe(2);
+  expect(run.stderr).toContain('papers: no — <why>');
+  expect(entries.some((entry) => entry.startsWith('lanes-'))).toBe(false);
+});
+
+test.each([
+  [ 'papers: yes', true ],
+  [ 'papers: no — a cooking question', false ],
+])('«%s» starts the lanes, the papers lane owed: %s', (line, owed) => {
+  const { run, entries } = runLanes('', 'outside', `${ line }\nq\n`);
+
+  expect(entries.some((entry) => entry.startsWith('lanes-'))).toBe(true);
+  expect(run.stdout.includes('papers: owed')).toBe(owed);
+});
+
+test.each([
+  [ 'an earlier day and no papers', '2000-01-01', false, 'refused' ],
+  [ 'an earlier day, its papers in', '2000-01-01', true, 'started' ],
+  [ 'today, a second half of one run', today, false, 'started' ],
+])('a recipe owing papers from %s', (_, day, papers, outcome) => {
+  const { run, entries } = runLanes(
+    `groomed: ${ today } (dima)\n`,
+    'recipe',
+    MARKED,
+    { day, papers },
+  );
+
+  expect(run.stderr.includes('still owes the papers')).toBe(
+    outcome === 'refused',
+  );
+  expect(entries.some((entry) => entry.startsWith('lanes-'))).toBe(
+    outcome === 'started',
+  );
+});
+
+test('a recipe run that says yes writes down its debt, one that says no does not', () => {
+  const stamp = `groomed: ${ today } (dima)\n`;
+  const no = MARKED.replace('papers: yes', 'papers: no — a price list');
+  const debts = [ MARKED, no ].map((brief) =>
+    runLanes(stamp, 'recipe', brief).entries.filter((entry) =>
+      entry.startsWith(`papers-owed-${ today }-`),
+    ),
+  );
+
+  expect(debts.map((found) => found.length)).toEqual([ 1, 0 ]);
+});
+
 test('a brief built by recipe:brief lets the lanes start', () => {
   const { run, entries } = runLanes(
     `groomed: ${ today } (dima)\n`,
@@ -131,7 +193,10 @@ test.each([
     `#!/bin/sh\necho "$3" >> ${ log }\n`,
     { mode: 0o755 },
   );
-  writeFileSync(path.join(root, 'brief.md'), 'the question\n');
+  writeFileSync(
+    path.join(root, 'brief.md'),
+    'papers: no — a stub\nthe question\n',
+  );
 
   const run = spawnSync('sh', [ copy, path.join(root, 'brief.md') ], {
     encoding: 'utf8',

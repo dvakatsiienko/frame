@@ -23,7 +23,7 @@ var (
 )
 
 func releaseBrake(n string) string {
-	return "x lane merge-auto " + n + " --release-brake --dima-ok " + n
+	return "x lane land-on-main " + n + " --release-brake --dima-ok " + n
 }
 
 // a pr wearing the brake label: a merge that landed another head than the gate read. the pr being merged (n, "" for
@@ -32,7 +32,7 @@ func brakeLabelled(api, n string) (string, error) {
 	var labelled []struct {
 		Number int `json:"number"`
 	}
-	// a brake merge-auto cannot read never reads as off: any failure, a 404 included, stops the merge
+	// a brake land-on-main cannot read never reads as off: any failure, a 404 included, stops the merge
 	if n != "" {
 		var own []label
 		if _, err := ghFetch(asDima, api+"/issues/"+n+"/labels", &own); err != nil {
@@ -77,7 +77,7 @@ func recordBrake(repo, n, why string) error {
 	return os.WriteFile(brakeRecord(repo), raw, 0o644)
 }
 
-// a record merge-auto cannot read never reads as off
+// a record land-on-main cannot read never reads as off
 func brakeRecorded(repo string) (string, error) {
 	raw, err := os.ReadFile(brakeRecord(repo))
 	if errors.Is(err, fs.ErrNotExist) {

@@ -80,6 +80,7 @@ type ran struct {
 	stdout string
 	data   map[string]any
 	next   string
+	stderr string
 }
 
 func xIn(t *testing.T, dir string, env []string, args ...string) ran {
@@ -87,18 +88,27 @@ func xIn(t *testing.T, dir string, env []string, args ...string) ran {
 	c := exec.Command(xbin, args...)
 	c.Dir = dir
 	c.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
-	var stdout bytes.Buffer
-	c.Stdout = &stdout
+	var stdout, stderr bytes.Buffer
+	c.Stdout, c.Stderr = &stdout, &stderr
 	code := exitOf(c.Run())
 	var envelope struct {
 		Data map[string]any `json:"data"`
 		Next string         `json:"next"`
 	}
 	_ = json.Unmarshal(stdout.Bytes(), &envelope)
-	return ran{code, stdout.String(), envelope.Data, envelope.Next}
+	return ran{code, stdout.String(), envelope.Data, envelope.Next, stderr.String()}
 }
 
-// lefthook's summary and each runner's own words, from real hook logs and a real timed-out row
+// a hook log as lefthook prints it: each red check's heading, then the runner's own words under its indent
+func hookLog(reds ...string) string {
+	log := "› lefthook v2.3.3 · pre-commit\n\n│ lint\n  fine\n"
+	for i := 0; i < len(reds); i += 2 {
+		log += "│ " + reds[i] + " › exit status 1\n  " + strings.ReplaceAll(strings.TrimSuffix(reds[i+1], "\n"), "\n", "\n  ") + "\n"
+	}
+	return log
+}
+
+// each runner's own words, from real hook logs and a real timed-out row
 func TestCommitRetriesATimeoutOnlyRedOnce(t *testing.T) {
 	t.Parallel()
 	const (
@@ -113,17 +123,17 @@ func TestCommitRetriesATimeoutOnlyRedOnce(t *testing.T) {
 		wantRuns   int
 		wantCommit bool
 	}{
-		{"a mods row timed out", pluginTimeout + "🥊 mods-test (40.1 seconds)\n", 1, 2, true},
-		{"a vitest row timed out", vitestTimeout + "\x1b[31m🥊 test (9.2 seconds)\x1b[m\n", 1, 2, true},
-		{"both gates timed out", pluginTimeout + vitestTimeout + "🥊 mods-test (1 seconds)\n🥊 test (1 seconds)\n", 1, 2, true},
-		{"vitest grouped two timed-out rows", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nError: Test timed out in 5000ms.\n🥊 test (1 seconds)\n", 1, 2, true},
-		{"a log that ends on a failed row", pluginTimeout + "(fail) a row with no error line\n", 1, 1, false},
-		{"vitest grouped two real reds", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nAssertionError: no\n🥊 test (1 seconds)\n", 1, 1, false},
-		{"a second timeout stays red", pluginTimeout + "🥊 mods-test (1 seconds)\n", 2, 2, false},
-		{"a real red beside a timeout", pluginTimeout + realRed + "🥊 mods-test (1 seconds)\n", 1, 1, false},
-		{"another gate red beside a timeout", pluginTimeout + "🥊 mods-test (1 seconds)\n🥊 typecheck (1 seconds)\n", 1, 1, false},
-		{"a file that did not load", "(fail) the file did not load\n🥊 mods-test (1 seconds)\n", 1, 1, false},
-		{"a red with no test row", "🥊 format (1 seconds)\n", 1, 1, false},
+		{"a mods row timed out", hookLog("mods-test", pluginTimeout), 1, 2, true},
+		{"a vitest row timed out", "\x1b[31m" + hookLog("test", vitestTimeout) + "\x1b[m", 1, 2, true},
+		{"both gates timed out", hookLog("mods-test", pluginTimeout, "test", vitestTimeout), 1, 2, true},
+		{"vitest grouped two timed-out rows", hookLog("test", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nError: Test timed out in 5000ms.\n"), 1, 2, true},
+		{"a log that ends on a failed row", hookLog("mods-test", pluginTimeout+"(fail) a row with no error line\n"), 1, 1, false},
+		{"vitest grouped two real reds", hookLog("test", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nAssertionError: no\n"), 1, 1, false},
+		{"a second timeout stays red", hookLog("mods-test", pluginTimeout), 2, 2, false},
+		{"a real red beside a timeout", hookLog("mods-test", pluginTimeout+realRed), 1, 1, false},
+		{"another gate red beside a timeout", hookLog("mods-test", pluginTimeout, "typecheck", "no"), 1, 1, false},
+		{"a file that did not load", hookLog("mods-test", "(fail) the file did not load\n"), 1, 1, false},
+		{"a red with no test row", hookLog("format", "no"), 1, 1, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -160,6 +170,9 @@ func TestCommitOnRepoMainTakesOnlyTheNamedPaths(t *testing.T) {
 
 	if got.code != 0 || got.data["sha"] != gitT(t, target, "rev-parse", "HEAD") {
 		t.Fatalf("exit %d, data %v", got.code, got.data)
+	}
+	if want := "cd " + quote(gitT(t, target, "rev-parse", "--show-toplevel")) + " && x lane push --apply"; got.next != want {
+		t.Errorf("next %q, want %q: a push where the caller stands sends another branch", got.next, want)
 	}
 	if status := gitT(t, target, "status", "--porcelain"); status != "?? other.txt" {
 		t.Errorf("status %q, want only other.txt left", status)
@@ -403,7 +416,7 @@ func TestCommitOnMainLogsAGoRunPastItsBudgetAndStillCommits(t *testing.T) {
 	}
 	row := strings.Split(strings.TrimSpace(readOr(filepath.Join(state, "test-cpu-budget.log"), "")), "\t")
 	// - in ci, mac where no limactl is (a run inside vm-go-test itself), vm-down beside one: a fixture never reaches the vm
-	if len(row) != 11 || row[2] != "mod" || row[4] != "0" || row[5] != "0" || !slices.Contains([]string{"-", "mac", "vm-down"}, row[9]) || !slices.Contains([]string{"-", "warm", "cold"}, row[10]) {
+	if len(row) != 13 || row[2] != "mod" || row[4] != "0" || row[5] != "0" || !slices.Contains([]string{"-", "mac", "vm-down"}, row[9]) || !slices.Contains([]string{"-", "warm", "cold"}, row[10]) {
 		t.Errorf("the log row reads %q, want suite mod, budget 0, exit 0, a mac leg", row)
 	}
 }
@@ -532,8 +545,8 @@ func TestCommitQuoteRefusalNamesTheLineTheCheckAccepts(t *testing.T) {
 	var envelope struct{ Error, Next string }
 	_ = json.Unmarshal([]byte(got.stdout), &envelope)
 
-	if !strings.Contains(envelope.Error, "a line holding only quotes: shown") || !strings.Contains(envelope.Next, `printf '\nquotes: shown\n' >> `) {
-		t.Fatalf("exit %d, want the refusal to name the bare line and its next to print the printf that adds it\n%s", got.code, got.stdout)
+	if !strings.Contains(envelope.Error, "a line holding only quotes: shown") || !strings.Contains(envelope.Next, `printf '\nquotes: shown\n' >> `) || !strings.HasSuffix(envelope.Next, "/msg.txt -- rules/a.md") {
+		t.Fatalf("exit %d, want the refusal to name the bare line and its next to add it and commit the same paths\n%s", got.code, got.stdout)
 	}
 }
 
@@ -915,8 +928,13 @@ func TestCommitNamesAPathListThatArrivedAsOneWord(t *testing.T) {
 
 	got := xIn(t, target, nil, "lane", "commit", message(t), "--", "a.ts b.ts")
 
-	if got.code != 2 || !strings.Contains(got.stdout, "arrived as one word") || !strings.Contains(got.next, "-- a.ts b.ts") {
+	if got.code != 2 || !strings.Contains(got.stdout, "arrived as one word") || !strings.HasSuffix(got.next, "-- a.ts b.ts") {
 		t.Fatalf("exit %d, next %q, want a usage error naming the one-word list\n%s", got.code, got.next, got.stdout)
+	}
+	// the same line with the flag gone would commit in the caller's own repo
+	other := xIn(t, repo(t), nil, "lane", "commit", "--repo", target, message(t), "--", "a.ts b.ts", "readme.txt")
+	if want := "x lane commit --repo " + quote(target) + " "; other.code != 2 || !strings.HasPrefix(other.next, want) || !strings.HasSuffix(other.next, " -- a.ts b.ts readme.txt") {
+		t.Errorf("exit %d, next %q, want it to open %q and keep each path", other.code, other.next, want)
 	}
 }
 
@@ -963,6 +981,57 @@ func TestCommitPassesASpacedFileARacingCommitAlreadyRemoved(t *testing.T) {
 
 	if got.code != 0 || gitT(t, target, "diff", "HEAD", "--", "other.md") != "" {
 		t.Fatalf("exit %d, want other.md committed past the gone spaced name\n%s", got.code, got.stdout)
+	}
+}
+
+func TestCommitTakesTheDeletesStagedUnderAGlob(t *testing.T) {
+	t.Parallel()
+	target := repo(t)
+	write(t, filepath.Join(target, "old/a.md"), "a\n")
+	write(t, filepath.Join(target, "old/b.md"), "b\n")
+	gitT(t, target, "add", ".")
+	gitT(t, target, "commit", "-q", "-m", "old")
+	gitT(t, target, "rm", "-rq", "old")
+
+	got := xIn(t, target, nil, "lane", "commit", message(t), "--", "old/*")
+
+	if got.code != 0 || gitT(t, target, "ls-tree", "-r", "--name-only", "HEAD", "old") != "" {
+		t.Errorf("exit %d, want both deletes in HEAD: %s", got.code, got.stdout)
+	}
+}
+
+func TestCommitWithEveryPathGoneLeavesAPeersStagedFile(t *testing.T) {
+	t.Parallel()
+	for name, call := range map[string]func(target string) (cwd string, args []string){
+		"plain":  func(target string) (string, []string) { return target, nil },
+		"--dry":  func(target string) (string, []string) { return target, []string{"--dry"} },
+		"--repo": func(target string) (string, []string) { return repo(t), []string{"--repo", target} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			target := repo(t)
+			write(t, filepath.Join(target, "gone.md"), "notes\n")
+			write(t, filepath.Join(target, gateCopyRun), "#!/bin/sh\nexec \"$@\"\n")
+			gitT(t, target, "add", ".")
+			gitT(t, target, "commit", "-q", "-m", "notes")
+			gitT(t, target, "rm", "-q", "gone.md")
+			gitT(t, target, "commit", "-q", "-m", "the sibling's delete")
+			write(t, filepath.Join(target, "peer.md"), "a peer's\n")
+			gitT(t, target, "add", "peer.md")
+			before := gitT(t, target, "rev-parse", "HEAD")
+
+			cwd, flags := call(target)
+			got := xIn(t, cwd, nil, append(append([]string{"lane", "commit"}, flags...), message(t), "--", "gone.md")...)
+
+			if got.code != 1 || !strings.Contains(got.stdout, "already gone from HEAD") {
+				t.Errorf("exit %d, want a refusal naming the gone path\n%s", got.code, got.stdout)
+			}
+			if gitT(t, target, "rev-parse", "HEAD") != before {
+				t.Error("HEAD moved")
+			}
+			if staged := gitT(t, target, "diff", "--cached", "--name-only"); staged != "peer.md" {
+				t.Errorf("staged %q, want the peer's file still there", staged)
+			}
+		})
 	}
 }
 

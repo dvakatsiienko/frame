@@ -22,7 +22,7 @@ describe('the card’s chore lines', () => {
     writeFileSync(
       t,
       [
-        use({ command: 'node script/pocket-add.ts "a" --size s' }, 'Bash'),
+        use({ command: 'bun script/pocket-add.ts "a" --size s' }, 'Bash'),
         use(
           {
             file_path: '/Users/dima/frame/_clio/pocket/tasks/pk-1.md',
@@ -42,7 +42,7 @@ describe('the card’s chore lines', () => {
           'SendMessage',
         ),
         use(
-          { command: 'node script/pocket-add.ts "b"' },
+          { command: 'bun script/pocket-add.ts "b"' },
           'Bash',
           '2026-01-01T10:00:00Z',
         ),
@@ -74,8 +74,8 @@ describe('the card’s chore lines', () => {
     writeFileSync(
       t,
       [
-        row('t1', 'node script/pocket-add.ts "a"'),
-        row('t1', 'node script/pocket-add.ts "a"'),
+        row('t1', 'bun script/pocket-add.ts "a"'),
+        row('t1', 'bun script/pocket-add.ts "a"'),
         row('t2', 'sed -n 40,110p script/pocket-add.ts | grep ordinal'),
         row('t3', 'rg -n backlog task edit _clio/memory'),
         row('t4', 'for p in 288 291; do backlog task archive $p; done'),

@@ -1,5 +1,5 @@
-// usage: node script/wish-cover.ts --audit-week   the weekly wish-loss audit: every grill, brief and spec under a .scratch of frame and bytes touched in 7 days, checked against each home its wish: line names; exits 1 on a red
-//        node script/wish-cover.ts <PK-N|FRM-N|BYT-N> [--all] <draft…> — an FRM id resolves to the ticket's «## wish» block (x linear read), else to the one pocket item whose «ticket:» or «moved to linear:» line names it; a block with no W-lines exits 2; reds every cited W-line whose text no draft carries; --all also reds a W-line no draft cites; --since <YYYY-MM-DD> instead prints one «• not in the draft: <ids>» line for the uncited, unsettled W-lines stamped «(YYYY-MM-DD» on or after the date, and exits 0
+// usage: bun script/wish-cover.ts --audit-week   the weekly wish-loss audit: every grill, brief and spec under a .scratch of frame and bytes touched in 7 days, checked against each home its wish: line names; exits 1 on a red
+//        bun script/wish-cover.ts <PK-N|FRM-N|BYT-N> [--all] <draft…> — an FRM id resolves to the ticket's «## wish» block (x linear read), else to the one pocket item whose «ticket:» or «moved to linear:» line names it; a block with no W-lines exits 2; reds every cited W-line whose text no draft carries; --all also reds a W-line no draft cites; --since <YYYY-MM-DD> instead prints one «• not in the draft: <ids>» line for the uncited, unsettled W-lines stamped «(YYYY-MM-DD» on or after the date, and exits 0
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -414,17 +414,22 @@ function auditWeek() {
       if (run.status === 3 && home)
         return [ file, id, `moved, not re-checked: ${ home }` ];
 
-      return [ file, id, run.status === 0 ? 'green' : 'red' ];
+      // 2: linear or the pocket could not be read, so nothing was compared
+      const verdict =
+        { 0: 'green', 2: 'not checked' }[ run.status ?? 1 ] ?? 'red';
+
+      return [ file, id, verdict ];
     });
   });
   rmSync(scratch, { recursive: true });
 
   for (const row of rows) console.log(row.join('\t'));
   const red = rows.filter((row) => row[ 2 ] === 'red').length;
+  const unread = rows.filter((row) => row[ 2 ] === 'not checked').length;
   console.log(
-    `${ rows.length } checked · ${ rows.filter((row) => row[ 2 ] === 'green').length } green · ${ red } red · ${ rows.filter((row) => row[ 2 ]?.startsWith('moved, not re-checked')).length } moved, not re-checked · ${ rows.filter((row) => row[ 1 ] === 'none').length } wish: none · ${ rows.filter((row) => row[ 1 ] === '-').length } no wish line`,
+    `${ rows.length } checked · ${ rows.filter((row) => row[ 2 ] === 'green').length } green · ${ red } red · ${ unread } not checked · ${ rows.filter((row) => row[ 2 ]?.startsWith('moved, not re-checked')).length } moved, not re-checked · ${ rows.filter((row) => row[ 1 ] === 'none').length } wish: none · ${ rows.filter((row) => row[ 1 ] === '-').length } no wish line`,
   );
-  process.exit(red > 0 ? 1 : 0);
+  process.exit(red > 0 ? 1 : unread > 0 ? 2 : 0);
 }
 
 if (import.meta.main) {
@@ -439,11 +444,16 @@ if (import.meta.main) {
   );
   if (!id || draftPaths.length === 0) {
     console.error(
-      'usage: node script/wish-cover.ts <PK-N|FRM-N> [--all] [--since <YYYY-MM-DD>] <draft…>',
+      'usage: bun script/wish-cover.ts <PK-N|FRM-N> [--all] [--since <YYYY-MM-DD>] <draft…>',
     );
     process.exit(2);
   }
-  const items = pocketItems(path.resolve(import.meta.dirname, '..'));
+  // POCKET_DIR names the pocket folder itself, as pocket-check reads it
+  const items = pocketItems(
+    process.env.POCKET_DIR
+      ? path.dirname(process.env.POCKET_DIR)
+      : path.resolve(import.meta.dirname, '..'),
+  );
   let item: string | undefined;
   const homes = [ id ];
   let joined: string[] = [];

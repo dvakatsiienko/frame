@@ -1,4 +1,4 @@
-// usage: node agent-born.ts [--team FRM]   the open tickets born without a word of dima's: no W-line of his, a «wish: none» or a «wish: see» line
+// usage: bun agent-born.ts [--team FRM]   the open tickets born without a word of dima's: no W-line of his, a «wish: none» or a «wish: see» line
 import { execFileSync } from 'node:child_process';
 
 const team = process.argv.includes('--team')

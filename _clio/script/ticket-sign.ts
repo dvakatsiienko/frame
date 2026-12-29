@@ -1,4 +1,4 @@
-// usage: node script/ticket-sign.ts <FRM-N|BYT-N> signed|re-signed|changed ['<what changed>']
+// usage: bun script/ticket-sign.ts <FRM-N|BYT-N> signed|re-signed|changed ['<what changed>']
 // stamps the body `x linear body <id>` fetched with its `## signed` line and hash, then prints the write. it never writes
 // linear itself: the write stays a visible `x linear body --set`, the call x-mod-guard's sign door reads for his tick
 
@@ -65,7 +65,7 @@ function main([ id, kind, what = '' ] = process.argv.slice(2)) {
   const isKnown = [ 'signed', 're-signed', 'changed' ].includes(kind ?? '');
   if (!id || !isKnown || (kind !== 'signed' && !what)) {
     console.error(
-      "usage: node script/ticket-sign.ts <FRM-N|BYT-N> signed|re-signed|changed ['<what changed>']",
+      "usage: bun script/ticket-sign.ts <FRM-N|BYT-N> signed|re-signed|changed ['<what changed>']",
     );
 
     return 2;

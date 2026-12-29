@@ -17,7 +17,7 @@ const FINDERS = new Set([ 'pgrep', 'ps', 'pidof', 'lsof', 'grep', 'rg', 'awk' ])
 const pgrepOps = (c: Command) =>
   operands(c.feeders.find((f) => f.name === 'pgrep')?.args ?? []);
 const patternKill = (targets: string[], name: string): Refusal => ({
-  door:    'claude stop <id>, or kill the pid you captured at spawn',
+  door:    'bun --cwd ~/frame thread:stop <name> for a thread, claude stop <id> for a --bg job, or kill the pid you captured at spawn',
   rule:    'kill',
   targets: or(targets, name),
   why:     'a kill by pattern hits your own process too',
@@ -94,7 +94,7 @@ export function floor(c: Command): Refusal | undefined {
       door:    TRASH,
       rule:    'rm',
       targets: or(ops, 'rm'),
-      why:     'rm deletes for good',
+      why:     'rm deletes for good; rerun the rest of the line without the rm',
     };
   if (c.name === 'find') {
     const exec = c.args.findIndex((w) => /^-(exec|execdir|ok)$/.test(w.text));

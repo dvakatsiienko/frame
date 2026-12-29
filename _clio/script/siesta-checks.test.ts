@@ -103,7 +103,7 @@ function asks(home: string, texts: string[]) {
 
 function run(home: string, since = '00:00', env: Record<string, string> = {}) {
   return spawnSync(
-    'node',
+    'bun',
     [ join(import.meta.dirname, 'siesta-checks.ts'), '--since', since ],
     {
       encoding: 'utf8',
@@ -666,16 +666,16 @@ describe('siesta-checks', () => {
 
     test('a row from the worktree and one from main fold into one step', () => {
       const home = fixtureHome();
-      const lint = (p: string) => `node ./script/commit-msg-lint.ts ${ p }`;
+      const lint = (p: string) => `bun ./script/commit-msg-lint.ts ${ p }`;
       plant(
         home,
-        'commit\tnode ./script/commit-msg-lint.ts …\twall\t1\t40\n',
+        'commit\tbun ./script/commit-msg-lint.ts …\twall\t1\t40\n',
         step(9, lint('/Users/x/frame/.git/COMMIT_EDITMSG')) +
           step(9, lint('/Users/x/frame/.git/worktrees/w/COMMIT_EDITMSG')) +
           step(9, lint('/private/tmp/t/COMMIT_EDITMSG')),
       );
       expect(section(run(home).stdout, 'gate budget')).toContain(
-        '🔴 commit · node ./script/commit-msg-lint.ts …: p90 9.0 s',
+        '🔴 commit · bun ./script/commit-msg-lint.ts …: p90 9.0 s',
       );
     });
 

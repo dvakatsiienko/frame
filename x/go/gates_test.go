@@ -48,12 +48,24 @@ var outsideReadShapes = map[outsideReadShape]string{
 	{"merge_cited_test.go", `filepath.Abs("../..")`}:          "",
 	{"gates_test.go", `filepath.Join("../..", xGoReadsFile)`}: xGoReadsFile,
 	{"gates_test.go", `filepath.Join("../..", path)`}:         "",
+	{"gates_test.go", `filepath.Join("..", "..")+"/"`}:        "",
+	{"gates_test.go", `filepath.Join("..", "..", skill)`}:     "",
+	{"gates_test.go", `os.Stat("../" + m[1])`}:                "",
 }
 
 // a read the built x makes only outside X_TEST, where a test names its own root; each has a row proving the gate
-var testRootedReads = map[string]string{"knowledge.go": "docs/knowledge"} // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
+var testRootedReads = map[string]string{
+	"knowledge.go":       "docs/knowledge",                                                 // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
+	"hang_heal_stand.go": "home/.claude/plugin-x/skills/crew-adviser/scripts/wake-lane.ts", // TestATryNeverWakesCrow
+}
 
 var outsideLiteral = regexp.MustCompile(`"\.\./\.\./([^"]+)"`)
+
+// one folder up is outside x/go too: a literal counts when x/ holds that path, since a fixture's own `../` names nothing here
+var oneUpLiteral = regexp.MustCompile("[\"`]\\.\\./([^\"`]+)[\"`]")
+
+// a path built from a bare `..`, which no literal names
+var upShape = regexp.MustCompile(`filepath\.(Join|Abs|Clean)\("\.\."|\("\.\./" ?\+`)
 
 // what the built x reads from the frame tree it was built in: a test that runs x with no X_FRAME_ROOT reads the real file
 var builtXRead = regexp.MustCompile(`filepath\.Join\((frameRoot|sourceDir)\(\), (\S+?)[,)]`)
@@ -96,9 +108,10 @@ const skillsDir = "home/.claude/plugin-x/skills"
 type skillInFile struct{ file, skill string }
 
 var skillsNamedAsData = map[skillInFile]bool{
-	{"fleet_test.go", "crew-dna"}: true, // the TestAuditCodie* rows match transcript paths, never read the skill
-	{"verbs_test.go", "crew-dna"}: true, // TestBriefLintRules runs lint on a stub skill reader
-	{"gates_test.go", "crew-dna"}: true, // this map
+	{"fleet_test.go", "crew-dna"}:     true, // the TestAuditCodie* rows match transcript paths, never read the skill
+	{"verbs_test.go", "crew-dna"}:     true, // TestBriefLintRules runs lint on a stub skill reader
+	{"gates_test.go", "crew-dna"}:     true, // this map
+	{"gates_test.go", "crew-adviser"}: true, // a script of hers in the map above
 }
 
 func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
@@ -173,9 +186,24 @@ func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 	}
 }
 
+// testAround is the test whose body holds line n
+func testAround(source string, n int) string {
+	name := ""
+	for _, line := range strings.Split(source, "\n")[:n] {
+		if rest, ok := strings.CutPrefix(line, "func Test"); ok {
+			name, _, _ = strings.Cut("Test"+rest, "(")
+		}
+	}
+	return name
+}
+
 func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 	t.Parallel()
 	listed := xGoReads(t)
+	budget := readFile(t, "../../script/test-cpu-budget.sh")
+	_, budget, _ = strings.Cut(budget, "whole_repo_tests='")
+	budget, _, _ = strings.Cut(budget, "'")
+	budget = "|" + budget + "|"
 	files, err := filepath.Glob("*_test.go")
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +214,12 @@ func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 			t.Fatal(err)
 		}
 		for n, line := range strings.Split(string(raw), "\n") {
-			if !strings.Contains(line, `"../..`) || strings.Contains(line, "MustCompile") || file == "gates_test.go" && strings.HasPrefix(strings.TrimSpace(line), `{"`) {
+			for _, m := range oneUpLiteral.FindAllStringSubmatch(line, -1) {
+				if _, err := os.Stat("../" + m[1]); err == nil && !strings.HasPrefix(m[1], "..") && !covered(listed, "x/"+m[1]) {
+					t.Errorf("%s:%d reads x/%s, missing from %s", file, n+1, m[1], xGoReadsFile)
+				}
+			}
+			if !strings.Contains(line, `"../..`) && !upShape.MatchString(line) || strings.Contains(line, "MustCompile") || file == "gates_test.go" && strings.HasPrefix(strings.TrimSpace(line), `{"`) {
 				continue
 			}
 			var reads []string
@@ -200,6 +233,8 @@ func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 						known = true
 						if path != "" {
 							reads = append(reads, path)
+						} else if name := testAround(string(raw), n); file != "gates_test.go" && !strings.Contains(budget, "|"+name+"|") {
+							t.Errorf("%s reads the whole repo, so a skipped suite must still run it: add it to whole_repo_tests in script/test-cpu-budget.sh", name)
 						}
 					}
 				}
@@ -220,15 +255,15 @@ func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 	}
 }
 
-// the hook's shape: tsc with the mods' strict flags, the real memory-lint, a commit-only suite
+// the hook's shape: tsc with the mods' strict flags, the real lint-memory, a commit-only suite
 const realGatesHook = `pre-commit:
   parallel: true
   commands:
     typecheck-mods:
       glob: "*.ts"
       run: "\"$X_TSC\" --noEmit --strict --noUnusedLocals --target esnext --module esnext --moduleResolution bundler --allowImportingTsExtensions {staged_files}"
-    memory-lint:
-      run: bun recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
+    lint-memory:
+      run: bun recipes/nurture-memory/scripts/lint-memory.ts {staged_files}
     mods-test:
       glob: "` + modsDir + `**"
       tags: [commit-only]
@@ -261,7 +296,7 @@ func gateFixture(t *testing.T, hook string) (string, []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return dir, append(env, "X_TSC="+tsc, "X_STATE="+t.TempDir(), "X_SUITE_RAN="+filepath.Join(t.TempDir(), "suite"), "MEMORY_LINT_STATES=/dev/null")
+	return dir, append(env, "X_TSC="+tsc, "X_STATE="+t.TempDir(), "X_SUITE_RAN="+filepath.Join(t.TempDir(), "suite"), "LINT_MEMORY_STATES=/dev/null")
 }
 
 func edited(t *testing.T, dir string, env []string, path, body string) {
@@ -285,7 +320,7 @@ func TestModsEditTestRedsTheGateTheCommitWouldRed(t *testing.T) {
 	cases := []struct{ name, path, body, gate string }{
 		{"an unused variable", modHooks, "const unused = 1;\nexport const register = () => {};\n", "typecheck-mods"},
 		{"a dropped import", modHooks, "import { gone } from './gone.ts';\nexport const register = () => gone;\n", "typecheck-mods"},
-		{"a budget overrun", modAgents, "# m\n" + strings.Repeat("a line past its budget\n", 4), "memory-lint"},
+		{"a budget overrun", modAgents, "# m\n" + strings.Repeat("a line past its budget\n", 4), "lint-memory"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -347,14 +382,14 @@ func TestModsEditTestPrintsEachGatesVerdictInTheHooksOrder(t *testing.T) {
 	if got.code != 0 {
 		t.Fatalf("exit %d:\n%s", got.code, got.stdout)
 	}
-	want := map[string]string{"typecheck-mods": gateGreen, "memory-lint": gateGreen, "mods-test": gateCommits, "only-speak": gateNoPath}
+	want := map[string]string{"typecheck-mods": gateGreen, "lint-memory": gateGreen, "mods-test": gateCommits, "only-speak": gateNoPath}
 	verdicts := verdictsOf(got)
 	for name, verdict := range want {
 		if verdicts[name] != verdict {
 			t.Errorf("%s reads %q, want %q", name, verdicts[name], verdict)
 		}
 	}
-	order := regexp.MustCompile(`(?s)typecheck-mods.*memory-lint.*mods-test.*only-speak`)
+	order := regexp.MustCompile(`(?s)typecheck-mods.*lint-memory.*mods-test.*only-speak`)
 	if !order.MatchString(got.stdout) {
 		t.Errorf("the verdicts left the hook's order:\n%s", got.stdout)
 	}
@@ -454,9 +489,9 @@ func modsChain(t *testing.T) (dir string, env []string, tests func() int) {
 	if !slices.Contains(xGoReads(t), suite) {
 		t.Fatalf("modsChain reads %s, which is off %s", suite, xGoReadsFile)
 	}
-	dir, env = gateFixture(t, "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh node "+suite+" --skip-tested\n")
+	dir, env = gateFixture(t, "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh bun "+suite+" --skip-tested\n")
 	gitT(t, dir, "checkout", "-q", "-b", "codie/chain")
-	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec script/index-run.sh node "+suite+" --skip-tested >> \"$CLAUDE_CALLS.out\"\n")
+	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec script/index-run.sh bun "+suite+" --skip-tested >> \"$CLAUDE_CALLS.out\"\n")
 	calls := filepath.Join(t.TempDir(), "calls")
 	return dir, append(env, "CLAUDE_CALLS="+calls), func() int {
 		logged, _ := os.ReadFile(calls)
@@ -491,13 +526,15 @@ func testOverlay(t *testing.T, dir string, env []string) {
 	}
 }
 
+// envValue is the value a child reads: the last one set
 func envValue(env []string, key string) string {
+	value := ""
 	for _, kv := range env {
-		if value, ok := strings.CutPrefix(kv, key+"="); ok {
-			return value
+		if v, ok := strings.CutPrefix(kv, key+"="); ok {
+			value = v
 		}
 	}
-	return ""
+	return value
 }
 
 func TestModsChainRunsAModsTestsOnce(t *testing.T) {
@@ -567,7 +604,7 @@ func modsChainFormatted(t *testing.T) (string, []string, func() int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(dir, "lefthook.yaml"), "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh sh -c 'node "+modsDir+"test.ts --skip-tested >> \"$CLAUDE_CALLS.out\"'\n")
+	write(t, filepath.Join(dir, "lefthook.yaml"), "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh sh -c 'bun "+modsDir+"test.ts --skip-tested >> \"$CLAUDE_CALLS.out\"'\n")
 	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec "+lefthook+" run pre-commit --no-auto-install \"$@\"\n")
 	write(t, filepath.Join(dir, "oxfmt.config.ts"), "export default { sortImports: {} };\n")
 	write(t, filepath.Join(dir, ".gitignore"), "node_modules\n")
@@ -609,8 +646,8 @@ func TestModsChainSkipsAcrossTwoOverlaysOfOneMod(t *testing.T) {
 	edited(t, dir, env, other, "export const other = 1;\n")
 	testOverlay(t, dir, env)
 	pushOverlay(t, dir, env)
-	if got := xIn(t, dir, env, "mods", "edit", "status"); len(anyList(got.data["edited"])) != 0 {
-		t.Errorf("a push left an edit in scratch:\n%s", got.stdout)
+	if got := xIn(t, dir, env, "mods", "edit", "status"); len(anyList(got.data["edited"])) != 0 || got.next != "x mods edit pull <paths…>" {
+		t.Errorf("a push left an edit in scratch, or the empty scratch offers a test:\n%s", got.stdout)
 	}
 	if got := xIn(t, dir, env, "lane", "commit", message(t), "--", modHooks, other); got.code != 0 {
 		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
@@ -811,7 +848,7 @@ func TestHandModsTestSkipsNothing(t *testing.T) {
 	edited(t, dir, env, modHooks, "export const register = () => 1;\n")
 	testOverlay(t, dir, env)
 	pushOverlay(t, dir, env)
-	hand := exec.Command("node", modsDir+"test.ts")
+	hand := exec.Command("bun", modsDir+"test.ts")
 	hand.Dir = dir
 	hand.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
 	if out, err := hand.CombinedOutput(); err != nil {

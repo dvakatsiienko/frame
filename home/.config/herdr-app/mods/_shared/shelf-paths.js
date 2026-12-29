@@ -14,6 +14,8 @@ export const STATES_DIR = `${ SHELF }/board/herdr-state`;
 export const FLEET_FILE = `${ STATES_DIR }/fleet.json`;
 export const LANES_FILE = `${ SHELF }/fleet/lanes.json`;
 export const USAGE_FILE = `${ SHELF }/fleet/cc-usage-window.json`;
+/** what x's watcher, `x hang-heal`, saw of each thread at its last minute */
+export const WATCHER_FILE = `${ SHELF }/logs/hang-heal/status.json`;
 /** the second wind's numbers as the stash applies them */
 export const WIND_FILE = `${ SHELF }/board/second-wind.json`;
 /** an agent's reactions on his messages, `<sid>.jsonl` */

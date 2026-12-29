@@ -14,7 +14,7 @@ sources and nowhere else.
 
 1. `x/PRODUCT.md`: the **want** is every `>` quote and every bullet under `## the want`; the
    **admission rule** is the section `## what x is not — the admission rule`.
-2. `bun run --silent x:cli-census` (script: `script/x-cli-census.ts`): per family its verbs and
+2. `bun run --silent x:cli-census` (script: `x/x-cli-census.ts`): per family its verbs and
    their runs from `x stats`, the callers, then the top raw Bash heads no x door covers
    (`x stats --outside`, filtered).
 3. the chunks under review, when the args name tickets: `x linear read <ids…>`, the body is
@@ -29,7 +29,7 @@ admission rule's telemetry clause needs 30 days. The raw heads always cover 14 d
 transcripts, so their counts are firm.
 
 A raw head that names a script or a binary of ours (a file under `home/.claude/plugin-x/bin/`
-or `script/`) is an **old door** candidate: a verb may already do its job, and the head shows
+or one a `package.json` key runs) is an **old door** candidate: a verb may already do its job, and the head shows
 the door is still in use.
 
 ## the steps

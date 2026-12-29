@@ -31,7 +31,7 @@ prove a mod change with evidence the engine produced. the gates, `mods:live`, `m
 
 ## mutations
 
-- a pane that renders several board nodes needs a test seam that plants a throw in one node, so one bad node is proven not to blank the board (FRM-431 codie)
+- a pane that renders several deck nodes needs a test seam that plants a throw in one node, so one bad node is proven not to blank the deck (FRM-431 codie)
 - a plant run from a `--bg` (cli-entrypoint) session is proven with `mods:live --plant` under that entrypoint: user settings' env beats the swapped plugin dirs there (FRM-470 sixth sense)
 - most real findings come from mutations: swap one anchor and watch the test go red, through `x verify red`, off the tree (FRM-382 sixth sense: 6 of 8 findings)
 - a revert proof mutates behaviour and keeps every module: a deleted file reds on its import, which proves nothing (FRM-477 sixth sense)

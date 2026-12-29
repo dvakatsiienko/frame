@@ -71,6 +71,15 @@ func TestCommitRefusesARootPathRunFromASubfolder(t *testing.T) {
 					t.Errorf("the refusal does not name %q:\n%s", name, got.stdout)
 				}
 			}
+			if strings.Contains(got.next, "<msg-file>") {
+				t.Errorf("next %q does not name the message it was given", got.next)
+			}
+			if strings.Contains(got.next, "<") {
+				return
+			}
+			if again := xIn(t, filepath.Join(dir, "sub"), nil, strings.Fields(strings.TrimPrefix(got.next, "x "))...); again.code != 0 {
+				t.Errorf("%s: exit %d, want the root's file committed\n%s", got.next, again.code, again.stdout)
+			}
 		})
 	}
 }
@@ -130,19 +139,22 @@ func TestCommitFromASubfolderNamesTheTypedPathInAHeldRetry(t *testing.T) {
 func TestCommitWithRepoResolvesPathsFromTheCwdOnlyInsideThatRepo(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name, path string
-		isInside   bool
+		name, path, cwd string
 	}{
-		{"the cwd sits inside the repo", "a.txt", true},
-		{"the cwd sits outside the repo", "sub/a.txt", false},
+		{"the cwd sits inside the repo", "a.txt", "sub"},
+		{"the cwd sits outside the repo", "sub/a.txt", ""},
+		{"the cwd sits in a worktree nested in the repo", "sub/a.txt", "wt/tree"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			dir := subRepo(t)
 			write(t, filepath.Join(dir, "sub/a.txt"), "two\n")
 			cwd := t.TempDir()
-			if c.isInside {
-				cwd = filepath.Join(dir, "sub")
+			if c.cwd != "" {
+				cwd = filepath.Join(dir, c.cwd)
+			}
+			if c.cwd == "wt/tree" {
+				gitT(t, dir, "worktree", "add", "-q", "-b", "nested", cwd)
 			}
 
 			got := xIn(t, cwd, nil, "lane", "commit", "--repo", dir, message(t), "--", c.path)
@@ -167,7 +179,7 @@ func TestHookJobsSkipBunsOwnRunner(t *testing.T) {
 		{"      run: pnpm test", []string{"test"}},
 		{"      run: bunx turbo test", []string{"test"}},
 		{"      run: script/index-run.sh bun run turbo run typecheck --env-mode=loose", []string{"typecheck"}},
-		{"      run: script/index-run.sh --same-path bun run turbo run test:commit --env-mode=loose", []string{"test"}},
+		{"      run: script/index-run.sh --stage bun run turbo run test:commit --env-mode=loose", []string{"test"}},
 		{"      run: bun run test:pushed", nil},
 	} {
 		t.Run(c.line, func(t *testing.T) {

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { threadFacts } from '../_shared/thread-facts.js';
 import {
   activityShown,
+  isColdShown,
   isHotDrawn,
   rowDetails,
   rowFacts,
@@ -102,6 +103,14 @@ describe("a row's activity from the state file", () => {
         at,
       ),
     ).toEqual({ dot: 'waiting', time: 'waiting 3m' });
+  });
+
+  test('a hung turn says «stuck» and since when, published facts and all', () => {
+    const facts = rowFacts({ since: at - 12 * 60_000, state: 'stuck' });
+    expect(activityShown('working', facts?.activity ?? null, at)).toEqual({
+      dot:  'stuck',
+      time: 'stuck 12m',
+    });
   });
 
   test('idle 54 min shows the idle dot and «idle 54m»', () => {
@@ -228,3 +237,18 @@ describe('a row’s 🔥 shows his press until its thread answered it', () => {
     expect(isHotDrawn(pressed, { bandTaken, isHot: true }, now)).toBe(isOn);
   });
 });
+
+// FRM-784:W6
+test.each([
+  [ 'idle', 1000, 1000, true ],
+  [ 'waiting', 1000, 2000, true ],
+  [ 'idle', 1000, 999, false ],
+  [ 'working', 1000, 2000, false ],
+  [ 'blocked', 1000, 2000, false ],
+  [ 'idle', null, 2000, false ],
+])(
+  'a thread %s, its cache gone at %s, at %i is cold: %s',
+  (dot, coldAt, now, is) => {
+    expect(isColdShown({ coldAt }, dot, now)).toBe(is);
+  },
+);

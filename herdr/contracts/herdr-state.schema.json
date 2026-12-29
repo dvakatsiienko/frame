@@ -111,9 +111,17 @@
       "description": "the time of the newest band press the thread read, 0 for none: herdr's button ends its wait on it",
       "type": "number"
     },
+    "coldAt": {
+      "description": "when its prompt cache is gone, ms: herdr draws ❄️ from then on; null in a turn, before its first one, or with the ❄️ row off",
+      "type": ["number", "null"]
+    },
     "ctx": {
       "description": "how full the context is, in %",
       "type": ["number", "null"]
+    },
+    "handoff": {
+      "description": "whether it left a handoff nobody took over yet and no work after it: herdr says «no handoff» by a cold thread's time on false; null when that could not be read",
+      "type": ["boolean", "null"]
     },
     "hiddenAsks": {
       "description": "the ids still asked but hidden while they are fixed: the steer he types on one is kept",
@@ -137,6 +145,10 @@
     },
     "hotHours": {
       "description": "the hours of pings only this thread stays warm for",
+      "type": ["number", "null"]
+    },
+    "jobSince": {
+      "description": "when the youngest background job it still runs began, null for none",
       "type": ["number", "null"]
     },
     "joins": {
@@ -178,6 +190,10 @@
     "name": {
       "type": ["string", "null"]
     },
+    "parkedUntil": {
+      "description": "when the park its coordinator called ends; past already for one it lifted, null for none",
+      "type": ["number", "null"]
+    },
     "pid": {
       "description": "the thread's process; a pid no longer live reads idle from `at`",
       "type": ["number", "null"]
@@ -195,6 +211,14 @@
       "required": ["lines"],
       "type": ["object", "null"]
     },
+    "round": {
+      "description": "the session id of the sixth sense its last «final» or round waits for; null once it answered",
+      "type": ["string", "null"]
+    },
+    "roundSince": {
+      "description": "when that «final» or round went out",
+      "type": ["number", "null"]
+    },
     "sid": {
       "type": "string"
     },
@@ -203,7 +227,7 @@
       "type": "number"
     },
     "state": {
-      "description": "working: a turn runs; waiting: no turn, a background watch or agent alive or the last reply's 🔭 line names a wait; idle: neither",
+      "description": "working: a turn runs; waiting: no turn, a background watch or agent alive, the last reply's 🔭 line names a wait, or its sixth sense has its round; idle: neither",
       "enum": ["working", "waiting", "idle"]
     },
     "succ": {
@@ -218,7 +242,7 @@
       "enum": [1]
     },
     "wait": {
-      "description": "the last reply's 🔭 line, else its background tasks, in fleet names",
+      "description": "the last reply's 🔭 line, else its background tasks, else the sixth sense that has its round, in fleet names",
       "type": ["string", "null"]
     },
     "wind": {

@@ -29,7 +29,7 @@ import {
 import {
   add,
   asksShown,
-  board,
+  deck,
   endTurn,
   orbit,
   registered,
@@ -40,9 +40,9 @@ import {
 } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
 
-// the hook entry loads the way cc loads it and its start registers the orbit tool and /board, so a split of
+// the hook entry loads the way cc loads it and its start registers the orbit tool and /deck, so a split of
 // register.tsx that loses a module or throws at load turns this red first (FRM-662 exit 2)
-test('a session start registers the orbit tool and the /board command', async ($, on) => {
+test('a session start registers the orbit tool, /deck and its old name /board', async ($, on) => {
   const commands: string[] = [];
   on('command.register', (_$, e) => {
     commands.push(e.name);
@@ -53,14 +53,14 @@ test('a session start registers the orbit tool and the /board command', async ($
   await start($);
   expect([ registered.described.startsWith('orbit:'), commands ]).toEqual([
     true,
-    expect.arrayContaining([ 'board' ]),
+    expect.arrayContaining([ 'deck', 'board' ]),
   ]);
 });
 
 test("a follow-up clears dima's steer on the old question", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.input({ key: 'orbit:steer:o1', text: 'tastaet' });
   await say($, 'go');
@@ -82,7 +82,7 @@ test("a follow-up clears dima's steer on the old question", async ($, on) => {
 test('a follow-up keeps its id and place with new text, led by 🆕', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await say($, 'go');
   await orbit($, {
@@ -131,7 +131,7 @@ test('op assume through the tool gets the deny with the ops left', async ($, on)
     deny?: string;
   };
   expect(r.deny).toBe(
-    "orbit: op is add, resolve, follow, plan or glide, got «assume»; a guess goes into an ask's body",
+    "orbit: op is add, resolve, follow, plan, glide or second-wind, got «assume»; a guess goes into an ask's body",
   );
 });
 
@@ -165,18 +165,18 @@ test("an agent's own orbit ops never write a tick", async ($, on) => {
   expect(writes).toEqual([]);
 });
 
-const long = 'x'.repeat(91);
+const long = 'x'.repeat(100);
 
-test('an ask text over 90 chars is refused with its length', async ($, on) => {
+test('an ask text over 99 chars is refused with its length', async ($, on) => {
   world(on);
   await start($);
   const r = await add($, [ long, 'yes' ]);
   expect((r as { deny?: string }).deny).toMatch(
-    /91 chars; keep it ≤90, subject first, detail he need not read in hiddenNote/,
+    /100 chars; keep it ≤90, subject first, detail he need not read in hiddenNote/,
   );
 });
 
-test('a follow text over 90 chars is refused', async ($, on) => {
+test('a follow text over 99 chars is refused', async ($, on) => {
   world(on);
   await start($);
   await add($, [ 'short', 'yes' ]);
@@ -186,20 +186,20 @@ test('a follow text over 90 chars is refused', async ($, on) => {
     pick: 'yes',
     text: long,
   });
-  expect((r as { deny?: string }).deny).toMatch(/orbit follow: .*91 chars/);
+  expect((r as { deny?: string }).deny).toMatch(/orbit follow: .*100 chars/);
 });
 
-test('a phase line over 90 chars is refused', async ($, on) => {
+test('a phase line over 99 chars is refused', async ($, on) => {
   world(on);
   await start($);
   const r = await orbit($, { lines: [ 'now: short', long ], op: 'plan' });
-  expect((r as { deny?: string }).deny).toMatch(/orbit plan: .*91 chars/);
+  expect((r as { deny?: string }).deny).toMatch(/orbit plan: .*100 chars/);
 });
 
-test('an ask text of exactly 90 chars is taken', async ($, on) => {
+test('an ask text of exactly 99 chars is taken', async ($, on) => {
   world(on);
   await start($);
-  const r = await add($, [ 'x'.repeat(90), 'yes' ]);
+  const r = await add($, [ 'x'.repeat(99), 'yes' ]);
   expect((r as { deny?: string }).deny).toBe(undefined);
 });
 
@@ -216,7 +216,7 @@ test('a titled ask publishes title, body and pick apart, its text the two, and t
   const items = () =>
     (w.store.get(`asks:${ SID }`) as { items: Record<string, unknown>[] }).items;
   const shown = items();
-  const ui = await board($);
+  const ui = await deck($);
   const card = (await ui.find({ key: 'orbit:ask:o3', type: 'Box' }))?.text;
   const at = w.clock.now();
   const pressed = (id: string, text: unknown) =>
@@ -250,9 +250,9 @@ test('a titled ask publishes title, body and pick apart, its text the two, and t
 
 for (const [ what, fields, miss ] of [
   [
-    'an 8-word title',
-    { title: 'a b c d e f g h' },
-    '«a b c d e f g h»: title is 8 words, keep ≤7',
+    'a 9-word title',
+    { title: 'a b c d e f g h i' },
+    '«a b c d e f g h i»: title is 9 words, keep ≤7',
   ],
   [
     'a 46-char title',
@@ -262,9 +262,9 @@ for (const [ what, fields, miss ] of [
   [ 'no body', { body: undefined }, 'log or not»: body is missing' ],
   [ 'a blank body', { body: ' \n ' }, 'log or not»: body is missing' ],
   [
-    'a 201-char body',
-    { body: 'b'.repeat(201) },
-    'log or not»: body is 201 chars, keep it ≤200',
+    'a 221-char body',
+    { body: 'b'.repeat(221) },
+    'log or not»: body is 221 chars, keep it ≤200',
   ],
   [
     'no title',
@@ -285,8 +285,8 @@ for (const [ what, fields, miss ] of [
   ],
   [
     'two misses',
-    { body: '', title: 'a b c d e f g h' },
-    'title is 8 words, keep ≤7; body is missing',
+    { body: '', title: 'a b c d e f g h i' },
+    'title is 9 words, keep ≤7; body is missing',
   ],
   // a security read, 25 Nov: a title herdr cuts could hide the command his tick opens
   [
@@ -295,9 +295,9 @@ for (const [ what, fields, miss ] of [
     'title holds a backtick: a command goes in the pick',
   ],
   [
-    'an 8-word title past its kind',
-    { title: 'look: a b c d e f g h' },
-    'title is 8 words, keep ≤7',
+    'a 9-word title past its kind',
+    { title: 'look: a b c d e f g h i' },
+    'title is 9 words, keep ≤7',
   ],
 ] as const)
   test(`an ask with ${ what } is refused whole in one line, as a follow is`, () => {
@@ -323,13 +323,13 @@ for (const [ what, fields, miss ] of [
 
 for (const [ what, fields ] of [
   [
-    '7 words past ⚠️, an emoji and a tag',
-    { title: '⚠️ 🧩 [mods] a b c d e f g' },
+    '8 words past ⚠️, an emoji and a tag',
+    { title: '⚠️ 🧩 [mods] a b c d e f g h' },
   ],
   [ '45 chars past a tag', { title: `[mods] ${ 'x'.repeat(45) }` }],
   [ '45 chars past its kind', { title: `test: ${ 'x'.repeat(45) }` }],
-  [ 'a 200-char body', { body: '🧩'.repeat(200) }],
-  [ 'a text beside its title', { text: 'x'.repeat(91) }],
+  [ 'a 220-char body', { body: '🧩'.repeat(220) }],
+  [ 'a text beside its title', { text: 'x'.repeat(100) }],
 ] as const)
   test(`an ask with ${ what } lands`, () => {
     const got = ran(addOf(fields));
@@ -437,7 +437,7 @@ test('the phase lines knob caps a plan and its nudge', async ($, on) => {
   const w = world(on);
   w.store.set('phase-lines', 5);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const result = await orbit($, {
     lines: [ 'now: a', 'next: b', 'then: c', 'd', 'e', 'f', 'g' ],
     op:    'plan',
@@ -458,7 +458,7 @@ test("orbit's description fits the 4096 chars cc shows the model, every op named
       .join('\n'),
   });
   await start($);
-  const ops = [ ...registered.described.matchAll(/^op (\w+)/gmu) ].map(
+  const ops = [ ...registered.described.matchAll(/^op ([\w-]+)/gmu) ].map(
     (m) => m[ 1 ],
   );
   expect([
@@ -466,7 +466,11 @@ test("orbit's description fits the 4096 chars cc shows the model, every op named
     // the retired name is in no line of its own; the glide line's items keep theirs
     /\btext\b/u.test(registered.described.split('\nop glide')[ 0 ] ?? ''),
     ops,
-  ]).toEqual([ true, false, [ 'add', 'resolve', 'follow', 'plan', 'glide' ]]);
+  ]).toEqual([
+    true,
+    false,
+    [ 'add', 'resolve', 'follow', 'plan', 'second-wind', 'glide' ],
+  ]);
 });
 
 test("orbit's text names the required area and why, and from with every starter", async ($, on) => {
@@ -505,7 +509,7 @@ for (const [ what, line, words ] of [
   [
     'a follow carries a title and a body',
     'follow',
-    'id, title, body, pick, area, why, from|null:',
+    'id, title, body, pick, area, why, from|null, link:',
   ],
   [
     'an ask reads plain',
@@ -753,7 +757,7 @@ test('an unticked ask resolves with no word, as before', async ($, on) => {
 test('one call carrying an add, a resolve and a plan lands all three', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   const r = await orbit($, {
     ops: [
@@ -1042,7 +1046,7 @@ test("an ask takes the fleet's next id while another thread holds an open one", 
     items: [{ id: 'o4' }],
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   expect([ await asksShown(ui), w.store.get('ask-counter'), dirs.size ]).toEqual([
     [ 'o5', 'o6' ],
@@ -1079,7 +1083,7 @@ test("a gone session's ask left in the store holds no count", async ($, on) => {
     items: [{ id: 'o8' }],
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   expect(await asksShown(ui)).toEqual([ 'o1' ]);
 });
@@ -1089,7 +1093,7 @@ test('with no open ask anywhere the count starts at 1 again', async ($, on) => {
   lockDirs(on);
   w.store.set('ask-counter', { next: 9 });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   expect(await asksShown(ui)).toEqual([ 'o1' ]);
 });
@@ -1098,7 +1102,7 @@ test('a restart skips an id this thread still draws, a resolved ask dimmed for o
   world(on);
   lockDirs(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await say($, 'go');
   await add($, [ 'push FRM-1', 'yes' ]);
   await orbit($, { ids: [ 'o1' ], op: 'resolve', words: { o1: 'landed' } });

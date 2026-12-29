@@ -15,15 +15,19 @@ export const STALE_MS = 24 * 60 * 60 * 1000;
 // a kept state and a successor link live a week past their last write
 export const KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 export const short = (sid: string) => sid.slice(0, 8);
-export const minutesOf = (ms: number) => Math.round(ms / 60_000);
 
-// an ask, its why, a follow-up or a phase reads at a glance in the narrow board (dima's o60, 22:13)
+// an ask, its why, a follow-up or a phase reads at a glance in the narrow deck (dima's o60, 22:13)
 export const ORBIT_TEXT_MAX = 90;
-// an ask's title is its topic, one line of his herdr board beside its id, kind and tag (a shot read 25 Nov: ~66 letters);
+// an ask's title is its topic, one line of his herdr deck beside its id, kind and tag (a shot read 25 Nov: ~66 letters);
 // its body the fact that decides (FRM-695)
 export const ORBIT_TITLE_WORDS = 7;
 export const ORBIT_TITLE_MAX = 45;
 export const ORBIT_BODY_MAX = 200;
+// a session can't count its own letters, so the caps above are asked for and only these refuse (FRM-729: 344 refusals in two
+// weeks, most 91 to 94 for 90 and about 210 for 200)
+export const ORBIT_TEXT_REFUSED_PAST = 99;
+export const ORBIT_TITLE_WORDS_REFUSED_PAST = 8;
+export const ORBIT_BODY_REFUSED_PAST = 220;
 export const oneLine = (v: unknown) =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
 

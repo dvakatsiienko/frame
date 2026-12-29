@@ -17,7 +17,7 @@ const isFinished = (l) =>
   Boolean(l.items?.length && l.items.every((item) => item.isDone));
 
 /**
- * the lanes a board shows: every one the file holds that has not ended, one card each. of two live cards of one lane the
+ * the lanes a deck shows: every one the file holds that has not ended, one card each. of two live cards of one lane the
  * one that moves is drawn: one not finished over one that is, then one that follows its plan, then the newest
  * @param {any} body the parsed file, or null when it could not be read
  * @returns {Lane[]}
@@ -91,4 +91,26 @@ export function waitLine(published, sid, now) {
   const clock = `${ String(at.getHours()).padStart(2, '0') }:${ String(at.getMinutes()).padStart(2, '0') }`;
 
   return `waiting on **${ who }** since ${ clock }`;
+}
+
+/**
+ * the title a card draws: x writes «<scope> — <ticket> <what>», the pill beside it already says the ticket, and a what that
+ * opens with the scope says it twice, so both leave their room to the card's app
+ * @param {string} title @param {string | undefined} ticket the pill's
+ */
+export function titleShown(title, ticket) {
+  const cut = title.indexOf(' — ');
+  if (cut < 0) return title;
+  const scope = title.slice(0, cut);
+  const rest = title.slice(cut + 3);
+  const words =
+    ticket && rest.startsWith(`${ ticket } `)
+      ? rest.slice(ticket.length + 1)
+      : rest;
+  const after = words.slice(scope.length);
+
+  return words.toLowerCase().startsWith(scope.toLowerCase()) &&
+    /^(?![\p{L}\d-])/u.test(after)
+    ? words
+    : `${ scope } — ${ words }`;
 }

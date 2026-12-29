@@ -5,6 +5,12 @@ import { h_flex, TextView, v_flex } from 'gpui-base';
 import { div, image } from 'gpui-kit';
 import { exec, run, shared, theme } from 'herdr';
 
+import {
+  APPS_BEAT_MS,
+  cardApp,
+  runningApps,
+  stillServed,
+} from './app-links.js';
 import { createCutLines } from './cut-line.js';
 import { createListDrag } from './drag-view.js';
 import {
@@ -15,11 +21,18 @@ import {
   saveOrder,
 } from './glide-order.js';
 import { glideResize } from './glide-size.js';
-import { lanesShown, laneTicket, stepMark, waitLine } from './lanes.js';
+import {
+  lanesShown,
+  laneTicket,
+  stepMark,
+  titleShown,
+  waitLine,
+} from './lanes.js';
 import { bar, line, SIZE } from './look.js';
+import { isWebLink } from './open-path.js';
 import { panelHeader } from './panel-header.js';
 import { stretchedCornerStrip } from './parts.js';
-import { json, LANES, onShelfWrite } from './shelf.js';
+import { json, LANES, onShelfWrite, THREADS } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { ticketUrl } from './ticket-link.js';
 import { tint } from './tint.js';
@@ -42,6 +55,12 @@ const RAIL_PX = 160;
 const CARD_GAP = 6;
 const CARD_RADIUS = 10;
 
+/** @param {Context} cx @param {string} url */
+const openPage = (cx, url) =>
+  cx.spawn(async () => {
+    await exec('open', [ url ]).catch(/** @returns {null} */ () => null);
+  });
+
 /**
  * @param {string} block the layout node glide sizes, the copy's `props.block`
  * @param {import('./glide-order.js').OrderStore} [store] where his order of the cards is kept, herdr's storage
@@ -63,6 +82,7 @@ export function createGlide(block, store = localStorage) {
   let contentPx = 0;
 
   let reads = 0;
+  let isLoaded = false;
   /** @param {Context} cx */
   const read = (cx) =>
     cx.spawn(async (cx) => {
@@ -79,12 +99,45 @@ export function createGlide(block, store = localStorage) {
         return;
       }
       lanes = inHisOrder(lanesShown(body), order);
+      // a panel just loaded asks for the links at once, never a beat later
+      if (!isLoaded) readApps(cx);
+      isLoaded = true;
       // a gone card's height goes with it
       const shown = new Set(lanes.map(keyOf));
 
       for (const key of heights.keys())
         if (!shown.has(key)) heights.delete(key);
       cx.notify();
+    });
+
+  /** the apps the lanes' members serve now @type {import('./app-links.js').AppLink[]} */
+  let apps = [];
+  let isAppsMissed = false;
+  /** @param {Context} cx */
+  const readApps = (cx) =>
+    cx.spawn(async (cx) => {
+      const now =
+        lanes.length > 0 ? await runningApps(await json(THREADS), exec) : [];
+      // one check with no answer keeps the links; a second in a row takes them, since no link stands unproven
+      const isKept = now === null && !isAppsMissed;
+      isAppsMissed = now === null;
+      if (isKept) return;
+      const isSame = JSON.stringify(now ?? []) === JSON.stringify(apps);
+      apps = now ?? [];
+      if (!isSame) cx.notify();
+    });
+  /** a click asks once more: another app may have taken the port since the last beat @param {Context} cx @param {import('./app-links.js').AppLink} app */
+  const openApp = (cx, app) =>
+    cx.spawn(async (cx) => {
+      const now = await stillServed([ app ], exec);
+      // no answer from a busy Mac is no word on the app: the link stays for his next click, the beat judges it
+      if (now === null) return;
+      if (now.length) openPage(cx, app.url);
+      else {
+        // by its pid: a beat since the draw put a new object in its place
+        apps = apps.filter((a) => a.pid !== app.pid || a.port !== app.port);
+        cx.notify();
+      }
     });
 
   const fit = () => {
@@ -128,6 +181,7 @@ export function createGlide(block, store = localStorage) {
     const now = items[ current ];
     const ticketId = laneTicket(l);
     const ticket = ticketUrl(ticketId);
+    const app = cardApp(l, apps);
     /** T7's step row: 22 px at 13, the nigiri for a done step, 🔪 for the one we are on, 🐟 for the rest @param {LaneItem} item @param {number} i */
     const step = (item, i) =>
       h_flex()
@@ -176,7 +230,7 @@ export function createGlide(block, store = localStorage) {
               `glide-title-${ key }`,
               t.foreground,
               14,
-              l.title,
+              titleShown(l.title, ticket ? ticketId : undefined),
             ).font_semibold(),
           )
           .when(Boolean(ticket), (el) =>
@@ -198,11 +252,7 @@ export function createGlide(block, store = localStorage) {
                 .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
                 .on_click((_e, cx) => {
                   cx.stop_propagation();
-                  cx.spawn(async () => {
-                    await exec('open', [ ticket ?? '' ]).catch(
-                      /** @returns {null} */ () => null,
-                    );
-                  });
+                  openPage(cx, ticket ?? '');
                 })
                 .child(ticketId ?? ''),
             ),
@@ -216,17 +266,49 @@ export function createGlide(block, store = localStorage) {
           ),
       )
       .child(
+        // the bar gives the app's link its right end, so a link costs the card no line (his look, 23 Dec); the row stays
+        // the bar's height, the link's taller hit area reaching into the gaps around it
         h_flex()
           .h(8)
+          .gap(10)
           .items_center()
           .child(
-            bar(
-              t,
-              items.length ? (100 * (l.done ?? current)) / items.length : 0,
-              '100%',
-              /** @type {Record<string, any>} */ (t).glide_bar ?? t.working,
-              /** @type {Record<string, any>} */ (t).glide_bar_soft ??
-                t.working,
+            div()
+              .flex_1()
+              .min_w(0)
+              .child(
+                bar(
+                  t,
+                  items.length ? (100 * (l.done ?? current)) / items.length : 0,
+                  '100%',
+                  /** @type {Record<string, any>} */ (t).glide_bar ?? t.working,
+                  /** @type {Record<string, any>} */ (t).glide_bar_soft ??
+                    t.working,
+                ),
+              ),
+          )
+          .when(app !== null, (el) =>
+            el.child(
+              h_flex()
+                .id(`lane-app-${ key }`)
+                .flex_none()
+                .max_w('45%')
+                .h(24)
+                .gap(5)
+                .items_center()
+                .text_size(SIZE.small)
+                .text_color(t.foreground)
+                .cursor_pointer()
+                .hover((st) => st.underline())
+                .tooltip(app ? `${ app.name }, ${ app.url }` : '')
+                .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
+                .on_click((_e, cx) => {
+                  cx.stop_propagation();
+                  if (app && isWebLink(app.url)) openApp(cx, app);
+                })
+                .child(div().flex_none().text_size(11).child('🌐'))
+                .child(line(t.foreground, SIZE.small).child(app?.name ?? ''))
+                .child(div().flex_none().text_color(t.muted).child('↗')),
             ),
           ),
       )
@@ -347,6 +429,7 @@ export function createGlide(block, store = localStorage) {
         },
       });
       onShelfWrite(cx, LANES, read);
+      cx.timer.every(APPS_BEAT_MS, readApps);
     },
 
     render() {

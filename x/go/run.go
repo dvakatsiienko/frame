@@ -1,12 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -25,6 +27,8 @@ type Fail struct {
 	Log    []string
 	// what the verb read before it refused, for an agent to act on
 	Data any
+	// the other side's answer never came whole, so what it did is not known (ghWrite)
+	isLost bool
 }
 
 func (f *Fail) Error() string { return f.Msg }
@@ -37,6 +41,17 @@ func (f *Fail) kind() string {
 		return "refused"
 	}
 	return "external"
+}
+
+// stoodFail is a failure once the verb's main work stands: it opens with what stands, and a next names the way on, never that work again
+func stoodFail(err error, opened string, done any, next string) error {
+	fail, isFail := errors.AsType[*Fail](err)
+	if !isFail {
+		fail = &Fail{Msg: err.Error(), Next: next}
+	}
+	told := *fail
+	told.Msg, told.Data, told.Next = opened+fail.Msg, done, cmp.Or(next, fail.Next)
+	return &told
 }
 
 func usageFail(msg, next string) *Fail { return &Fail{Msg: msg, Next: next, IsUsage: true} }
@@ -53,10 +68,12 @@ type Run struct {
 	ran         int
 	started     time.Time
 	failed      string
-	result      string
-	next        string
-	output      string
-	long        *frame
+	// what a failure left done, in place of the verb's own «nothing was …»
+	stands string
+	result string
+	next   string
+	output string
+	long   *frame
 	// a passthrough verb's stdout is its child's: no envelope, no board, the child's exit code
 	passthrough bool
 	code        int
@@ -140,6 +157,12 @@ func (r *Run) step(name, doing string, work func() (string, error)) error {
 	// bubbletea v2's inline renderer erases its last frame on close, so the program ends on an
 	// empty view and the still line is printed after it, once
 	done := final.(stepModel)
+	// a kill ends the program with no error while the work still runs
+	if !done.done {
+		cut := &Fail{Msg: "cut off before it ended", Next: "x " + r.verb.Name}
+		fmt.Println(model.finish("", cut, time.Since(model.started)))
+		return cut
+	}
 	fmt.Println(done.line)
 	return done.err
 }
@@ -189,9 +212,27 @@ func clip(text string, width int) string {
 	return lipgloss.NewStyle().MaxWidth(width-1).Render(text) + "…"
 }
 
+// wrapped is a line to be read or copied whole, over as many rows as it takes
+func wrapped(text string, width int) []string {
+	return strings.Split(lipgloss.Wrap(text, width, ""), "\n")
+}
+
+// printable shows a control character as its escape: a file's name or a commit's subject can hold one that redraws the board
+func printable(text string) string {
+	var shown strings.Builder
+	for _, r := range text {
+		if r != '\n' && unicode.IsControl(r) {
+			fmt.Fprintf(&shown, "\\x%02x", r)
+		} else {
+			shown.WriteRune(r)
+		}
+	}
+	return shown.String()
+}
+
 // Show prints rows inside the open board, indented under the step names
 func (r *Run) Show(lines []string, indent int) {
-	if !r.human {
+	if !r.human || len(lines) == 0 {
 		return
 	}
 	fmt.Println(r.board.row(""))

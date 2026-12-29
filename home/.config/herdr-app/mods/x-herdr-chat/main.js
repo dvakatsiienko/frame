@@ -33,6 +33,7 @@ import { LOOK_KEY, lookOf } from './chat-look.js';
 import { createCodeBlocks } from './code-block.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
+import { createDrawnStamp } from './drawn-stamp.js';
 import { loadEmoji } from './emoji.js';
 import { createFindBar } from './find-bar.js';
 import { hitOffset } from './find.js';
@@ -57,12 +58,13 @@ import { createQuill } from './quill-view.js';
 import { createReactPicks, SEVEN_CLOSED_AT } from './react-picks.js';
 import { sevenView } from './react-seven.js';
 import { emojisOn } from './reactions.js';
+import { createRelayNames } from './relay-names.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
 import { createSentPictures, SENT_DIR } from './sent-pictures.js';
 import { createAppliedSync, readSettings, settingsDir } from './settings-io.js';
 import { createSettingsWindow } from './settings-window.js';
-import { JOINS_DIR } from './shelf-paths.js';
+import { JOINS_DIR, SESSIONS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import { isShownIn, shownThread } from './shown.js';
 import { createTabMember } from './tab-loop.js';
@@ -137,6 +139,8 @@ export default class Chat extends View {
   /** each row as drawn, and the rows the list shows of the model's */
   /** a reply's code blocks: herdr's editor under each, its state made outside a render */
   codeBlocks = createCodeBlocks();
+  /** says once that this start drew a thread */
+  drawnStamp = createDrawnStamp();
   /** find in the chat (slice 6): the bar and the search the rows mark */
   findBar = createFindBar({
     focusQuill:  () => this.quill.focus(),
@@ -181,6 +185,7 @@ export default class Chat extends View {
     room:         () => this.list.room(),
     sent:         this.sent,
     sideNotes:    () => this.feed.sideNotes(),
+    unloaded:     () => this.sendPath.unloaded(),
     withoutNotes: (row) => {
       const file = this.feed.file();
 
@@ -196,14 +201,15 @@ export default class Chat extends View {
     loadEarlier: (cx) => this.feed.loadEarlier(cx),
     noteClicked: (id, at) => this.heard.noteClicked(id, at),
     noteShutBy:  (at) => this.quillMini.shutBy(at),
+    opening:     () => this.feed.opening(),
     openNote:    (id, at, cx) => this.quillMini.openNote(id, at, cx),
     pictures:    this.pictures,
     quillMini:   (t) => this.quillMini.view(t),
     react:       (row, press) => this.picks.open(row, press),
-    reader:      () => this.feed.reader(),
     rows:        this.rows,
     say:         (note, cx) => this.say(note, cx),
     threadName:  () => this.threadName(),
+    takeBack:    (id, cx, done) => this.sendPath.takeBackWaiting(id, cx, done),
     unsend:      (queued, cx, done) => this.sendPath.unsend(queued, cx, done),
   });
   model = createRowModel();
@@ -260,6 +266,7 @@ export default class Chat extends View {
     attachments:  this.quill.attachments,
     editorMode:   () => this.claudeSettings?.editorMode,
     fileNow:      (file) => this.feed.fileNow(file),
+    picturesLeft: (cx) => this.feed.makePictures(cx),
     notePulled:   (file, words) => this.notes.pulled(file, words),
     pushed:       (text, at) => this.model.pushed(text, at),
     quillBox:     () => this.quill.box(),
@@ -290,8 +297,13 @@ export default class Chat extends View {
       if (this.findBar.find.state.isOpen)
         this.findBar.find.recount(this.rows.shown(this.model.rows, this.look));
     },
-    pickers:  this.pickers,
-    quill:    this.quill,
+    pickers:    this.pickers,
+    quill:      this.quill,
+    relayNames: createRelayNames({
+      readSession: (pid) =>
+        readTextFile(`${ home() }/${ SESSIONS_DIR }/${ pid }.json`),
+      store: localStorage,
+    }),
     rows:     this.rows,
     sendPath: this.sendPath,
     sent:     this.sent,
@@ -318,6 +330,7 @@ export default class Chat extends View {
     sendNote:    (id, back, cx) =>
       this.sendPath.sendNote(this.notes, id, back, cx),
     settle:     (cx) => this.feed.settleNotes(cx),
+    store:      localStorage,
     tab:        this.tab,
     thread:     () => this.feed.file(),
     threadName: () => this.threadName(),
@@ -340,8 +353,8 @@ export default class Chat extends View {
   });
   /** a picture's open button starts CleanShot's annotate, else Preview (`chatter.pictures.cleanshot`) */
   isCleanShot = true;
-  isCmdHeld = false;
 
+  isCmdHeld = false;
   /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
   isShowMore = true;
   /** his chat look (chat-look.js), read each render */
@@ -413,6 +426,7 @@ export default class Chat extends View {
     this.pickers.clear();
     this.sendPath.hold.cancel();
     this.quill.showDraft();
+    this.quillMini.comeBack();
     this.list.reset();
   }
 
@@ -613,6 +627,7 @@ export default class Chat extends View {
     } else root.child(emptyView(t, error ?? this.emptyLine()));
     this.opening.hide();
     if (!this.feed.file() || !this.quill.box()) return root;
+    if (this.feed.isRead()) this.drawnStamp.tell(_cx);
     const column = this.list.column();
     if (this.note) root.child(noteLine(this.note, t.muted, column));
     const pickNote = this.pickers.note();

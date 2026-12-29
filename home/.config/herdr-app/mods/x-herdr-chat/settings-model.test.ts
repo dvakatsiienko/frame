@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
+import {
+  DARK_AFTER_ROW,
+  DARK_ROW,
+} from '../x-herdr-fleet-stats/dark-screens.js';
+import { HOLD_ROW } from '../x-herdr-fleet-stats/mac-hold.js';
 import { orbitNoteDefaults, pages, rowWords } from './settings-model.js';
 import { settingsText } from './settings-store.js';
 import '../_shared/emoji-fixture.ts';
@@ -88,8 +93,8 @@ test('the 🔥 keep hot default lands in the shelf file x-mod-stash reads', () =
   ]);
 });
 
-// FRM-767: AFK by itself lands switched off, going off by itself on
-test('the AFK rows: its grace, on by itself and after how long, off by itself', () => {
+// FRM-767: AFK by itself lands switched off, going off by itself on; FRM-784: the Mac locks as ever until he says so
+test('the AFK rows: its grace, on by itself and after how long, off by itself, the Mac kept open, the screens dark, the sounds', () => {
   const group = pages
     .flatMap((p) => p.groups)
     .find((g) => g.heading === '💨 afk');
@@ -98,6 +103,11 @@ test('the AFK rows: its grace, on by itself and after how long, off by itself', 
     [ 'stash.afk.clock.on', 'toggle', false ],
     [ 'stash.afk.clock.minutes', 'number', 10 ],
     [ 'stash.afk.clock.off', 'toggle', true ],
+    [ HOLD_ROW, 'toggle', false ],
+    [ DARK_ROW, 'toggle', false ],
+    [ DARK_AFTER_ROW, 'number', 30 ],
+    [ 'stash.afk.sounds-follow', 'toggle', true ],
+    [ 'stash.afk.quiets-after', 'number', 30 ],
   ]);
 });
 

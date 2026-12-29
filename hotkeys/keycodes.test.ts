@@ -38,7 +38,7 @@ describe('the carbon keycode table', () => {
 const boardPath = join(homedir(), 'projects/bytes/apps/chords/src/keyboard.ts');
 const hasBoard = existsSync(boardPath);
 
-// vitest's agent reporter drops console output, so the line goes to stderr itself
+// the line goes to stderr itself, past any reporter
 if (!hasBoard) {
   writeSync(2, `SKIPPED: the board's caps are unchecked, no ${ boardPath }\n`);
 }

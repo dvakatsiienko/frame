@@ -19,7 +19,7 @@ bun skill:evergreen-apps
 ```
 
 the lanes, one line each; a quiet lane prints nothing:
-- **renovate** — `node ~/frame/_clio/script/evergreen-renovate.ts [--json]` prints one row per pr (tier, age, ci, the moves; on a major the peer verdict and the previous major's date), the rules it encodes: tier from the branch (`renovate/<pkg>-<major>.x` = major; grouped titles say `patch` / `minor`), age from `createdAt`, ci from `statusCheckRollup`; the dashboard's vulnerability and abandoned sections are digest lines, and a dashboard untouched for a day is a ⚠️ card first: renovate stopped (the boot digest reds it too)
+- **renovate** — `bun ~/frame/_clio/script/evergreen-renovate.ts [--json]` prints one row per pr (tier, age, ci, the moves; on a major the peer verdict and the previous major's date), the rules it encodes: tier from the branch (`renovate/<pkg>-<major>.x` = major; grouped titles say `patch` / `minor`), age from `createdAt`, ci from `statusCheckRollup`; the dashboard's vulnerability and abandoned sections are digest lines, and a dashboard untouched for a day is a ⚠️ card first: renovate stopped (the boot digest reds it too)
 - **outdated** — the truth the bot is judged against: after a round every repo package is current (dima, 2026-10-28); exit 1 means rows behind, never a failure
 - **brew** — the same digest; brew itself too: a major is a digest line (auto-update once jumped 4 → 7 unseen)
 - **bun -g** — every global's notes over the range, read like renovate's
@@ -73,7 +73,7 @@ between. a release post on the project's blog beats the github release body when
   we run — a deprecated or advised one is a card line, «a yank is not a cve, and a cve needs no yank»
   (borrowed from dependency-doctor, 2026-10-20)
 - **since last major** — on every major card, one clause: `<prev major> shipped <yyyy-mm-dd>, <n> months ago` (dima 2026-09-09, «for curiosity»). npm: `npm view <pkg> time --json`; others: the project's release page
-- **machine** — on a bun / node / biome major, also grep our own repos for the cli flags we pass (`grep -rn 'bun -' home/.claude _clio script` and the bytes scripts). then `packageManager`, `engines.node`, a cli he runs by hand, a brew formula. the
+- **machine** — on a bun / node / oxc major, also grep our own repos for the cli flags we pass (`grep -rn 'bun -' home/.claude _clio script` and the bytes scripts). then `packageManager`, `engines.node`, a cli he runs by hand, a brew formula. the
   repo can be green and his shell still broken
 - **🌟 or 🟠** — his taste: a **rewrite** (zig → rust, a new bundler
   core), a **perf claim with numbers**, a **new capability** he could use → 🌟 with a `🔬 deep`

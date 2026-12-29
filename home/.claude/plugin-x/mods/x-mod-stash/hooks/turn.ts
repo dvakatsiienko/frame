@@ -26,6 +26,8 @@ type TurnState = {
   pinged:      boolean;
   isBackOwed:  boolean;
   turnAfk?:    boolean;
+  // the «afk off» this session took itself, by when he typed: its own line says it
+  offHeardAt:  number;
   afkBy?:      StashTurn[ 'afkBy' ];
   awayBy?:     StashTurn[ 'awayBy' ];
   turnTools:   number;
@@ -44,6 +46,7 @@ const loaded = (): TurnState => ({
   isUserTurn:  false,
   isWorkTurn:  false,
   isWrapAsked: false,
+  offHeardAt:  0,
   pinged:      false,
   turnAfk:     undefined,
   turnTools:   0,
@@ -95,6 +98,9 @@ export function takeBackOwed() {
 // a turn that took it and never ran owes it again
 export const oweBack = () => {
   state.isBackOwed = true;
+};
+export const hearOff = (at: number) => {
+  state.offHeardAt = at;
 };
 export const markWork = () => {
   state.isWorkTurn = true;
@@ -187,16 +193,23 @@ export async function isTurnBusy($: EngineInterface) {
 }
 
 // every turn starts here: dima's and a peer's through prompt.submit, the mod's own through selfSubmit; `prepare` is the
-// wiring's share, answering who holds 💨 when dima is afk
+// wiring's share, answering who holds 💨 when dima is afk, or when it went off
 export async function startTurn(
   $: EngineInterface,
   isUser: boolean,
   isPing: boolean,
-  prepare: () => Promise<Away>,
+  prepare: () => Promise<Presence>,
 ) {
+  // a seat that ran no turn while he was away knew nothing of it: 💨 went off after its last end
+  const idleSince = state.isBusy ? undefined : state.endedAt;
   beginTurn(isUser, isPing);
-  const isUntold = state.turnAfk === true || state.isBackOwed;
-  const away = await prepare();
+  const { away, offAt } = await prepare();
+  const isUntold =
+    state.turnAfk === true ||
+    state.isBackOwed ||
+    (idleSince !== undefined &&
+      offAt !== undefined &&
+      offAt > Math.max(idleSince, state.offHeardAt));
   setTurnAfk(away);
   // 💨 went off between turns: owed until a prompt or a tool step can say so, since the mod's own turns carry no note
   state.isBackOwed = !away && isUntold;
@@ -211,7 +224,7 @@ export async function selfSubmit(
   reason: TurnModReason,
   text: string,
   isPing: boolean,
-  prepare: () => Promise<Away>,
+  prepare: () => Promise<Presence>,
 ): Promise<SubmitOutcome> {
   // a throw in the turn's start (a store read past its lock) is a refusal too: the turn it marked busy goes idle
   try {
@@ -243,4 +256,5 @@ export async function selfSubmit(
 }
 
 type Away = { by?: StashTurn[ 'awayBy' ] } | undefined;
+type Presence = { away: Away; offAt?: number };
 export type SubmitOutcome = 'landed' | 'dropped' | 'refused';

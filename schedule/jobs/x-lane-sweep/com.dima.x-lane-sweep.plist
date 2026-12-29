@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  🧹 x-lane-sweep — once a day, removes the worktrees and branches finished lanes left in frame and bytes.
+
+  - why — finished lanes left their folders and branches behind, and they piled up fast (FRM-788:W1)
+  - runs — `x lane decamp` with its sweep, apply and record flags, once in each repo; what is saved nowhere else stays, named
+  - schedule — 13:20 every day; a slept run comes at the next wake
+  - 📌 to keep a tree: `git worktree lock <path>`. a removed branch comes back by the tip its line prints: `git branch <name> <tip>`
+  - output — ~/.local/state/x/lane-sweep.log; its last run, green or red, a row a repo, in ~/.local/state/x/lane-sweep.json
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dima.x-lane-sweep</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-lc</string>
+        <string>for r in ~/frame ~/projects/bytes; do date -u +"%FT%TZ $r"; (cd $r &amp;&amp; x lane decamp --sweep --apply --record --json); done</string>
+    </array>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>13</integer>
+        <key>Minute</key>
+        <integer>20</integer>
+    </dict>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <key>StandardOutPath</key>
+    <string>/Users/dima/.local/state/x/lane-sweep.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dima/.local/state/x/lane-sweep.log</string>
+</dict>
+</plist>

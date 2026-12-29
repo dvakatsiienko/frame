@@ -10,7 +10,7 @@ description: Load EVERY time you write, edit, or review Go in any repo — a .go
 
 ## The gate — run it, the hooks never do
 
-frame's commit hooks run oxlint, oxc-polish, tsc and vitest; none of them reads Go. Before every commit, in the
+frame's commit hooks run oxlint, oxc-polish, tsc and tests; none of them reads Go. Before every commit, in the
 module dir:
 
 ```bash
@@ -18,7 +18,7 @@ gofmt -l .                 # prints nothing, or run gofmt -w on what it names
 go vet ./...
 staticcheck ./...          # brew, built with the module's go — see below
 go fix -diff ./...         # the modernizer: SplitSeq, errors.AsType, min/max, range-over-int
-go test -count=1 ./...     # frame's x/go: bun x-go:gate (all five) or bun x-go:test, in the vm vm-go-test (the mac when it is down);
+go test -count=1 ./...     # frame's x/go: bun x-go:gate (all five) or bun x-go:test; green today: no run (TEST_CPU_BUDGET_AGAIN=1)
                            # one test: ../../script/test-vm-go.sh go test -run <Test> ./... from x/go
 ```
 

@@ -2,7 +2,9 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"os/exec"
@@ -17,10 +19,10 @@ import (
 // the handoff store: a flat dir of CSTs, named by one grammar (script/lib/handoff-names.json holds its
 // cases). nothing here deletes by age — a stale CST is dima's to see and decide about
 
-var audiences = []string{"any", "cc", "clio", "crow", "codie", "cloud-chat", "designer", "sixth-sense"}
+var audiences = []string{"any", "cc", "clio", "crow", "codie", "designer", "sixth-sense", "tilde"}
 
 // read-both: an old CST stays addressed to its old audience (never «any»), so no new reader pulls it
-var pastAudiences = []string{"ccli", "cclio", "ccrow", "coder", "cw", "verifier"} // read-both
+var pastAudiences = []string{"ccli", "cclio", "ccrow", "cloud-chat", "coder", "cw", "verifier"} // read-both
 
 func knownAudience(token string) bool {
 	return slices.Contains(audiences, token) || slices.Contains(pastAudiences, token)
@@ -59,7 +61,7 @@ func storeRoot() string {
 	if home := passwdHome(); os.Getenv("X_TEST") != "" && (home == "" || dirHolds(root, filepath.Join(home, ".claude", "shelf", "handoffs"))) {
 		panic("the real handoff store under X_TEST: set HANDOFF_STORE_ROOT or HOME to a temp dir")
 	}
-	return root
+	return filepath.Clean(root)
 }
 
 // the home the account owns, read from the user database, so a test's HOME cannot stand in for it
@@ -167,10 +169,19 @@ func audienceOr(token string) string {
 // a file addressed to another agent is never pulled by accident
 func readableBy(audience, reader string) bool { return audience == "any" || audience == reader }
 
-func listStore(root string) []stored {
+// listStore answers empty only for a store that is not there yet: its folder is missing while the shelf over it stands. a folder
+// that does not read, or a shelf or a store that is a link to nothing, is an error, never «clean»
+func listStore(root string) ([]stored, error) {
 	found, err := os.ReadDir(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		_, link := os.Lstat(root)
+		_, shelf := os.Stat(filepath.Dir(root))
+		if link != nil && shelf == nil {
+			return nil, nil
+		}
+	}
 	if err != nil {
-		return nil
+		return nil, unreadStore(err)
 	}
 	var entries []stored
 	for _, one := range found {
@@ -180,13 +191,20 @@ func listStore(root string) []stored {
 		}
 		// the store is shared: a file can vanish between the read and the stat, another thread pulled it
 		info, err := one.Info()
-		if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
+		}
+		if err != nil {
+			return nil, unreadStore(err)
 		}
 		entries = append(entries, stored{parsed, one.Name(), filepath.Join(root, one.Name()), info.ModTime(), info.Size()})
 	}
 	slices.SortStableFunc(entries, func(a, b stored) int { return b.mtime.Compare(a.mtime) })
-	return entries
+	return entries, nil
+}
+
+func unreadStore(err error) *Fail {
+	return &Fail{Msg: "the handoff store does not read, so what waits in it is not known: " + err.Error(), Next: "ls -la " + quote(filepath.Dir(storeRoot()))}
 }
 
 type age struct {
@@ -307,10 +325,11 @@ func utcStamp(at time.Time) string { return at.UTC().Format("20060102T150405Z") 
 
 // a file another thread already pulled is gone, which is all a removal wanted
 func discardIfThere(path string) error {
-	if _, err := os.Stat(path); os.IsNotExist(err) {
+	err := discard(path)
+	if _, gone := os.Lstat(path); errors.Is(gone, fs.ErrNotExist) {
 		return nil
 	}
-	return discard(path)
+	return err
 }
 
 // a pulled CST goes to the macos trash, so it stays recoverable; a test run never fills the trash
@@ -320,6 +339,9 @@ func discard(path string) error {
 	}
 	if out, err := exec.Command("trash", path).CombinedOutput(); err != nil {
 		return fmt.Errorf("trash %s: %v %s", path, err, strings.TrimSpace(string(out)))
+	}
+	if exists(path) {
+		return fmt.Errorf("trash %s answered with no error and left the file where it was", path)
 	}
 	return nil
 }

@@ -15,7 +15,7 @@ member's own orbit ask.
 - **clio**
   - talks to dima and every member
   - hears from all
-  - lands as: the board in dima's tab
+  - lands as: the deck in dima's tab
 - **🪽 wing** — clio in a second thread: talks to dima, the main and any member its chore needs; lands as: its tab, a closing report to the main at its halt, then main archives it
 - **🪼 tilde** — the lane coordinator beside every side or quick lane
   - talks to clio and its lanes' members, never to dima unasked
@@ -37,7 +37,7 @@ member's own orbit ask.
   - lands as: the canvas link, one line per take
 - **duet** — a mini clio, dima's app (dima, 2026-12-14)
   - talks to any thread by a cross-session message to its Remote Control name
-  - hears back typed into Duet's window and sent by `x:drive-desktop`'s `duet-send.sh`
+  - hears back typed into Duet's window and sent by `x:drive-desktop`'s script
   - the loop runs itself, back and forth until the job is done: no side waits for dima to relay
   - a batch of jobs from Duet joins clio's flyway, one line each, solved in order, never all at once (dima, 2026-12-14)
 - **fork** (of a member)

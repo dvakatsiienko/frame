@@ -6,7 +6,7 @@ import (
 )
 
 func brakeStep(r *Run, d *mergeDecision, trunk string) (brake string, err error) {
-	err = r.Step("brake", "looking for a revert of a merge-auto merge in 7 days", func() (string, error) {
+	err = r.Step("brake", "looking for a revert of a land-on-main merge in 7 days", func() (string, error) {
 		var err error
 		var kind string
 		brake, kind, err = brakeOn(d.Repo, trunk, d.PR)

@@ -21,11 +21,11 @@ var modDir = regexp.MustCompile(`^home/\.claude/plugin-x/mods/[^/]+/`)
 // the commit hook only reports (lefthook must never rewrite files it holds aside), so the
 // format runs here, before staging, on the named paths alone; a failure is left for the hook to name
 func format(tree string, paths []string) string {
-	polish := filepath.Join(tree, polishBin)
-	if len(paths) == 0 || !exists(filepath.Join(tree, polishConfig)) || !exists(polish) {
+	if len(paths) == 0 || !exists(filepath.Join(tree, polishConfig)) || !exists(filepath.Join(tree, polishBin)) {
 		return "no oxc-polish here, skipped"
 	}
-	_, _ = run(tree, nil, "", polish, paths...)
+	// `bun x --bun` reaches the oxfmt it starts, whose shebang names node; the bin run by its path does not
+	_, _ = run(tree, nil, "", "bun", append([]string{"x", "--bun", "--no-install", "oxc-polish"}, paths...)...)
 	return "oxc-polish on " + plural(len(paths), "path")
 }
 
@@ -63,7 +63,13 @@ type ciJob struct {
 // a direct commit on main reaches ci only after the push, so the jobs ci.yml runs for the
 // touched paths run here first: main went red twice on 10-07 from commits ci never saw
 func runCI(tree string, paths, indexEnv []string) (string, error) {
-	jobs := ciJobs(tree, paths)
+	// a folder or a glob owes the suites of the files it takes; a path is read as named too
+	changed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, gitSpecs(tree, paths...)...)...)
+	if err != nil {
+		return "", &Fail{Msg: "git could not list the staged files, so the suites they owe are not known: " + err.Error(), Next: "git status"}
+	}
+	taken := strings.FieldsFunc(string(changed), func(r rune) bool { return r == 0 })
+	jobs := ciJobs(tree, append(taken, paths...))
 	if len(jobs) == 0 {
 		return "no suite at commit for these paths; a go module a piece task reads runs at the piece's end", nil
 	}
@@ -202,10 +208,17 @@ func quoteOnlyInCode(text, quote string) bool {
 	return found
 }
 
+func quotesStep(r *Run, tree string, call commitCall, paths, dryIndex []string, again string) error {
+	return r.Step("quotes", "dima's quoted lines in memory, skill and rules files", func() (string, error) {
+		said, err := quotesKept(call.message, call.msgFile, again, paths)
+		return said, withHookReds(err, tree, call.message, paths, dryIndex)
+	})
+}
+
 // a «» line of dima's in a memory file twice went through as «not his» (2026-10-15), so a gone one stops the commit
-func quotesKept(message, msgFile string, paths []string) (string, error) {
+func quotesKept(message, msgFile, again string, paths []string) (string, error) {
 	// the named paths, never only those on disk: a moved file's old path carries the quotes HEAD holds
-	staged, err := mustGit("quotes", append([]string{"diff", "--cached", "--name-only", "--"}, paths...)...)
+	staged, err := mustGit("quotes", append([]string{"diff", "--cached", "--name-only", "--"}, gitSpecs("", paths...)...)...)
 	if err != nil {
 		return "", err
 	}
@@ -243,7 +256,7 @@ func quotesKept(message, msgFile string, paths []string) (string, error) {
 		return "quotes: shown — " + summary[1] + " gone quotes passed", nil
 	}
 	return "", &Fail{Refused: true, Msg: "a quote of dima's changed or went; show him each line, then add a line holding only quotes: shown to the message file:\n" + checked.out,
-		Next: "printf '\\nquotes: shown\\n' >> " + msgFile + " && x lane commit " + msgFile + " -- <paths>"}
+		Next: "printf '\\nquotes: shown\\n' >> " + quote(msgFile) + " && " + again}
 }
 
 // a bun, pnpm or turbo typecheck/test call on a run line, frame's `test:commit` its test; a comment or a `mods:test` never matches
@@ -356,25 +369,30 @@ func packageScripts(tree string) map[string]string {
 
 // the copy the commit reads in the message's place, when it stamps ftr: none; the caller removes it
 func ftrMessage(r *Run, tree, message string, paths []string) (copied string, err error) {
-	err = r.Step("ftr", "an app's code staged without its FTR.md", func() (string, error) {
-		raw, err := os.ReadFile(message)
-		if err != nil {
-			return "", err
-		}
-		missing := ftrMissing(tree, paths)
-		if len(missing) == 0 || ftrNone.Match(raw) {
-			return "nothing to add", nil
-		}
-		// the caller's file stays as written; the commit reads a copy beside the index
-		gitDir, err := mustGitIn(tree, "rev-parse", "rev-parse", "--path-format=absolute", "--git-dir")
-		if err != nil {
-			return "", err
-		}
-		copied = filepath.Join(gitDir, fmt.Sprintf("x-msg-%d", os.Getpid()))
-		if err := os.WriteFile(copied, []byte(withFtrNone(string(raw))), 0o600); err != nil {
-			return "", err
-		}
-		return "ftr: none added, " + strings.Join(missing, ", ") + " unchanged", nil
+	err = r.Step("ftr", "an app's code staged without its FTR.md", func() (said string, err error) {
+		copied, said, err = ftrStamped(tree, message, paths)
+		return said, err
 	})
 	return copied, err
+}
+
+func ftrStamped(tree, message string, paths []string) (copied, said string, err error) {
+	raw, err := os.ReadFile(message)
+	if err != nil {
+		return "", "", err
+	}
+	missing := ftrMissing(tree, paths)
+	if len(missing) == 0 || ftrNone.Match(raw) {
+		return "", "nothing to add", nil
+	}
+	// the caller's file stays as written; the commit reads a copy beside the index
+	gitDir, err := mustGitIn(tree, "rev-parse", "rev-parse", "--path-format=absolute", "--git-dir")
+	if err != nil {
+		return "", "", err
+	}
+	copied = filepath.Join(gitDir, fmt.Sprintf("x-msg-%d", os.Getpid()))
+	if err := os.WriteFile(copied, []byte(withFtrNone(string(raw))), 0o600); err != nil {
+		return "", "", err
+	}
+	return copied, "ftr: none added, " + strings.Join(missing, ", ") + " unchanged", nil
 }

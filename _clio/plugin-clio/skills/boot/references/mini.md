@@ -1,6 +1,6 @@
 # mini mode — `/clio:boot mini`
 
-the light boot: no cst ingest, no lanes. same silence, one opening message; the inbox is parsed only on his ask (item 2).
+the light boot: no cst ingest, no lanes. same silence, one opening message of one topic, the rest in the board file (`SKILL.md` § 8); the inbox is parsed only on his ask (item 2).
 
 **an eject from the main flow, and the economy boot** (dima, 2026-11-22; a weekly-near-cap day, or a few questions and a stop): solve what he raises; global plans hold.
 - the handoffs are the next day's plan, never followed; groomed freely (tweak, sort, plan, grill)
@@ -8,7 +8,7 @@ the light boot: no cst ingest, no lanes. same silence, one opening message; the 
 - always ends in halt mini, even on a bare «halt»: the handoff is extended, never replaced
 - **🐦‍⬛ crow** starts only on his ask (a full boot starts her as usual); her digest FAIL is expected: one board line, never a stop
 - no lane unless really needed; a **⭐ starry** only on a prepped batch, offered once chores pile up
-- a no-work day pauses the clocks on his word: `bun date-gates:push <days>` (`SKILL.md` step 5) moves every date of ours; calendar-bound lines stay
+- a no-work day moves every date of ours by itself: `bun date-gates:push --all` (`SKILL.md` step 5), told in one line; calendar-bound lines stay
 
 1. healthcheck (`SKILL.md` step 1; every step named here is there)
 1.5. the changedetector review opens the board: every watch the digest names as changed is read (a `helper` card for 10+), a closed one removed (`x-changedetector:watch-remove`), and each change in an area we work in carries a CTA, what we could change on our surfaces, as an orbit ask (dima, 2026-11-29)

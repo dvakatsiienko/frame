@@ -1,4 +1,4 @@
-// craft-fleet-flow stage 8: an In Progress ticket either closes or has a reason to stay: the label `needs human`, an open blocked-by, or an open step on a running glide card; one moved back to Todo keeps a dated door
+// craft-fleet-flow stage 8: an In Progress ticket either closes or has a reason to stay: the label `needs human` with a dated `⏰ due:` comment, an open blocked-by, or an open step on a running glide card; one moved back to Todo keeps a dated door
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -55,7 +55,7 @@ function builtSteps(): Map<string, string> {
   const steps = new Map<string, { all: number; ticked: number }>();
   const lanes = join(process.env.HOME ?? '', '.local/state/x/lanes');
 
-  for (const lane of existsSync(lanes) ? readdirSync(lanes) : []) {
+  for (const lane of existsSync(lanes) ? readdirSync(lanes).sort() : []) {
     const plan = join(lanes, lane, 'lane-plan.md');
     if (!existsSync(plan)) continue;
 
@@ -85,27 +85,47 @@ if (!listed) {
   process.exit(1);
 }
 const ids = listed.map((t) => t.id);
-const tickets = ids.length ? read([ 'read', ...ids, '--relations' ]) : [];
+const tickets = ids.length
+  ? read([ 'read', ...ids, '--relations', '--comments' ])
+  : [];
 if (!tickets) {
   console.log('🔴 In Progress tickets unread, the net not run');
   process.exit(1);
 }
 const glide = glideTickets();
 let reds = 0;
+const today = new Date().toISOString().slice(0, 10);
+// the newest door comment and the day it names
+function doorOf(bodies: string[]) {
+  const door = bodies.findLast((body) => /^(⏰|🚪)/.test(body));
+
+  return { by: door?.match(/by (\d{4}-\d{2}-\d{2})/)?.[ 1 ], door };
+}
 
 for (const t of tickets) {
-  const stay = t.labels?.includes('needs human')
-    ? 'needs human'
-    : t.relations?.some(
-          (r) =>
-            r.type === 'blocked by' &&
-            r.state !== 'Done' &&
-            r.state !== 'Canceled',
-        )
-      ? 'blocked by'
-      : glide.has(t.id)
-        ? 'a glide step'
-        : undefined;
+  // the label alone let a ticket sit for days after his answer was in
+  if (t.labels?.includes('needs human')) {
+    const { by, door } = doorOf((t.comments ?? []).map((c) => c.body));
+    if (by && by >= today)
+      console.log(
+        `🟢 ${ t.id }: needs human by ${ by }, did he answer already? ${ door?.split('\n')[ 0 ]?.slice(0, 160) }`,
+      );
+    else {
+      reds++;
+      console.log(
+        `🔴 ${ t.id }: needs human, ${ by ? `its date passed ${ by }` : 'no date' }: search his words for the answer; in → the label goes and the work starts; not in → ask him in orbit and comment «⏰ due: <what he owes> by <date>»`,
+      );
+    }
+    continue;
+  }
+  const stay = t.relations?.some(
+    (r) =>
+      r.type === 'blocked by' && r.state !== 'Done' && r.state !== 'Canceled',
+  )
+    ? 'blocked by'
+    : glide.has(t.id)
+      ? 'a glide step'
+      : undefined;
   if (stay) console.log(`🟢 ${ t.id }: ${ stay }`);
   else {
     reds++;
@@ -125,7 +145,6 @@ if (!todoList || !todo) {
   console.log('🔴 Todo tickets unread, the moved-back half not run');
   process.exit(1);
 }
-const today = new Date().toISOString().slice(0, 10);
 const built = builtSteps();
 const skipped: string[] = [];
 // a wisp stash keeps only open lines: a fixed one leaves the turn its fix lands (FRM-671); his wish block and the sign block stay as written
@@ -161,11 +180,19 @@ for (const t of todo) {
     }
   const bodies = (t.comments ?? []).map((c) => c.body);
   const moved = bodies.findLastIndex((body) => /^(↩️|⏳)/.test(body));
-  const door = bodies
-    .slice(moved + 1)
-    .findLast((body) => /^(⏰|🚪)/.test(body));
+  const { by, door } = doorOf(bodies.slice(moved + 1));
   const work = built.get(t.id);
   if (moved === -1 && !door) {
+    if (
+      t.labels?.includes('needs human') &&
+      !t.labels.some((l) => l === 'someday' || l === 'snoozed')
+    ) {
+      reds++;
+      console.log(
+        `🔴 ${ t.id }: Todo, needs human, no date: search his words for the answer, else comment «⏰ due: <what he owes> by <date>»`,
+      );
+      continue;
+    }
     if (work && !glide.has(t.id)) {
       reds++;
       console.log(
@@ -180,7 +207,6 @@ for (const t of todo) {
     else skipped.push(t.id);
     continue;
   }
-  const by = door?.match(/by (\d{4}-\d{2}-\d{2})/)?.[ 1 ];
   // the door's words print every siesta, since what it waits on can happen long before its date
   if (by && by >= today)
     console.log(

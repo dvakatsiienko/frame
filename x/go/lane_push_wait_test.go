@@ -43,7 +43,8 @@ func TestPushWaitsForTheFirstFinishedRunThatHoldsItsSha(t *testing.T) {
 			server, _ := fakeGithub(t, map[string]string{
 				repoPath + "/pulls":                         c.pr,
 				repoPath + "/actions/workflows/ci.yml/runs": `{"workflow_runs":[` + strings.Join(c.runs, ",") + `]}`,
-				repoPath + "/actions/runs/7/jobs":           `{"jobs":[{"name":"check","conclusion":"success"},{"name":"Test x","conclusion":"failure"}]}`,
+				repoPath + "/actions/runs/7/jobs":           `{"jobs":[{"name":"check","conclusion":"success"},{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"setup","conclusion":"success"},{"name":"Test x","conclusion":"failure"}]}]}`,
+				repoPath + "/actions/jobs/12/logs":          read(t, "testdata/ci-logs/test-x-red.log"),
 			})
 			env := []string{"X_GITHUB_URL=" + server.URL, "X_KEYS=" + keysFixture(t, map[string]string{"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder"}), "X_CI_WAIT=50ms", "X_CI_POLL=10ms"}
 
@@ -51,6 +52,9 @@ func TestPushWaitsForTheFirstFinishedRunThatHoldsItsSha(t *testing.T) {
 
 			if got.code != c.code || !strings.Contains(got.stdout, c.says) {
 				t.Errorf("exit %d, want %d saying %q:\n%s", got.code, c.code, c.says, got.stdout)
+			}
+			if isRed := strings.Contains(got.stderr, "✗ Test x › Test x\n") && strings.Contains(got.stderr, "--- FAIL: TestALandingNamesATreeThatStayed"); isRed != (c.says == "Test x") {
+				t.Errorf("prints the red job's own lines: %v\n%s", isRed, got.stderr)
 			}
 		})
 	}

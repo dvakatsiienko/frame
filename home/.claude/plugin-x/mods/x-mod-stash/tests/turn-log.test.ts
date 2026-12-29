@@ -4,7 +4,7 @@ import { processAnswer } from './fake-host.ts';
 import { TITLED } from './orbit-helpers.ts';
 import {
   add,
-  board,
+  deck,
   endTurn,
   orbit,
   start as orbitStart,
@@ -420,7 +420,7 @@ test('a tick his prompt took is on its turn: its pick, no steer, the seconds it 
   on('turn.start', (_$, e) => ({ turnId: e.turnId }));
   await orbitStart($);
   await add($, [ 'push it', 'yes' ]);
-  const ui = await board($);
+  const ui = await deck($);
   await w.clock.advance(90_000);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -441,7 +441,7 @@ test('a schedule, a summon, a task and a command a mod ran each name their start
     { origin: { kind: 'scheduled-trigger' } },
     { origin: { kind: 'sdk' } },
     { origin: { kind: 'task-notification' } },
-    { command: { name: 'board' }, origin: { kind: 'plugin' } },
+    { command: { name: 'deck' }, origin: { kind: 'plugin' } },
     { command: { name: 'x:handoff-ingest' }, origin: { kind: 'plugin' } },
   ];
 
@@ -617,7 +617,7 @@ test('an ask opened in a turn counts on it; his steered tick and his replay ride
     op: 'add',
   });
   await endTurn($);
-  const ui = await board($);
+  const ui = await deck($);
   await w.clock.advance(30_000);
   await ui.input({
     key:  'orbit:steer:o1',

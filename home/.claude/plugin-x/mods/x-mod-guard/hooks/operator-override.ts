@@ -185,8 +185,8 @@ export async function overrideFlip(
     return `operator-override all is on, by ${ ask.by }, ${ until ? `until ${ until }` : 'until this session ends' }: every floor refusal warns and runs, plain rm and the brake aside; «operator-override off» ends it`;
 
   return ask.scope === 'off'
-    ? "operator-override is off, by dima's typed words"
-    : `operator-override prs is on, by ${ ask.by }: x lane merge-auto <pr> --apply lands every pr; under dima's own grant its brake is one warning line, a shift's grant still stops at it; a raw merge still stops at the brake`;
+    ? 'operator-override is off'
+    : `operator-override prs is on, by ${ ask.by }: x lane land-on-main <pr> --apply lands every pr; under dima's own grant its brake is one warning line, a shift's grant still stops at it; a raw merge still stops at the brake`;
 }
 
 // x's --brake-check answers the brake, per repo the line may merge in; a failed read reads as braked
@@ -196,7 +196,7 @@ export async function brakeOf($: EngineInterface) {
   const home = store?.replace(/\/\.local\/state\/x\/[^/]*$/, '');
   // outside any tree, so the shim runs main's x and a stale worktree can't answer
   const read = await $.process
-    .run([ 'x', 'lane', 'merge-auto', '--brake-check', '--json' ], {
+    .run([ 'x', 'lane', 'land-on-main', '--brake-check', '--json' ], {
       cwd:       home,
       timeoutMs: 20000,
     })

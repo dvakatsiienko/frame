@@ -299,11 +299,9 @@ test('a held list that will not save fails open', async ($, on) => {
 });
 
 test('a throw inside the glued hold fails open', async ($, on) => {
-  const w = world(on);
   let isBroken = false;
-  on('state.get', (_$, e, next) =>
-    isBroken && e.key === 'mobile' ? { deny: 'boom' } : next(e),
-  );
+  // the registry is read inside the hold
+  const w = world(on, { isRegistryBroken: () => isBroken });
   await start($);
   isBroken = true;
   const text = gluedPrompt(message('step 2 landed'));

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const dispatchedLine = "🚀 dispatched "
@@ -86,6 +87,11 @@ func dispatchPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	if err := checkIDs(args, "lane dispatch"); err != nil {
 		return nil, err
 	}
+	// one named twice is one ticket: its second write would meet its own first one
+	args = slices.DeleteFunc(slices.Clone(args), func() func(string) bool {
+		seen := map[string]bool{}
+		return func(id string) bool { was := seen[id]; seen[id] = true; return was }
+	}())
 	actor, err := actorOf(flags)
 	if err != nil {
 		return nil, err
@@ -191,21 +197,21 @@ func sealChecks(plan *dispatchPlan) error {
 		if ticket.unsigned != "" {
 			refused = append(refused, ticket.unsigned)
 		}
-		if first, _, _ := strings.Cut(ticket.body, "\n"); ticket.rerun || strings.TrimRight(first, " \r") == "lane: main" {
+		if ticket.rerun || isLaneMain(ticket.body) {
 			if ticket.unsigned != "" {
 				next = cmp.Or(next, signCheck)
 			}
 			continue
 		}
 		spec := ticketSpecOf(ticket.ID)
-		if why, preflight := spec.unsealed(ticket.ID, ticket.body); why != "" {
+		if why := spec.unsealed(ticket.ID, ticket.body); why != "" {
 			refused = append(refused, why)
-			// a preflight reds on a moved text and on two specs, and names both; it prints ok for a ticket with no section or
-			// no hash, so those are sent to the command that prints the hash to set
-			if preflight {
-				next = cmp.Or(next, "x brief preflight "+ticket.ID+" --repo "+spec.checkout())
+			// the preflight reds on the same reading, names what would pass and prints the hash to set
+			at := frame
+			if path := spec.path(); path != "" {
+				at = filepath.Dir(filepath.Dir(filepath.Dir(path)))
 			}
-			next = cmp.Or(next, signCheck)
+			next = cmp.Or(next, "x brief preflight "+ticket.ID+" --repo "+at)
 			continue
 		}
 		if ticket.unsigned != "" {
@@ -242,6 +248,15 @@ func sealChecks(plan *dispatchPlan) error {
 	}
 	return nil
 }
+
+// a clio step has no lane, so no spec
+func isLaneMain(body string) bool {
+	first, _, _ := strings.Cut(body, "\n")
+	return strings.TrimRight(first, " \r") == "lane: main"
+}
+
+// a 🚀 mentioned inside a sentence is no start: only a line that opens with it counts
+func opensLine(text, held string) bool { return held != "" && strings.Contains("\n"+text, "\n"+held) }
 
 // a ticket's spec sections as a dispatch reads them: only a section whose wish: line records a hash can bind (a rider or a slice
 // heading with none cannot), the last such in its file does, and one spec binds a ticket
@@ -323,29 +338,24 @@ func (spec ticketSpec) binding() (paths []string, section string) {
 	return paths, section
 }
 
-// the checkout the binding spec sits in
-func (spec ticketSpec) checkout() string {
-	return filepath.Dir(filepath.Dir(filepath.Dir(spec.path())))
-}
-
-// how the sections fail to seal the ticket's text, "" when they seal it; preflight says whether `x brief preflight` reds on it
-func (spec ticketSpec) unsealed(id, body string) (why string, preflight bool) {
+// how the sections fail to seal the ticket's text, "" when they seal it: the one reading of a dispatch and a preflight
+func (spec ticketSpec) unsealed(id, body string) string {
 	switch {
 	case len(spec.sections) == 0:
-		return id + " has no spec section", false
+		return id + " has no spec section"
 	case spec.bound == nil:
-		return id + "'s spec section has no seal hash (a section binds only when its wish: line records one)", false
+		return id + "'s spec section has no seal hash (a section binds only when its wish: line records one)"
 	case len(spec.files) > 1:
 		shown := make([]string, len(spec.files))
 		for i, file := range spec.files {
 			shown[i] = home(file)
 		}
-		return id + " has a sealed section in " + plural(len(spec.files), "lane spec") + ": " + strings.Join(shown, ", ") + " — one spec binds a ticket", true
+		return id + " has a sealed section in " + plural(len(spec.files), "lane spec") + ": " + strings.Join(shown, ", ") + " — one spec binds a ticket"
 	}
 	if _, recorded, signed := sealDrift(spec.bound.section, id, body); recorded != "" {
-		return fmt.Sprintf("%s's text moved since the seal (the spec records body %s, the ticket's text hashes to body %s)", id, recorded, signed), true
+		return fmt.Sprintf("%s's text moved since the seal (the spec records body %s, the ticket's text hashes to body %s)", id, recorded, signed)
 	}
-	return "", false
+	return ""
 }
 
 // what the 🚀 line records past its lane and session, x lane landed reads them back
@@ -422,8 +432,7 @@ func dispatchMarks(id string, found dispatchLookup, session, lane string, note d
 	newLane, newSession := cmp.Or(lane, was[1]), cmp.Or(session, was[2])
 	ticket.lane = newLane
 	ticket.body = body
-	// a 🚀 mentioned inside a sentence is no start to repeat: only a line that opens with it exempts
-	ticket.rerun = dispatched && newLane == was[1] && strings.Contains("\n"+block, "\n"+held)
+	ticket.rerun = newLane == was[1] && opensLine(block, held)
 	// a 🚀 already written stands for its lane: the drift came after the dispatch, and a re-run writes no new mark on it
 	if sign, _, _ := bodySign(body); sign != signMatch && !note.quick && !ticket.rerun {
 		ticket.unsigned = id + "'s sign reads " + sign + ", so its text is signed again before its dispatch"
@@ -473,24 +482,17 @@ func dispatchMarks(id string, found dispatchLookup, session, lane string, note d
 
 // withSignLine adds line after the last line of the closing ## signed block, above a trailing run stamp
 func withSignLine(body, line string) string {
-	lines := strings.Split(body, "\n")
-	head := slices.IndexFunc(lines, func(l string) bool { return signedHeading.MatchString(l) })
-	for i := len(lines) - 1; i > head; i-- {
-		if signedHeading.MatchString(lines[i]) {
-			head = i
-			break
-		}
+	head, _, to, _ := signedSpan(body)
+	if stamp := strings.Index(body[head:to], "\n⸻"); stamp >= 0 {
+		to = head + stamp
 	}
-	last := head
-	for i := head + 1; i < len(lines); i++ {
-		if strings.HasPrefix(lines[i], "## ") || strings.HasPrefix(lines[i], "⸻") {
-			break
-		}
-		if strings.TrimSpace(lines[i]) != "" {
-			last = i
-		}
+	at := head + len(strings.TrimRightFunc(body[head:to], unicode.IsSpace))
+	if rest := strings.IndexByte(body[at:], '\n'); rest >= 0 {
+		at += rest
+	} else {
+		at = len(body)
 	}
-	return strings.Join(slices.Insert(lines, last+1, line), "\n")
+	return body[:at] + "\n" + line + body[at:]
 }
 
 // a quick ticket has no sign block: the line closes the body, above a trailing run stamp
@@ -531,6 +533,79 @@ func askDispatch(planned any) string {
 	return strings.Join(lines, "\n")
 }
 
+// asPlanned refuses a ticket whose text is no longer the one its plan read: the write sends that text whole, so a line somebody
+// typed meanwhile would be gone
+func (t dispatchTicket) asPlanned(actor string) error {
+	if t.input["description"] == nil {
+		return nil
+	}
+	now, err := fetchBody(actor, t.ID)
+	if err != nil {
+		return err
+	}
+	return t.stillReads(now)
+}
+
+func (t dispatchTicket) stillReads(now bodyIssue) error {
+	if deref(now.Description) == t.body {
+		return nil
+	}
+	return &Fail{Refused: true, Msg: t.ID + " changed since the plan read it, so its text stands and nothing was written to it", Next: "x linear read " + t.ID + ", then the same x lane dispatch"}
+}
+
+// write sends every missing mark in one update; the 🚀 line goes through the one writer of a ticket's text
+func (t dispatchTicket) write(r *Run, actor string) error {
+	text, hasText := t.input["description"].(string)
+	if !hasText {
+		_, err := updateIssue(actor, t.ID, t.uuid, t.input)
+		return err
+	}
+	marks := maps.Clone(t.input)
+	delete(marks, "description")
+	wrote, err := writeBody(r, bodyWrite{actor: actor, id: t.ID, source: "the dispatch", input: marks, isMark: true, text: func(held bodyIssue) (string, error) {
+		return text, t.stillReads(held)
+	}})
+	if wrote.kept != "" {
+		fmt.Fprintln(os.Stderr, "the text of "+t.ID+" the dispatch replaced is kept in "+wrote.kept)
+	}
+	if wrote.differs != "" {
+		fmt.Fprintln(os.Stderr, "linear saved "+t.ID+" otherwise than the dispatch sent it: "+wrote.differs)
+	}
+	return err
+}
+
+// writeDispatches reads every ticket again before the first write, and each once more right before its own, under the lock its
+// body's other writers take. a stop in the middle names what is written, and the same call goes on with the rest
+func writeDispatches(r *Run, actor string, tickets []dispatchTicket) error {
+	tickets = slices.DeleteFunc(slices.Clone(tickets), func(t dispatchTicket) bool { return len(t.input) == 0 })
+	for _, ticket := range tickets {
+		if err := ticket.asPlanned(actor); err != nil {
+			return err
+		}
+	}
+	var written []string
+	for _, ticket := range tickets {
+		if err := r.Step("write "+ticket.ID, "every missing mark in one update", func() (string, error) {
+			release, err := lockTicket(ticket.ID)
+			if err != nil {
+				return "", err
+			}
+			defer release()
+			if err := ticket.write(r, actor); err != nil {
+				return "", err
+			}
+			return plural(len(ticket.input), "field"), nil
+		}); err != nil {
+			if fail, isFail := errors.AsType[*Fail](err); isFail && len(written) > 0 {
+				fail.Msg += "; written already: " + strings.Join(written, ", ") + ", and the same call writes only what is missing"
+			}
+			return err
+		}
+		written = append(written, ticket.ID)
+	}
+	return nil
+}
+
 func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	plan := planned.(dispatchPlan)
 	if flagString(flags, "session") != "" || flagString(flags, "sixth-sense") != "" {
@@ -557,26 +632,8 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, ticket := range plan.Tickets {
-		if len(ticket.input) == 0 {
-			continue
-		}
-		if err := r.Step("write "+ticket.ID, "every missing mark in one update", func() (string, error) {
-			data, _, err := gql(actor, "mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }",
-				map[string]any{"id": ticket.uuid, "input": ticket.input})
-			if err != nil {
-				return "", err
-			}
-			var result struct {
-				Success bool `json:"success"`
-			}
-			if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
-				return "", &Fail{Msg: "linear did not take the dispatch of " + ticket.ID, Next: "x linear read " + ticket.ID}
-			}
-			return plural(len(ticket.input), "field"), nil
-		}); err != nil {
-			return nil, err
-		}
+	if err := writeDispatches(r, actor, plan.Tickets); err != nil {
+		return nil, err
 	}
 	// the threads it names get their record, so a reader asks x by session id and never parses a name
 	kind := dispatchLaneKind(flags, plan.Tickets)
@@ -614,7 +671,7 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	if len(left) > 0 {
 		return nil, &Fail{Msg: "dispatched, but " + strings.Join(left, "; and "), Next: "x thread list"}
 	}
-	r.Done("dispatched", plan.Window)
+	r.Done("dispatched; "+plan.Window, "")
 	if len(renames) == 0 {
 		return plan, nil
 	}
@@ -667,7 +724,11 @@ func recordOf(sid string) thread {
 // what still knows it
 func threadEnded(sid string) bool {
 	record := recordOf(sid)
-	return record.isGone() || record.SessionID == "" && !sessionLive(sid) && newestTranscript(sid) != ""
+	if record.isGone() {
+		return true
+	}
+	transcript, _ := newestTranscript(sid)
+	return record.SessionID == "" && transcript != "" && !mayBeLive(sid)
 }
 
 func endedLine(sid, role string) string {
@@ -686,8 +747,10 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 	}
 	// a resummoned one leaves two for a while: the newest that still runs is the lane's
 	var newest thread
-	for _, t := range laneSixthSenses(named[0][1], tickets[0].lane) {
-		if !t.isGone() && t.DispatchedAt >= newest.DispatchedAt {
+	sixthSenses := laneSixthSenses(named[0][1], tickets[0].lane)
+	gone := goneThreads(sixthSenses)
+	for _, t := range sixthSenses {
+		if !gone[t.SessionID] && t.DispatchedAt >= newest.DispatchedAt {
 			newest = t
 		}
 	}
@@ -703,9 +766,10 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 func laneSixthSenses(session, lane string) []thread {
 	store, _ := readThreadStore(threadStorePath())
 	last, ticket := recordOf(session).Lane, lastTicket(session)
+	gone := goneThreads(store.Threads)
 	isHeld := func(name string) bool {
 		return name != "" && slices.ContainsFunc(store.Threads, func(t thread) bool {
-			return t.Role == "codie" && t.Lane == name && t.SessionID != session && !t.isGone()
+			return t.Role == "codie" && t.Lane == name && t.SessionID != session && !gone[t.SessionID]
 		})
 	}
 	var found []thread
@@ -725,7 +789,8 @@ func laneSixthSenses(session, lane string) []thread {
 
 // the ticket a thread was on: its record's, else the one its live name spells
 func lastTicket(sid string) string {
-	return cmp.Or(recordOf(sid).Ticket, roleNameTicket("codie", liveNames()[sid]))
+	names, _ := liveNames()
+	return cmp.Or(recordOf(sid).Ticket, roleNameTicket("codie", names[sid]))
 }
 
 // the ticket a member's role name spells, "" for any other name
@@ -754,7 +819,10 @@ func dispatchLeftBehind(flags Flags, tickets []dispatchTicket) []string {
 			left = append(left, endedLine(t.SessionID, t.Role))
 		}
 	}
-	names := liveNames()
+	names, isWhole := liveNames()
+	if !isWhole {
+		left = append(left, errRegistryTorn.Error()+": a member of this lane may be missing here")
+	}
 	last := lastTicket(session)
 	for _, sid := range slices.Sorted(maps.Keys(names)) {
 		if isMoved(sid) || recordOf(sid).Role != "" {
@@ -772,8 +840,9 @@ func dispatchLeftBehind(flags Flags, tickets []dispatchTicket) []string {
 		return left
 	}
 	store, _ := readThreadStore(threadStorePath())
+	gone := goneThreads(store.Threads)
 	for _, t := range store.Threads {
-		if t.Role == "sixth-sense" && !t.isGone() && !slices.ContainsFunc(store.Threads, func(c thread) bool { return c.Role == "codie" && c.Lane == t.Lane && !c.isGone() }) {
+		if t.Role == "sixth-sense" && !gone[t.SessionID] && !slices.ContainsFunc(store.Threads, func(c thread) bool { return c.Role == "codie" && c.Lane == t.Lane && !gone[c.SessionID] }) {
 			left = append(left, t.SessionID+" («"+threadDisplay(t)+"») has no codie, and the record of "+session+" named no lane: if it is this lane's, name it by --sixth-sense")
 		}
 	}

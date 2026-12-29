@@ -2,7 +2,7 @@
 const WORD =
   /^operator[- ]override (all|prs|off)(?: until ([01]?\d|2[0-3])[:.]([0-5]\d))?\.?$/i;
 // one line: words under a blank line are another message
-const SHIFT = /^\/clio:shift[ \t]+\S+$/;
+const SHIFT = /^\/clio:shift[ \t]+[^\s<]+$/;
 
 const NOTE_OPEN = '<system-reminder>';
 const NOTE_CLOSE = '</system-reminder>';
@@ -17,10 +17,14 @@ export function typedPart(text: string) {
   return prompt.slice(lastClose + NOTE_CLOSE.length).trim();
 }
 
+// herdr's wrapper around a line another terminal's agent sent: what it asks is read, so its refusal can say why
+const HC_LINE = /^<hc from="[^"]*">([\s\S]*)<\/hc>$/;
+
 // what a whole prompt asks of the switch, undefined for anything else; an «until» names a clock time, local, and only
 // the all switch carries one
 export function overrideAsked(text: string): OverrideAsk | undefined {
-  const prompt = typedPart(text);
+  const typed = typedPart(text);
+  const prompt = typed.match(HC_LINE)?.[ 1 ]?.trim() ?? typed;
   if (SHIFT.test(prompt)) return { by: 'shift', scope: 'prs' };
   const [ , word, hour, minute ] = prompt.match(WORD) ?? [];
   const scope = word?.toLowerCase();

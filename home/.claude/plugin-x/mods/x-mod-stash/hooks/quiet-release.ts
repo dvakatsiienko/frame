@@ -20,7 +20,7 @@ import { armHot, prepareTurn, type ViewDoors } from './keep-warm.ts';
 import { readLanes } from './lanes-store.ts';
 import { PREFIX } from './orbit-store.ts';
 import { ticketOf } from './parse.ts';
-import { quietFlushed } from './quiet-books.ts';
+import { quietFlushed, quietPushFailed } from './quiet-books.ts';
 import { isAck, isNeedingClio, messageKind, rideWaitMs } from './quiet.ts';
 import { laneMember, memberOf, registry } from './roster.ts';
 import {
@@ -126,20 +126,20 @@ async function quietDue($: EngineInterface) {
   return (await saveQuiet($, { ...q, held: kept })) ? due : [];
 }
 // how long a held line rides before its push; a line pushed once never again, a [done] whose sender's next step waits on
-// dima's board never
+// dima's deck never
 async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
   const kindsOff = await quietKindsOff($);
   const now = await $.clock.now();
-  const onBoard = new Set<QuietPing>();
+  const onDeck = new Set<QuietPing>();
   const still = new Set<QuietPing>();
   // one registry read a sender, and only for a line past the wait the net could push
   const isStill = new Map<string, boolean>();
 
   for (const p of held) {
-    if (p.tag === 'done' && (await isOnHisBoard($, p.from, p.at, p.text)))
-      onBoard.add(p);
+    if (p.tag === 'done' && (await isOnHisDeck($, p.from, p.at, p.text)))
+      onDeck.add(p);
     else if (
-      !p.isPushed &&
+      !p.isNetPushed &&
       now - p.at >= waitMs &&
       !kindsOff.includes(p.tag ?? '') &&
       !isAck(p.text)
@@ -151,8 +151,9 @@ async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
   }
 
   return (p: QuietPing) => {
-    if (p.isPushed || onBoard.has(p)) return undefined;
-    const ms = rideWaitMs(p, kindsOff);
+    if (onDeck.has(p)) return undefined;
+    // a push that failed at the short wait leaves the net's own, later one
+    const ms = p.isPushed ? undefined : rideWaitMs(p, kindsOff);
 
     return still.has(p) ? Math.min(ms ?? waitMs, waitMs) : ms;
   };
@@ -204,11 +205,11 @@ export async function isOnLane($: EngineInterface, from: string) {
   return false;
 }
 // how close before a [done] its sender's orbit must have changed for the ask to be the [done]'s next step
-const BOARD_FRESH_MS = 30 * 60_000;
-// the [done]'s next step already sits on dima's board (FRM-748, the comms run's #73, #76, #86, #137, #139): its sender
+const DECK_FRESH_MS = 30 * 60_000;
+// the [done]'s next step already sits on dima's deck (FRM-748, the comms run's #73, #76, #86, #137, #139): its sender
 // published an ask he has not ticked in the half hour before it, naming the ticket the [done] names, and the [done] itself
 // asks clio nothing (clio's call on sixth sense round 1: an unrelated ask in the window does not count)
-export async function isOnHisBoard(
+export async function isOnHisDeck(
   $: EngineInterface,
   from: string,
   at: number,
@@ -221,7 +222,7 @@ export async function isOnHisBoard(
   const entry = (await $.store.get(PREFIX + sid).catch(() => undefined)) as
     | { at?: unknown; items?: unknown }
     | undefined;
-  if (typeof entry?.at !== 'number' || at - entry.at > BOARD_FRESH_MS)
+  if (typeof entry?.at !== 'number' || at - entry.at > DECK_FRESH_MS)
     return false;
   const items: unknown[] = Array.isArray(entry.items) ? entry.items : [];
   const names = new RegExp(String.raw`\b${ ticket }\b`);
@@ -237,23 +238,24 @@ export async function isOnHisBoard(
 // a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
 async function quietLate($: EngineInterface) {
   const q = await quietOf($);
-  if (!q.held.some((p) => !p.isPushed) || !(await isIdleNow($)))
-    return { held: [], late: [] };
+  if (!q.held.some((p) => !p.isNetPushed) || !(await isIdleNow($)))
+    return { held: [], late: [], pastNet: [] };
   const now = await $.clock.now();
-  const rideMs = await rideMsOf(
-    $,
-    (await readNumber($, 'quietWait')) * 60_000,
-    q.held,
-  );
+  const waitMs = (await readNumber($, 'quietWait')) * 60_000;
+  const rideMs = await rideMsOf($, waitMs, q.held);
   const late = q.held.filter((p) => {
     const ms = rideMs(p);
 
     return ms !== undefined && now - p.at >= ms;
   });
   if (!late.length || !(await saveQuiet($, { ...q, held: [] })))
-    return { held: [], late: [] };
+    return { held: [], late: [], pastNet: [] };
 
-  return { held: q.held, late };
+  return {
+    held:    q.held,
+    late,
+    pastNet: late.filter((p) => now - p.at >= waitMs),
+  };
 }
 export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
   const q = await quietOf($);
@@ -263,7 +265,7 @@ export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
 // push hands the list back marked, so the hidden append takes it after the quiet wait and nothing pushes twice
 async function quietPushLate(
   $: EngineInterface,
-  { held, late }: { held: QuietPing[]; late: QuietPing[] },
+  { held, late, pastNet }: Awaited<ReturnType<typeof quietLate>>,
   view: ViewDoors,
 ) {
   const outcome = await selfSubmit($, 'quiet', quietNote(held), false, () =>
@@ -271,12 +273,19 @@ async function quietPushLate(
   );
   if (outcome !== 'landed') {
     await armHot($, view);
+    await quietPushFailed($, late);
     // only the lines whose wait passed used their push; a riding line not due yet keeps its own
     await quietLocked(() =>
       quietPutBack(
         $,
         held.map((p) =>
-          late.includes(p) ? { ...p, isPushed: true as const } : p,
+          late.includes(p)
+            ? {
+                ...p,
+                isPushed: true as const,
+                ...(pastNet.includes(p) ? { isNetPushed: true as const } : {}),
+              }
+            : p,
         ),
       ),
     );

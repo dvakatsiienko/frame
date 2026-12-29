@@ -1,4 +1,4 @@
-// the halt's fixed sweeps (inbox reset, github notifications, shelf retention, until-notes list): node halt-sweep.ts [--apply] [--only inbox,notifications,retention,until-notes]; dry run without --apply
+// the halt's fixed sweeps (inbox reset, github notifications, shelf retention, until-notes list): bun halt-sweep.ts [--apply] [--only inbox,notifications,retention,until-notes]; dry run without --apply
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';

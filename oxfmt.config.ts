@@ -6,7 +6,8 @@ export default {
   ignorePatterns: [
     ...format.ignorePatterns,
     // app config read as it is, never source; the raycast extension under it has its own package.json, so it takes the default
-    'import/**',
+    'import/{cloud-env,iterm2,raycast,terminal}/**',
+    'import/vorssaint/*.plist',
     '**/public/**',
     'home/.claude/themes/**',
     // lazy.nvim rewrites its lock on every sync
@@ -24,6 +25,8 @@ export default {
     'x/go/testdata/holds/**',
     // vendored herdr code, kept as herdr writes it so an update is a plain diff
     'home/.config/herdr-app/mods/x-herdr-tab-pills/picker.js',
+    // the diagram-design plugin's own files, as it ships them
+    'design/fixtures/diagram-design/**',
     // cc wraps a workflow script in an async function, so its top-level `return` is legal there alone
     'home/.claude/workflows/**',
     // art, drawn by scripts

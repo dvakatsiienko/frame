@@ -200,6 +200,18 @@ func TestBranchDropLeavesARemoteBranchThatMovedSinceItsRead(t *testing.T) {
 	}
 }
 
+// two sweeps at once: the second one's delete finds nothing, which is what it wanted
+func TestBranchDropReadsABranchGoneSinceItsReadAsGone(t *testing.T) {
+	t.Parallel()
+	main, _, moved := movedBranchWorld(t)
+	gitT(t, main, "push", "-q", "origin", ":refs/heads/codie/x")
+	gitT(t, main, "update-ref", "-d", "refs/heads/codie/x")
+
+	if note, gone := branchDrop(main, "codie/x", branchTips{moved, moved}); !gone {
+		t.Errorf("said %q of a branch that is gone", note)
+	}
+}
+
 func TestBranchStaysWhenOriginDoesNotRead(t *testing.T) {
 	t.Parallel()
 	main := repo(t)
@@ -339,7 +351,7 @@ func TestLandedApplyClearsWorktreeBranchesAndOtherLanesCleanVerifyTrees(t *testi
 	for _, tree := range []string{clean, dirty} {
 		gitT(t, w.clone, "worktree", "add", "-q", "--detach", tree, onMain)
 	}
-	setGitDirTimes(t, clean, time.Now().Add(-3*time.Hour))
+	workedInAt(t, clean, time.Now().Add(-3*time.Hour))
 	write(t, filepath.Join(dirty, "probe.txt"), "a probe kept\n")
 	gitT(t, w.clone, "branch", "worktree-x", onMain)
 	if got := w.run(t, "7", "--apply"); got.code != 0 {
@@ -480,7 +492,7 @@ func TestDecampKeepsAForkBranchMainDoesNotHold(t *testing.T) {
 
 	got := decampIn(t, main, tree, "--apply")
 
-	if got.code != 0 || strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main does not hold") {
+	if got.code != 0 || strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main lacks") {
 		t.Fatalf("exit %d: want the branch kept and named\n%s", got.code, got.stdout)
 	}
 }
@@ -570,7 +582,7 @@ func TestDecampFailsWhenOriginRefusesTheForksDelete(t *testing.T) {
 
 	got := decampIn(t, main, tree, "--apply")
 
-	if got.code == 0 || !strings.Contains(got.stdout, "stays on origin") {
+	if got.code == 0 || !strings.Contains(got.stdout, "stays: origin kept it") {
 		t.Fatalf("exit %d: want a failure naming the origin branch\n%s", got.code, got.stdout)
 	}
 }
@@ -601,7 +613,7 @@ func TestDecampKeepsAForkThatRevertedItsOwnWork(t *testing.T) {
 
 	got := decampIn(t, main, tree, "--apply")
 
-	if strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main does not hold") {
+	if strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main lacks") {
 		t.Fatalf("exit %d: want the branch kept and named\n%s", got.code, got.stdout)
 	}
 }
@@ -904,8 +916,8 @@ func TestLandedClearsTheTicketOffTheThreadsName(t *testing.T) {
 	if shown["s1"] != "🌗 🔧 mods|" || shown["s2"] != "🌗 🔧 cli | FRM-2|FRM-2" {
 		t.Errorf("exit %d, records %v, want FRM-1 off s1's name and FRM-2 left on s2's:\n%s", got.code, shown, got.stdout)
 	}
-	if show := xIn(t, t.TempDir(), []string{"X_THREADS=" + store, "X_SESSIONS=" + sessions}, "thread", "show", "s1"); show.data["display"] != "🌗 🔧 mods" || show.data["role"] != "codie" {
-		t.Errorf("x thread show reads %v, want the cleared name and the role kept", show.data)
+	if show := listedThread(t, []string{"X_THREADS=" + store, "X_SESSIONS=" + sessions}, "s1"); show.data["display"] != "🌗 🔧 mods" || show.data["role"] != "codie" {
+		t.Errorf("x thread list reads %v, want the cleared name and the role kept", show.data)
 	}
 }
 
@@ -943,5 +955,32 @@ func TestLandedRedsSkipATicketNoSpecHoldsByItsFact(t *testing.T) {
 	}
 	if reds := redsOf(landedPlan{lines: lines}); len(reds) != 2 {
 		t.Errorf("reds = %q, want both red lines of a ticket a spec holds", reds)
+	}
+}
+
+// the doors that drop a branch nobody named ask the same of it
+func TestDecampKeepsAForkBranchStillInUse(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, why string }{{"a stash on it", "a stash names its branch"}, {"an open pr based on it", "#9 is based on it"}, {"nothing", ""}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			w.withPackageManager(t, "exit 0")
+			tree := filepath.Join(w.clone, ".claude/worktrees/fork")
+			gitT(t, w.clone, "worktree", "add", "-q", tree, "-b", "worktree-fork-abc", "origin/main")
+			switch c.name {
+			case "a stash on it":
+				write(t, filepath.Join(tree, "readme.txt"), "his half edit\n")
+				gitT(t, tree, "stash")
+			case "an open pr based on it":
+				w.hub.pages[repoPath+"/pulls"] = `[{"number":9}]`
+			}
+
+			got := xIn(t, w.clone, w.env, "lane", "decamp", tree, "--apply")
+
+			if got.code != 0 || exists(tree) || w.onClone(t, "worktree-fork-abc") != (c.why != "") || !strings.Contains(got.stdout, c.why) {
+				t.Errorf("exit %d, tree %v, branch %v, want «%s»\n%s", got.code, exists(tree), w.onClone(t, "worktree-fork-abc"), c.why, got.stdout)
+			}
+		})
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"slices"
@@ -23,18 +24,22 @@ type ciRun struct {
 	URL        string `json:"html_url"`
 }
 
+// the push stands and github starts no run for it
+type noCIRun struct{ *Fail }
+
+func (n noCIRun) Unwrap() error { return n.Fail }
+
 // waitForCI waits for github's first answer on a run that holds the sha, never for the sha's own run: main finishes a running check and
 // keeps only the newest waiting one, so a sha between two pushes is answered by a later head's run (FRM-780). green, red with its
 // failed jobs named, or no answer by the deadline: three exits
-func waitForCI(from, branch, sha string) (string, *ciRun, error) {
-	again := "x lane push --wait-ci --apply"
+func waitForCI(from, branch, sha, again string) (string, *ciRun, error) {
 	slug := originSlugIn(from)
 	if slug == "" {
-		return "", nil, &Fail{Msg: "origin names no github repo, so there is no ci to wait for", Next: "git remote get-url origin"}
+		return "", nil, noCIRun{&Fail{Msg: "origin names no github repo, so there is no ci to wait for", Next: "git remote get-url origin"}}
 	}
 	api := githubBase() + "/repos/" + slug
 	if fires, err := branchFiresCI(api, slug, branch); err == nil && !fires {
-		return "", nil, &Fail{Msg: branch + " is pushed, and no open pull request holds it, so github starts no ci run", Next: "x lane pr-open <title> <body-file>"}
+		return "", nil, noCIRun{&Fail{Msg: branch + " is pushed, and no open pull request holds it, so github starts no ci run", Next: "x lane pr-open <title> <body-file>"}}
 	}
 	started := time.Now()
 	deadline := started.Add(durationEnv("X_CI_WAIT", ciWait))
@@ -43,7 +48,11 @@ func waitForCI(from, branch, sha string) (string, *ciRun, error) {
 		var answer struct {
 			Runs []ciRun `json:"workflow_runs"`
 		}
-		if _, err := ghFetch(asCodie, api+"/actions/workflows/ci.yml/runs?branch="+url.QueryEscape(branch)+"&per_page=20", &answer); err != nil {
+		status, _, err := ghGet(asCodie, api+"/actions/workflows/ci.yml/runs?branch="+url.QueryEscape(branch)+"&per_page=20", &answer)
+		if status == http.StatusNotFound && lacksCI(from, branch, sha) {
+			return "", nil, noCIRun{&Fail{Msg: branch + " is pushed, and " + slug + " has no ci.yml, so github starts no ci run", Next: "git ls-tree --name-only " + short(sha) + " .github/workflows/"}}
+		}
+		if err != nil {
 			// github drops a read now and then; the deadline bounds it
 			seen = "github did not answer: " + err.Error()
 		} else {
@@ -61,17 +70,35 @@ func waitForCI(from, branch, sha string) (string, *ciRun, error) {
 	}
 }
 
+// lacksCI: github's 404 is said of a repo codie's app may not read too, so the commit itself says whether there is a ci.yml
+func lacksCI(from, branch, sha string) bool {
+	holds := func(what string) bool { return ok(gitIn(from, "cat-file", "-e", what)) }
+	if !holds(sha + "^{commit}") {
+		_, _ = gitIn(from, "fetch", "-q", "origin", branch)
+	}
+	return holds(sha+"^{commit}") && !holds(sha+":.github/workflows/ci.yml")
+}
+
 // a push to main or a renovate branch starts ci.yml by itself; any other branch only through its open pull request
 func branchFiresCI(api, slug, branch string) (bool, error) {
 	if branch == "main" || strings.HasPrefix(branch, "renovate/") {
 		return true, nil
 	}
+	number, err := openPullOf(api, slug, branch)
+	return number != 0, err
+}
+
+// openPullOf is the open pull request whose head the branch is, 0 when none
+func openPullOf(api, slug, branch string) (int, error) {
 	owner, _, _ := strings.Cut(slug, "/")
 	var open []struct {
 		Number int `json:"number"`
 	}
 	_, err := ghFetch(asCodie, api+"/pulls?state=open&head="+url.QueryEscape(owner+":"+branch), &open)
-	return len(open) > 0, err
+	if err != nil || len(open) == 0 {
+		return 0, err
+	}
+	return open[0].Number, nil
 }
 
 // firstAnswer is the oldest finished run whose head holds the sha, off github's list, newest first; a cancelled one answers nothing
@@ -109,12 +136,21 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 	if run.Conclusion == "success" {
 		return fmt.Sprintf("green after %s, %s", took.Round(time.Second), on), run, nil
 	}
-	var answer runJobs
-	_, err := ghFetch(asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs", api, run.ID), &answer)
-	var failed []string
-	for _, job := range answer.Jobs {
-		if !slices.Contains([]string{"success", "skipped", "cancelled", ""}, job.Conclusion) {
-			failed = append(failed, job.Name)
+	jobs, err := ghPages[runJob](asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs", api, run.ID), "jobs")
+	var failed, said []string
+	for _, job := range jobs {
+		if !isRedConclusion(job.Conclusion) {
+			continue
+		}
+		failed = append(failed, job.Name)
+		lines, logErr := failedJobLines(asCodie, api, job)
+		if logErr != nil {
+			lines = []string{"its log did not read: " + oneLine(logErr.Error())}
+		}
+		step, _ := job.failedStep()
+		said = append(said, "✗ "+strings.TrimSuffix(job.Name+" › "+step, " › "))
+		for _, line := range lines {
+			said = append(said, "  "+line)
 		}
 	}
 	named := strings.Join(failed, ", ")
@@ -122,7 +158,7 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 		named = "its jobs did not read: " + err.Error()
 	}
 	return "", run, &Fail{Msg: fmt.Sprintf("ci is red (%s) on %s: %s", run.Conclusion, on, cmp.Or(named, "no job says why")),
-		Next: fmt.Sprintf("gh run view %d --log-failed", run.ID)}
+		Next: fmt.Sprintf("gh run view %d --repo %s --log-failed", run.ID, strings.TrimPrefix(api, githubBase()+"/repos/")), Log: said}
 }
 
 // a green head proves every owed commit it holds, whichever lane waited: a session that ended for good never comes back to clear its own

@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // FRM-758 E: the ledge under the quill as the real band draws it
 const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
-const at = vi.hoisted(() => ({ status: 'working', turn: 'his' }));
+const at = vi.hoisted(() => ({
+  facts:  null as object | null,
+  status: 'working',
+  turn:   'his',
+}));
 vi.mock('herdr', () => ({
   agents:    () => [{ address: 't1', status: at.status }],
   appHome:   () => '/nowhere',
@@ -10,7 +14,7 @@ vi.mock('herdr', () => ({
   home:      () => '/nowhere',
   layout:    () => null,
   settings:  () => ({ zoom: 2 }),
-  shared:    () => null,
+  shared:    () => at.facts,
   terminals: () => [],
 }));
 vi.mock('gpui-kit', () => ({
@@ -25,7 +29,14 @@ vi.mock('gpui-base', () => ({
   h_flex:   element,
   v_flex:   element,
 }));
-vi.stubGlobal('window', { paint_path: element });
+const painted: unknown[] = [];
+vi.stubGlobal('window', {
+  paint_path: (path: unknown, color: unknown) => {
+    painted.push(color);
+
+    return element(path);
+  },
+});
 const { byId } = await import('../_shared/herdr-fakes.ts');
 const { createBand } = await import('./band-view.js');
 
@@ -148,6 +159,64 @@ describe('the step line', () => {
 // PK-422:W12
 test('Stop is the last thing in the ledge', () => {
   expect(ledge(WORKING).ids.findLast(Boolean)).toBe('chat-stop');
+});
+
+// FRM-750 exit 7
+test('a hung thread’s ledge says since when it is stuck, with no shimmer', () => {
+  const since = new Date(2026, 11, 23, 14, 5).getTime();
+  const now = since + 12 * 60_000;
+  at.facts = { at: now, threads: { '7': { since, state: 'stuck' } } };
+  const { bar } = createBand({
+    column:       () => 800,
+    isReduced:    () => false,
+    pid:          () => 7,
+    shownAddress: () => 't1',
+    turnBy:       () => 'his',
+    turnStart:    () => since - 60_000,
+  }).drawn(now);
+  at.facts = null;
+  expect(bar).toMatchObject({
+    clock:     '13 min',
+    hasStop:   true,
+    isWorking: false,
+    line:      '⚠️ stuck since 14:05',
+  });
+});
+
+// FRM-808 exit 1: his antenna row and its chat's ledge say one thing of a parked thread
+test.each([
+  [ 'idle', 'moon' ],
+  [ 'waiting', 'grey' ],
+  [ 'blocked', 'grey' ],
+  [ 'working', 'blue' ],
+  [ 'stuck', 'red' ],
+])('the ledge of a thread that is %s wears a %s strip', (state, color) => {
+  at.facts = { at: 1, threads: { '7': { since: 1, state } } };
+  // herdr alone tells a block
+  at.status = state === 'blocked' ? 'blocked' : 'working';
+  const band = createBand({
+    column:       () => 800,
+    isReduced:    () => false,
+    pid:          () => 7,
+    shownAddress: () => 't1',
+    turnBy:       () => 'his',
+    turnStart:    () => null,
+  });
+  const { bar } = band.drawn(1);
+  at.facts = null;
+  at.status = 'working';
+  painted.length = 0;
+  band.bar(bar, [], {
+    ansi1:       'red',
+    band_ground: '#f1f0f7',
+    foreground:  '#000000',
+    idle:        'grey',
+    blocked:     'orange',
+    glide_wait:  'pale',
+    idle_strip:  'moon',
+    working:     'blue',
+  } as never);
+  expect(painted).toEqual([ color ]);
 });
 
 describe('Stop says «still working» only of the turn it was pressed in', () => {

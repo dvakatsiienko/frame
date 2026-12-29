@@ -1,5 +1,5 @@
 // the proof that a push task's inputs are whole (FRM-740): the task runs in a tree holding nothing but the files turbo
-// resolves for it, the real checkout out of reach (a vitest task's HOME empty too), and must pass with the same counts of tests run
+// resolves for it, the real checkout out of reach (a test task's HOME empty too), and must pass with the same counts of tests run
 // and skipped as in the whole tree; the commit's typecheck, with no test counts, must pass alone as it passes whole. no names: every
 // cached task; a cached task outside the proof stops it. two are held elsewhere: x's go suite by the go reads list
 // (script/lib/turbo-tasks.test.ts), as its vm run needs the repo's git; the commit's related tests by their inputs, every tracked
@@ -13,12 +13,15 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { filesOf, REST, vitestTasks } from './lib/turbo-tasks.ts';
+import { MAC_ONLY_SUITE } from './lib/piece-suites.ts';
+import { testFiles } from './lib/test-files.ts';
+import { filesOf, groupsToProve, REST, testTasks } from './lib/turbo-tasks.ts';
 
 type Counts = { failed: number; passed: number; skipped: number };
 type Turbo = { tasks: Record<string, { cache?: boolean }> };
@@ -30,11 +33,16 @@ const turbo = JSON.parse(
 const { workspaces = [] } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 ) as { workspaces?: string[] };
-const vitest = vitestTasks(root);
-const heldElsewhere = new Set([ 'gate:test-x-go', 'test:commit' ]);
+const testing = testTasks(root);
+const heldElsewhere = new Set([
+  'gate:test-x-go',
+  'test:commit',
+  // no swift for the mac on GitHub's runner
+  ...(process.platform === 'darwin' ? [] : [ MAC_ONLY_SUITE ]),
+]);
 const exitOnly = new Set([ 'gate:test-hotkey-chord', 'typecheck' ]);
 const provable = (task: string) =>
-  vitest.has(task) ||
+  testing.has(task) ||
   task === REST ||
   task === 'gate:test-sline' ||
   exitOnly.has(task);
@@ -54,7 +62,7 @@ if (!tasks.length) {
 const unknown = tasks.filter((task) => !provable(task));
 if (unknown.length) {
   console.error(
-    `turbo-proof: no proof for ${ unknown.join(', ') }; provable: ${ [ ...vitest.keys(), REST, 'gate:test-sline', ...exitOnly ].join(', ') }`,
+    `turbo-proof: no proof for ${ unknown.join(', ') }; provable: ${ [ ...testing.keys(), REST, 'gate:test-sline', ...exitOnly ].join(', ') }`,
   );
   process.exit(2);
 }
@@ -114,9 +122,9 @@ for (const task of tasks) {
 }
 process.exit(red ? 1 : 0);
 
-// a commit's own proof: a turbo.json or package.json change can move every task's inputs, so all of them; an added test can read a file
-// its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the piece's end: proving it would run the
-// suites at every commit again
+// a commit's own proof: the cached tasks a turbo.json or package.json change can leave short of an input, all of them where that can't be
+// told; an added test can read a file its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the
+// piece's end: proving it would run the suites at every commit again
 function stagedTasks() {
   // a failed read proves nothing, so it stops the commit rather than pass it
   const git = (...args: string[]) => {
@@ -132,26 +140,72 @@ function stagedTasks() {
 
     return run.stdout.split('\n').filter(Boolean);
   };
-  if (git().some((path) => path === 'turbo.json' || path === 'package.json'))
-    return cached;
+  let inputs: Map<string, string[]> | undefined;
+  const files = (task: string) =>
+    (inputs ??= resolvedInputs(cached)).get(task) ?? [];
+  // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
+  const owned = new Set(filesOf([ ...testing.values() ].flat(), root));
+  const isConfig = git().some(
+    (path) => path === 'turbo.json' || path === 'package.json',
+  );
+  const moved = isConfig
+    ? groupsToProve(configsAt('HEAD'), configsAt(''), {
+        cached,
+        namesScript: (task, scripts) =>
+          // the rest's list is every file, so none can be missing from it
+          task !== REST &&
+          !exitOnly.has(task) &&
+          files(task).some(
+            (path) =>
+              path !== 'package.json' &&
+              !underLink(path) &&
+              holds(path, scripts),
+          ),
+        readsConfig: (task) =>
+          (task === REST
+            ? testFiles(root).filter((path) => !owned.has(path))
+            : filesOf(testing.get(task) ?? [], root)
+          ).some((path) => holds(path, [ 'turbo.json' ])),
+        testGroups: testing,
+      })
+    : [];
+  if (!moved) return cached;
   const added = git('--diff-filter=A').filter((path) =>
     /(\.test\.(ts|tsx|js)|_test\.go)$/.test(path),
   );
-  if (!added.length) return [];
-  const inputs = resolvedInputs(cached);
-  // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
-  const owned = new Set(filesOf([ ...vitest.values() ].flat(), root));
 
   // the typecheck hashes every tracked file, so an added test is never missing from it
   return cached.filter(
     (task) =>
-      !exitOnly.has(task) &&
-      added.some(
-        (path) =>
-          inputs.get(task)?.includes(path) &&
-          (task !== REST || !owned.has(path)),
-      ),
+      moved.includes(task) ||
+      (!exitOnly.has(task) &&
+        added.some(
+          (path) =>
+            files(task).includes(path) && (task !== REST || !owned.has(path)),
+        )),
   );
+}
+
+// a list can name a link to a folder, whose files it names too
+function holds(path: string, words: readonly string[]) {
+  const file = join(root, path);
+  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return false;
+  const text = readFileSync(file, 'utf8');
+
+  return words.some((word) => text.includes(word));
+}
+
+function configsAt(sha: string) {
+  const [ manifest, config ] = [ 'package.json', 'turbo.json' ].map((path) =>
+    spawnSync('git', [ 'show', `${ sha }:${ path }` ], {
+      cwd:      root,
+      encoding: 'utf8',
+    }),
+  );
+
+  return manifest?.status === 0 && config?.status === 0
+    ? { manifest: manifest.stdout, turbo: config.stdout }
+    : undefined;
 }
 
 function underLink(file: string) {
@@ -242,30 +296,26 @@ function countsOf(task: string, dir: string): Counts {
   }
   const report = join(
     mkdtempSync(join(tmpdir(), 'turbo-proof-report.')),
-    'report.json',
+    'report.xml',
   );
-  const run = spawnSync('bun', [ join(dir, 'script/turbo-vitest.ts'), task ], {
+  const run = spawnSync('bun', [ join(dir, 'script/turbo-test.ts'), task ], {
     cwd:   dir,
-    env:   { ...env, TURBO_VITEST_REPORT: report },
+    env:   { ...env, TURBO_TEST_REPORT: report },
     stdio: [ 'ignore', 'ignore', 'inherit' ],
   });
   const written = existsSync(report);
-  const r = (written ? JSON.parse(readFileSync(report, 'utf8')) : {}) as {
-    numFailedTests:      number;
-    numFailedTestSuites: number;
-    numPassedTests:      number;
-    numPendingTests:     number;
-    numTodoTests:        number;
-  };
+  // the whole run's own row: `<testsuites … tests="6" … failures="2" skipped="2" …>`, a todo among the skipped
+  const head = written
+    ? (readFileSync(report, 'utf8').match(/<testsuites [^>]*>/)?.[ 0 ] ?? '')
+    : '';
+  const count = (name: string) =>
+    Number(head.match(new RegExp(` ${ name }="(\\d+)"`))?.[ 1 ] ?? 0);
   rmSync(dirname(report), { force: true, recursive: true });
 
-  // a red exit with matching counts (an unhandled rejection outside any test) is one more failure
+  // a red exit with no failed row is one more failure
   return {
-    failed:
-      (r.numFailedTests ?? 0) +
-      (r.numFailedTestSuites ?? 0) +
-      (run.status === 0 && written ? 0 : 1),
-    passed:  r.numPassedTests ?? 0,
-    skipped: (r.numPendingTests ?? 0) + (r.numTodoTests ?? 0),
+    failed:  count('failures') + (run.status === 0 && head ? 0 : 1),
+    passed:  count('tests') - count('failures') - count('skipped'),
+    skipped: count('skipped'),
   };
 }

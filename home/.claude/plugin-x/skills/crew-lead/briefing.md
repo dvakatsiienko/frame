@@ -10,7 +10,7 @@
 - 🧭 **context pointers, never restatement** (dima's yes, 2026-10-07: «both are very useful ideas»): a brief or a `SendMessage` names the spec (`.scratch/<feature>/`), the pocket item, the commit or the research doc, and adds only what none of them holds. a restated ticket drifts from its source the moment either changes.
 - **a brief's rules carry the wait line**: «a wait on the test queue runs in the background with a deadline; past 10 min of it, one `[ask]` naming what holds you» (dima's o14 keep, 2026-11-24). a threshold in a brief names its measure or the tool that decides it.
 - **a brief whose proof needs dima's hands says so at the top** and asks up front.
-- **a research brief asks for a structured summary, never a file dump** — paths with line ranges, who owns what, footguns, «what is NOT in the area». a plan or stack pick runs `advise-project-approach`, an architecture question names `neuroarxiv` as a lane (`habit-research-lanes`). a research brief carries `decided against: …` lines for what dima already rejected, and a research pick is checked against the spec's rules and his past verdicts before it enters a ticket or a reply.
+- **a research brief asks for a structured summary, never a file dump** — paths with line ranges, who owns what, footguns, «what is NOT in the area». a plan or stack pick runs `advise-project-approach`, every research brief carries the `papers:` line of `x:research`. a research brief carries `decided against: …` lines for what dima already rejected, and a research pick is checked against the spec's rules and his past verdicts before it enters a ticket or a reply.
 - **a long-run fork's brief says «wait in the foreground until the run ends»** — a fork that arms a background watcher returns at once and its run dies unreported.
 - **a blind run gets a cwd outside the repo and «do not read ~/frame»** — a «blind» advisor once read the built code through its cwd.
 - **a job across several apps or repos** carries «before taking any action, explore broadly with tool calls».
@@ -42,7 +42,7 @@
 - **a steer to a running member is a message**; the brief file is frozen at summon, an edit to it reaches nobody. to a lane codie, every steer, ask or wisp also lands under its lane plan's `## not greenlit` the same turn, and the message names that line; a one-chunk lane has no lane plan, so the steer lands in the spec's section instead.
 - **a relay to a member names the source it was read from**; a claim about a repo's behaviour opens that repo's `AGENTS.md` first.
 - **a message stating a result goes after the command's output**, never in the same batch.
-- **a member's ask that touches dima's tick goes to his board before the answer**.
+- **a member's ask that touches dima's tick goes to his deck before the answer**.
 - **a timeout is not proof of failure** — `ListAgents` before a re-summon; a blind retry double-runs the work.
 - **a `local_…` id send reports no refusal, so its success never proves a read**: a name send carries the delivery notice.
 
@@ -51,6 +51,6 @@
 - **a pr clio opens for codie is opened as the codie app** — codie opens its own with `x lane pr-open`; when clio opens one: `GH_TOKEN=$(bun ~/frame/script/github-agent-token.ts) gh pr create …` renders as `x-codie-cc[bot]`, a plain `gh` makes it dima's.
 - **a watch lives until its pr merges or closes, never until its codie stops** — `📡 watch-pr` (`~/frame/_clio/.claude/hooks/watch-pr.sh`, armed by `clio:boot`) wakes clio once per head on a stamped head that is green or blocked, a red check or a conflict, and logs the rest to `~/.local/state/clio/watch-quiet.log`, so a summon arms no watch of its own. a lane's one sixth sense is summoned at codie's message naming its first pr. a cloud report lands on a `cloud/<slug>` branch the same hook sees.
 - **one codie with two prs in sequence gets one sixth sense that takes them in turn**.
-- **before a bytes merge, a reviewer round finished on the head or an ancestor**: the one ci round at «final», read by `x lane merge-auto`; never a hand relabel.
+- **before a bytes merge, a reviewer round finished on the head or an ancestor**: the one ci round at «final», read by `x lane land-on-main`; never a hand relabel.
 - **sixth sense's cap stop goes to clio**, who drives the side lane fully, decides the merge and tells dima the stop as info (dima, o60); dima is never added as reviewer (2026-10-22: he does not read prs).
 - **a ci reviewer's «clean» in under a minute on a big diff is a shallow pass**; sixth sense's verdict decides, the ci reviewer is a second pair of eyes.

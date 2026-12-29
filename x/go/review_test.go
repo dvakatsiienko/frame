@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -39,7 +40,8 @@ pr) case "$2 $*" in
 	view*'--json body'*) cat "$d/body"; if [ -n "$FAKE_GH_MANGLE" ]; then echo mangled; fi ;;
 	view*) cat "$d/pr.json" ;;
 	edit*--add-label*) if [ -n "$FAKE_GH_ADD_FAIL" ]; then echo 'HTTP 502' >&2; exit 1; fi ;;
-	edit*--body-file*) for a; do last=$a; done; cp "$last" "$d/body" ;;
+	edit*--remove-label*) if [ -n "$FAKE_GH_REMOVE_FAIL" ]; then echo 'HTTP 502' >&2; exit 1; fi ;;
+	edit*--body-file*) if [ -n "$FAKE_GH_BODY_FAIL" ]; then echo 'HTTP 502' >&2; exit 1; fi; for a; do last=$a; done; cp "$last" "$d/body" ;;
 	esac ;;
 esac
 `)
@@ -78,7 +80,7 @@ func TestReviewRequestsTheFirstRoundUnderTheCap(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{`{"run_number":2,"head_branch":"other","head_sha":"` + headSha + `","status":"completed","conclusion":"success"}`})
 
-	got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+	got := xIn(t, t.TempDir(), env, "lane", "review", "--apply", "7")
 
 	log := calls(t, dir)
 	removed := strings.Index(log, "ghs_coder pr edit 7 --remove-label 🤖 review:requested")
@@ -91,12 +93,44 @@ func TestReviewRequestsTheFirstRoundUnderTheCap(t *testing.T) {
 	}
 }
 
+func TestReviewBareLookAtAStaleVerdictWritesNothing(t *testing.T) {
+	t.Parallel()
+	env, dir := fakeGh(t, []string{runOf(1, oldSha, "completed", "success")})
+
+	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_JOB=skipped"), "lane", "review", "7")
+
+	var envelope struct{ Status, Next string }
+	_ = json.Unmarshal([]byte(got.stdout), &envelope)
+	if got.code != 4 || envelope.Status != "confirm" || envelope.Next != "x lane review --apply 7" || strings.Contains(calls(t, dir), "pr edit") {
+		t.Fatalf("exit %d, want a confirm naming --apply and no label write:\n%s%s", got.code, calls(t, dir), got.stdout)
+	}
+}
+
+// a round on a shut pr judges nothing anyone merges, so the look says so and offers no --apply
+func TestReviewRefusesAPrThatIsShut(t *testing.T) {
+	t.Parallel()
+	for state, code := range map[string]int{"MERGED": 1, "CLOSED": 1, "OPEN": 4} {
+		t.Run(state, func(t *testing.T) {
+			t.Parallel()
+			env, dir := fakeGh(t, []string{runOf(1, oldSha, "completed", "success")})
+			env = append(env, "FAKE_GH_JOB=skipped")
+			write(t, filepath.Join(dir, "pr.json"), `{"title":"a pr","state":"`+state+`","headRefName":"codie/x","headRefOid":"`+headSha+`","labels":[]}`)
+
+			got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+
+			if got.code != code || strings.Contains(got.stdout, "#7 is "+strings.ToLower(state)) != (code == 1) || strings.Contains(got.next, "--apply") != (code == 4) {
+				t.Errorf("exit %d, next %q, want %d:\n%s", got.code, got.next, code, got.stdout)
+			}
+		})
+	}
+}
+
 func TestReviewCountsNoRoundAnOlderPrRanOnTheReusedBranch(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{runCreated(1, oldSha, "2026-11-30T10:00:00Z")})
 	write(t, filepath.Join(dir, "pr.json"), `{"title":"a pr","createdAt":"2026-12-01T09:00:00Z","headRefName":"codie/x","headRefOid":"`+headSha+`","labels":[]}`)
 
-	got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+	got := xIn(t, t.TempDir(), env, "lane", "review", "--apply", "7")
 
 	if got.code != 0 || got.data["rounds"] != float64(0) || got.data["judged"] != "" || got.data["review"] != "requested" {
 		t.Fatalf("exit %d, want no round counted and a first request: %s", got.code, got.stdout)
@@ -132,7 +166,7 @@ func TestReviewCountsNoRoundForAGreenRunWithASkippedJob(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{runOf(1, headSha, "completed", "success")})
 
-	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_JOB=skipped"), "lane", "review", "7")
+	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_JOB=skipped"), "lane", "review", "--apply", "7")
 
 	if got.code != 0 || got.data["review"] != "requested" || !strings.Contains(calls(t, dir), "--add-label") {
 		t.Fatalf("exit %d, review %v, want a round requested:\n%s%s", got.code, got.data["review"], calls(t, dir), got.stdout)
@@ -165,7 +199,7 @@ func TestReviewCountsARoundOnlyWhenTheReviewerPosted(t *testing.T) {
 			feed(t, dir, "inline", c.inline...)
 			feed(t, dir, "reviews", c.review...)
 
-			got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+			got := xIn(t, t.TempDir(), env, "lane", "review", "--apply", "7")
 
 			if got.code != 0 || got.data["review"] != c.want {
 				t.Fatalf("exit %d, review %v, want %s\n%s", got.code, got.data["review"], c.want, got.stdout)
@@ -250,13 +284,48 @@ func TestReviewNamesTheRemovedLabelWhenTheAddFails(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{`{"run_number":2,"head_branch":"other","head_sha":"` + headSha + `","status":"completed","conclusion":"success"}`})
 
-	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_ADD_FAIL=1"), "lane", "review", "7")
+	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_ADD_FAIL=1"), "lane", "review", "--apply", "7")
 
 	if got.code != 1 || !strings.Contains(calls(t, dir), "--remove-label") {
 		t.Fatalf("exit %d, calls:\n%s", got.code, calls(t, dir))
 	}
-	if !strings.Contains(got.stdout, "the label came off #7 and did not go back on") {
+	if !strings.Contains(got.stdout, "the label came off #7 and did not go back on") || got.next != "gh pr view 7 --json labels" {
 		t.Errorf("the failure does not name the removed label: %s", got.stdout)
+	}
+}
+
+// gh tells a lost answer from a refusal in words alone, so each failed write looks at what stands first
+func TestALostWriteThroughGhLooksFirst(t *testing.T) {
+	t.Parallel()
+	body := filepath.Join(t.TempDir(), "body.md")
+	write(t, body, "what changed\n")
+	for _, c := range []struct {
+		fails, next string
+		args        []string
+	}{
+		{"FAKE_GH_REMOVE_FAIL=1", "gh pr view 7 --json labels", []string{"lane", "review", "--apply", "7"}},
+		{"FAKE_GH_BODY_FAIL=1", "gh pr view 7 --json body", []string{"lane", "pr-body", "7", body, "--apply"}},
+	} {
+		env, _ := fakeGh(t, []string{`{"run_number":2,"head_branch":"other","head_sha":"` + headSha + `","status":"completed","conclusion":"success"}`})
+
+		got := xIn(t, t.TempDir(), append(env, c.fails), c.args...)
+
+		if got.code != 1 || got.next != c.next || !strings.Contains(got.stdout, "it may have landed") {
+			t.Errorf("%s: exit %d, next %q, want %q\n%s", c.fails, got.code, got.next, c.next, got.stdout)
+		}
+	}
+}
+
+// a token that never came sent no write, so the way on is the token's own
+func TestAWriteWithNoTokenClaimsNoLanding(t *testing.T) {
+	// serial: the write reads its keys from the env
+	t.Setenv("X_TEST", "1")
+	t.Setenv("X_KEYS", keysFixture(t, map[string]string{}))
+
+	fail, ok := errors.AsType[*Fail](ghCodieWrite("a look", "pr", "edit", "7"))
+
+	if !ok || fail.Next == "a look" || strings.Contains(fail.Msg, "may have landed") {
+		t.Errorf("got %+v, want the token's own failure", fail)
 	}
 }
 
@@ -338,9 +407,10 @@ func preflightRepo(t *testing.T) string {
 	return dir
 }
 
+// a ticket already sent to its lane, so its own exit lines are what is read and no spec is asked for
 func runPreflight(t *testing.T, body string, id string) (map[string]any, asRun) {
 	t.Helper()
-	raw, _ := json.Marshal(body)
+	raw, _ := json.Marshal(body + "\n🚀 dispatched 2026-11-24 — l, codie s1\n")
 	server := newFakeLinear(t, func(gqlCall) string {
 		return `{"data":{"issue":{"id":"uuid-9","description":` + string(raw) + `,"updatedAt":"2026-10-09T00:00:00.000Z"}}}`
 	})

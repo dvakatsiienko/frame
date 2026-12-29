@@ -10,8 +10,9 @@ pick per op is the cheapest lane that does not break the vault; nothing here is 
 
 ## obsidian
 
-the vault's hazards first (cloud chat reads this skill through its plugin, no hand copy):
+the vault's hazards first:
 - the vault is **not under git** — no undo, no history; a bad overwrite is gone
+- **his inbox is `_hq/inbox.md`**: dima drops wishes, bugs, questions and ideas there, mostly from the phone, and clio empties it at her boot, each drop into its own home. any thread may add a report there on his ask, under the section it fits (`## ✨ wisps`, `## 💭 notes`): its first words say who and when, `**🔥 firelink**, **28 Dec**: …`, the thread's own name, no «from» (dima, 2026-12-28)
 - **writes only when dima asks**, except clio's inbox reset and pocket mirror (`habit-shared-files`); reads anytime
 - 🚫 **icloud sync is whole-file, last-writer-wins, no conflict copy**: never edit before the synced
   version has arrived (sync lags minutes after obsidian opens; a relaunch often forces the pull), keep

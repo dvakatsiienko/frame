@@ -635,7 +635,7 @@ test('a handoff gone from the store before the compact stops the wind: no compac
   ).toHaveLength(1);
 });
 
-test('a stopped wind keeps the session from reading idle on the board', async ($, on) => {
+test('a stopped wind keeps the session from reading idle on the deck', async ($, on) => {
   const w = world(on);
   refusedWind(on);
   await start($);
@@ -680,7 +680,7 @@ test('a turn end that lands during the compact starts no second one', async ($, 
 });
 
 for (const state of [ 'asked', 'writing' ] as const)
-  test(`a threshold compact clears a wind left ${ state }, so the board stops waiting`, async ($, on) => {
+  test(`a threshold compact clears a wind left ${ state }, so the deck stops waiting`, async ($, on) => {
     const w = world(on);
     w.store.set(`wind:${ SID }`, { at: NOW, state });
     await start($);
@@ -849,6 +849,28 @@ test('a watch the last turn left running refuses the op at the call, naming it, 
     false,
   ]);
 });
+
+for (const [ slug, pending, slugFault ] of [
+  [ 'no-such-9', 'a ci run', 'no handoff «no-such-9»' ],
+  [ '../bad', null, 'name the handoff you just wrote' ],
+] as const)
+  test(`one refusal lists every fault: slug ${ slug }, pending ${ pending }, a live watch`, async ($, on) => {
+    const w = world(on);
+    await start($);
+    await stopWith($, 'monitor', 'watch ci on #170');
+    const { deny = '' } = await ready($, slug, pending);
+    expect([
+      [
+        '3 things to fix',
+        slugFault,
+        pending ?? 'pending is required',
+        'watch ci on #170',
+      ].filter((t) => !deny.includes(t)),
+      deny.includes('in the store') && slug === '../bad',
+      deny.includes('\n'),
+      w.store.has(`wind:${ SID }`),
+    ]).toEqual([[], false, false, false ]);
+  });
 
 test("an artifact page's auto-armed watch never holds the op", async ($, on) => {
   const w = world(on);

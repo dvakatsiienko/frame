@@ -16,7 +16,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then x-herdr-chat exits 0, its test files included
 - ⬜ the chat mod has tests
   - given its pure modules (the reader, the row model, the quill, joins, find, the fold)
-  - then each has a vitest file beside it, run by the commit gate
+  - then each has a test file beside it, run by the commit gate
 - ⬜ a transcript past 64 MB draws
   - then the chat reads it a slice at a time with `tail | head`, since herdr's readFile refuses a bigger file (a 93 MB thread drew empty under the old chat, 21:02)
 
@@ -47,10 +47,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a new line in the transcript changes only its own row; a long transcript opens at its last 4 MB
   - and a thread opened before cc made its transcript folder reads in once the folder appears, never a blank chat with a watch error (his wisp of 3 Dec)
   - and after a reload of the mod the message he was reading is on screen again, read in from above when it must be; a row under it (its pictures, a file, a tool call, a note) is found through it, and a message still in the queue opens the thread at the newest
+  - and after a reload of the mod the quill's cursor or selection stands where it stood, in each thread with a draft; an open note box, empty or not, stands again on its words with its cursor and the keyboard, unless a steer box has it (FRM-784:W10)
   - and a thread reopened mid-thread comes to rest at his place, its list shown once the place stands, never before and at most half a second later, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
   - and he scrolls past a tall message and back, then nothing jumps: herdr lays a very long text out a few frames late, and a height too low for its message waits 250 ms to be believed (dima, 22 Dec 13:21)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view
   - and while it finds the thread it says «Opening the thread…», then «Reading the thread…»; a transcript it cannot read shows why
+  - and a read herdr never answers is given up after 10 s and asked again by itself, a watch that never tells is looked past every 5 s, his place, draft and open rows as they were and no message shown twice; lost twice, a thin strip says so until a later look brings them all, and from then on each read of that thread, an older page too, is waited for up to 60 s until one brings lines in time, since behind a game herdr answers a read in 30 to 45 s; a place that comes back that late lands only if he has not scrolled since; each lost read is a line in `~/.local/state/x/herdr-chat-lost-reads.log` (FRM-768:W12)
+  - known limit: in a thread that lost a read twice, a read herdr truly never answers holds its new lines for up to a minute before it is asked again
   - and a tab with no Claude says «No thread is shown here yet», a Claude with no session file «This thread has no session file yet», a thread with no message «Nothing to show in this thread yet», each one dim line in the middle; a read that fails over messages already drawn is a thin strip above them
   - and until the thread's transcript is found there is no quill, no meters and no bar
   - decision: herdr's lazy list with each row's height measured out of sight (after shepherdr's chat): the zoo chat drew all 60 rows every frame; a list row may hold no handler (a link handler inside one blanks the whole list), so a press acts by the row it landed on
@@ -78,6 +81,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ **bold** and *italic* in replies draw bold and italic
   - given the chat's font is Sans
   - then a reply's markdown bold reads bold; seen only in the old chat (shot 1928), not yet in the new one
+  - ⬜ and two prices in one paragraph leave its bold, links and note links drawn: herdr reads a pair of dollars as a formula and shows all between them raw, so the chat escapes them (FRM-768:W17; proof: x-herdr-chat/note-links.test.ts::dollars in dima’s first line, 23 Dec)
   - decision: Sans is his pick in settings › general › font, Barlow by default, bold from that font's own files ([setup.md](setup.md))
 - 🐞 a triple click selects a reply's whole paragraph
   - given a reply's paragraph holds inline code and wraps
@@ -234,6 +238,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows
   - ⬜ when he clicks them with nothing selected, then the box opens on that note under the words he clicked, over them when there is no room below (dima, 26 Nov 14:39); a second click on them closes it, a third opens it with what he typed, and a note's row under its message toggles the same way (FRM-723:W15); a drag or a double click on them selects as anywhere else; of two notes on the same words the click opens the newer, the other by its row; words across bold or a line break open it run by run; in a code block, a code span, a link or a table they are painted but open nothing: once the thread has the note its row is the door, until then the same words selected again (B5, dima 26 Nov 16:23)
+  - ⬜ and words that hold a web link open it on both sides of that link, which still opens its page (dima, 25 Dec 14:46; proof: x-herdr-chat/note-links.test.ts::the words past a web link)
 - ✅ a message holding his notes shows a numbered dot for each, in its dim line
   - given a message holds notes
   - when the chat draws it
@@ -264,8 +269,9 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a message between threads is a folded relay bubble, in and out told apart (FRM-580:W17, W18, W20)
   - given another thread sent this one a message, or this one sent another (a `SendMessage` call)
   - then one line sits in the flow of the messages: a received one on the left like a reply, «from <sender>»; a sent one on the right like his own, «sent to <receiver>»; in its direction's hue, then the first words and the time, a bar and tint of that hue on its outer side
+  - and a receiver no message here came from is named by its session file, read once at his first look and kept, never by a process that took its number later; one renamed before that look shows its later name (known, tilde's call, 23 Dec; FRM-784:W14)
   - decision: words and side tell in from out, never marks or an «A → B» chain (his pick c, 3 Dec 19:15: «which are in and out? not clear to me»)
-  - and a send no thread took says «not delivered», one with no answer yet «sending»; a reply to an address reads the name its message came from
+  - and a send no thread took says «not delivered», one with no answer yet «sending»; a reply to an address reads the name its message came from, and one to a thread nobody heard from the name in its session file, kept with the message
   - when he clicks it, then it opens to the whole message as markdown he can select; a click on its head folds it; an open one stays open while the chat runs
   - and a message typed in with `hc send` keeps its «↪ who: words» line; a send that only asks to hear when a thread goes idle draws nothing
   - decision: read from Claude Code's own record (`origin.kind: peer`, the call and its result), never from words; one bubble a message, by its `msg_id` or the call's id
@@ -291,7 +297,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the viewer's open, or a ⌘-click on any picture square, starts CleanShot X annotate on the file, or Preview, as «open pictures in» says in x-herdr-settings (FRM-587 W1, dima 16:59)
   - and with the viewer open, a click into another pane or mod (orbit's steer box, phases' steer box, a terminal) keeps its focus: the viewer takes the keyboard back only from the chat's own list or quill, and ← → + − 0 ⌘C Esc work while it holds it (dima 18:14, a click into orbit's steer box lost its focus at once)
   - and every square is sharp and fills its frame: a 288 px cut of the picture's middle (dima 17:00, «too blurry»)
-  - and a message he sent draws its pictures under his words as squares, and its other files as «📎 name» chips, never as their paths or «[Image #N]» tokens; a reload brings them back (FRM-638 slice 5, his 16:35 shot)
+  - and a message he sent draws its pictures under his words as squares, and its other files as «📎 name» chips, never as their paths or «[Image #N]» tokens; a reload brings them back (FRM-638 slice 5, his 16:35 shot); one herdr never answers for is asked again after 10 s, and the pictures after it still draw; one whose file is gone is asked for once an opening of its thread (FRM-768:W12)
   - decision: an inline picture is written once as `~/.config/herdr-app/data/x-herdr-chat/sent/<row>-<n>.<ext>` from the transcript's bytes, a joined one by path gets a scaled copy; no «🖼 N images» caption, the squares say it
   - decision: the clipboard is read, never written (FRM-612)
   - decision: the preview row holds the previews alone, no caption and no Remove: each × takes its own (FRM-609, his 16:40 shot: «delete description, i know what it does»)
@@ -322,13 +328,17 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ✅ the quill: he types, sends and joins a turn from it (FRM-638 slice 2, FRM-564)
   - given the chat open on a thread, then the quill, a text box, sits under the list in its column and grows with his lines up to eight
-  - ⬜ when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret where he left it, at its end after a reload (his look, 22:42)
+  - ⬜ when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret where he left it
   - ⬜ given a send on its way, when the chat reloads, then a message the thread took is over, and any other is back in that thread's quill with its files, the line saying «the chat reloaded as it went: look before you send it again», several in his order after words marked 🍕, and one of files alone known by the paths Claude Code names (FRM-768); it never goes again by itself, one still held by a dialog is waited for up to a minute, and the chat from before the reload sends nothing more; messages a × had just pulled out of the queue come back too, and Claude's box is emptied (FRM-768)
   - given the ↩️ on a message that waits in Claude's queue, then it is back in the quill with no line under it; a take-back that fails says «not taken back, press × again», never the error itself, and a line like it stands in the quill's column (dima, 22 Dec 10:57; proof: x-herdr-chat/send-path.test.ts::a pull that breaks ends with the message shown again)
   - ⬜ and words marked 🍕 that he edits are the ones the thread gets, a quick switch to another thread or not; words that come back while others wait as 🍕 stand after them, so nothing goes twice (FRM-768)
   - when he presses Enter or clicks the send button, then his words are marked to join the thread's turn and stay in the quill, the caret where it was, the button reading 🍕; a second press takes the mark off; once a turn took them they leave the quill and the button reads 😋 for a moment, then 🛎️ again
+  - ⬜ when he presses ⌥ + Enter, then the words and files leave the quill at once and wait in the chat for the thread's next turn, each press a dashed bubble of its own with 🍕, its time and ↩️, after everything else, in his order; it wakes nobody, and a turn that takes one draws it as his message (FRM-768:W14; draws x-mod-stash's `joins` state; proof: x-herdr-chat/waiting-words.test.ts::two unloads wait in his order with their files, the quill empty)
+  - ⬜ and his notes stay where he wrote them and join the turn on their own; only the words and files go into the bubble (tilde, 23 Dec)
+  - ⬜ and the ↩️ puts the words and files back in the quill, before anything typed since; one a turn has says «it joined the turn first», one the quill could not keep on disk says «not kept, still waiting here» and waits on
+  - ⬜ and none is ever lost: each is on disk before it leaves the quill, back after a reload of the chat; one the join file refuses, a thread that ended before a turn took it, or a /clear brings back to the quill with a line saying so, unless the transcript holds it; a thread that takes no joins keeps the words in the quill and says so, never a push
   - and each thread keeps its own mark, settled from its thread's state whether that thread is open or not
-  - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark no turn took in a minute comes off, «Not taken, still in the box»
+  - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark the thread's state lists nowhere for a minute comes off, «not taken, still in the box»
   - when he holds the send button or Enter, then after a 100 ms pause a disc fills the button over 1 s and the words go now: a turn starts; a release after the disc shows sends nothing; x-herdr-settings sets both timings
   - ⬜ and a let-go before the disc is 15 % full still counts as a press; the hold is cut and nothing goes when the pointer leaves the button, herdr loses focus or the quill loses the keyboard
   - when he presses cmd+Enter in the focused quill, then the words go now, no disc (dima, 20:41: «cmd+enter — sends immediately»)
@@ -339,7 +349,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a picture waiting over the quill joins as its path and stays, as the words do, until a turn takes it
   - and with the quill empty the button keeps its face: a click, Enter or a hold there does nothing, no disc (dima, 20:30)
   - Shift+Enter breaks the line
-  - ⬜ and the send button's hint card, above it, says «join the turn ⏎ · hold to send now ⌘ + ⏎», «your words join the running turn …» mid-turn, and «take it back ⏎ · hold to send now» under 🍕, each key a cap (T11 «hints»)
+  - ⬜ and the send button's hint card, above it, says «join the turn ⏎ · wait in the chat ⌥ + ⏎ · hold to send now ⌘ + ⏎», «your words join the running turn …» mid-turn, and «take it back ⏎ · hold to send now» under 🍕, each key a cap (T11 «hints»)
   - ⬜ and the text card's border is the accent while the quill has the keyboard; a press outside it, or Esc with nothing open to close, takes the keyboard out
   - ⬜ and what became of a send is one dim line between the list and the meters, a refusal and a success alike, until the next send or a thread switch
   - and one press of Enter acts once: a held Enter, or one press herdr reports twice, marks once (FRM-628), whatever ⇧ or ⌥ he taps under it; the phases' steer box and the annotation box alike
@@ -426,8 +436,9 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ✅ a thread's status sits in the ledge under the quill (FRM-610)
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
-  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
+  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops); with nothing to wait on its strip is moonlight, as its antenna row's, while a wait keeps the thin grey line (FRM-808)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
+  - ⬜ given a hung thread, as antenna reads it, then the ledge says «⚠️ stuck since 14:05» with a red strip, its clock and Stop still there (FRM-750)
   - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone, always left to right, a pass every 2.6 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758; one way: dima, 22 Dec 11:27)
   - ✅ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
   - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal; the turn his next message or another thread's starts, a second press or another thread ends that line (FRM-768)
@@ -441,7 +452,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/board/band-presses/band.jsonl`
-  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 orange when on
+  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 pink when on (dima, 23 Dec: «pink»)
   - and 🐦‍🔥, 🍃 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once, until the thread says it read the press (`bandTaken` in its state file); a stash that never answers gives the button back after a minute (FRM-768)
   - and 🍃 draws what the stash applies (`applied.sessions` in `~/.claude/shelf/board/second-wind.json`), so his AFK turns clio's on here as it does for her, and it is gone with «auto second wind» off, in herdr's settings or in cc's 🎛️ (FRM-768)
   - and a second wind that stopped before its compact draws ⚠️, «second wind: stopped», as cc's band does (FRM-768)
@@ -462,7 +473,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the ⚙ opens the chat settings; search opens find, a second press closes it, and a press anywhere outside an open find closes it
   - and on a Terminal pane, hover adds split right, split down, zoom and close for that pane (his o2 tick)
   - and a blocked thread shows «Needs you»; a working one shows no spinner (dima, 20:56: «i already have enough spinners»)
-  - ⬜ and a thread that is done, until he looks, shows a small dot with no word
+  - ⬜ and a thread that is done, until he looks, shows a small moonlight dot with no word, its tab's colour (FRM-808)
   - ⬜ and a chat with no thread yet keeps + Files Changes, search and the way to Terminal
   - decision: no name or folder in the row: antenna and the tab already say both (dima, 8 Dec 23:32)
   - decision: built new, never copied from zoo's header (dima, 20:45); forking left out (dima: «forking … out of scope»)
@@ -506,7 +517,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/board/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
   - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
-  - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
+  - and ⚙️ general holds font, tab status, tabs, logo, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), claude code sounds, metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - ✅ and a number row is the shared stepper: a pale track holding − and + as 28 px squares that tint under the pointer, its value between them as a chip (lifted when he set it, plain for the default), its range and default on hover; the end that holds draws dim and takes no press (FRM-753)
@@ -533,7 +544,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a row empty, then its box shows the stash's built-in line; Save lands an edit, «Reset to default» empties it
   - 📌 the built-in line is a copy kept in `settings-model.js`; an empty row always means the mod's text
 - ✅ a «🪐 orbit cards» group on the claude Code mods page: emoji, colour and instructions for the look card and the test card (FRM-654 B)
-  - makes: the rows `stash.orbit.look.emoji`, `orbit.look.color`, `stash.orbit.look.how` and their `test` twins in `settings.json`; orbit draws the emoji and colour, x-mod-stash reads the emoji for each thread's board and the instructions into the prompt's orbit note
+  - makes: the rows `stash.orbit.look.emoji`, `orbit.look.color`, `stash.orbit.look.how` and their `test` twins in `settings.json`; orbit draws the emoji and colour, x-mod-stash reads the emoji for each thread's deck and the instructions into the prompt's orbit note
   - given the settings window's claude Code mods page, then the group shows, for look then test, an emoji box, a colour row of the theme's six colours (each a swatch beside its name) and an instructions box; each at today's value: 👀 magenta, 🧪 cyan, the stash's own line in the box
   - when he types one emoji (🐦‍🔥, 🧞‍♂️, ❤️, 👍🏽 and 🇺🇦 count as one) and presses Enter or leaves the box, then it is saved; an empty box brings the default back
   - when he types letters or two emoji, then the row says «not saved: «abc» is not one emoji, so the card keeps 👀», the box takes the kept emoji back, and the file is unchanged
@@ -546,12 +557,55 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given «turns on by itself» on, when nobody has touched the Mac for the minutes, then 💨 goes on and is in effect at once; it goes on once a stretch, so a 💨 he ended stays off until he touches the Mac and the minutes pass again
   - given «turns off by itself» on and 💨 in effect, when he moves the mouse or presses a key, then 💨 goes off within 10 s; inside his own press's grace a touch does nothing, and steady movement never holds 💨 past it; the Mac asleep and awake again by itself is no touch
   - given either row off, then the clock presses nothing its way, and a line he sends still ends 💨; a changed row rules the next look, with no restart; a settings file that does not read presses nothing
-  - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch is the newest event in the Mac's own log of its mice, keyboards and trackpads (`hidutil dump services`), which a posted event never enters
+  - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch comes from our key listener's file (`~/.local/state/x-monitor-hotkey-stats/last-touch.json`), which leaves out an event a program posts and asks the Mac nothing (FRM-795:W1)
+  - given the listener down, deaf or its file gone, then 💨 turns neither way by itself, and herdr's log says so once until it hears again; a key another program takes before the listener is no touch, nobody can say whose it was, but the third in a row reads as deaf until a minute passes with no more of them, and then counts as his, nor is a brightness or media key, nor a trackpad gesture that moves and scrolls nothing; limit: a listener started anew after a nap of the Mac may date the last event before it later than it was; while macOS hides the keys (a password field, the lock) an agent's click can count as his, his key under a second beside a program's event is not counted, and a hidden key right before a nap is dated at the wake
+  - given the Mac locked or a password field in front, which hide his keys, then it still hears: a hidden key counts as his touch by the Mac's own idle time, an agent's hidden key too, and with nothing touched 💨 comes, stays and keeps the screens dark as ever (FRM-795:W1)
   - given letters, a fraction or a number past 1–120 in the minutes box, then the row says «not saved: a whole number from 1 to 120, so it stays 10» and the box takes the kept number back; an empty box takes it back in silence
   - decision: the clock runs in herdr's status bar (`x-herdr-fleet-stats/idle-clock.js`), once a window, never in a probe window; herdr closed, nothing turns by itself. the stash stays 💨's owner (x-mod-stash `FTR.md`, «💨 knows who turned it on»)
+- ⬜ AFK keeps the Mac open, the «keeps the Mac open» row under AFK's others (FRM-784)
+  - makes: `stash.afk.holds-mac` in `settings.json`, off by default
+  - given the row on and 💨 in effect, by his press or by the clock, when nobody touches the Mac past its own lock time, then the screen is on and unlocked; when 💨 ends, the row goes off or herdr quits, the hold is gone within 10 s and the Mac locks by its own clock
+  - given the row off, or a settings file that does not read, then AFK changes nothing about the lock; a lock by hand (⌃⌘Q) stays his
+  - given a restart of herdr or a landing while 💨 is on, then the hold is taken up again by itself
+  - and with «turns on by itself» on, then the hold starts 2 minutes before 💨 may come, since the Mac's own lock is set to the same 10 minutes and would win; a Mac set to lock sooner than «turns on after» is locked by then
+  - given the Mac on battery, or a read of its power that fails, then nothing holds it: unplugged, the hold is gone within 10 s and it sleeps and locks as ever (tilde, 23 Dec)
+  - and a 💨 no open thread is left to end is over for the hold once he touches the Mac
+  - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 4 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
+- ⬜ AFK darkens the screens, the «darkens the screens» row under «keeps the Mac open» (FRM-791)
+  - makes: `stash.afk.darkens-screens` in `settings.json`, off by default; `data/x-herdr-fleet-stats/dark-screens.json`, each screen's light and room control before the dark, there from the first dark to the end of that 💨; `stash.afk.darkens-after`, seconds, 30 by default, 5 to 600 (FRM-795:W5)
+  - given the row on and the Mac held open, when the seconds of «darkens them after» are over since 💨 went on, by his press or by the clock, then each screen's own light is at nothing within 10 s, and the light BetterDisplay takes off the picture too where the screen has no room control, since the Alienware's own nothing is only dim (FRM-795:W11), and by that light alone where its own reads nothing already, as the Alienware's does with the Mac locked, none asleep and nothing locked; a screenshot stays as bright as before
+  - given it is dark, when 💨 ends, the row or «keeps the Mac open» goes off, or the Mac goes on battery, then each screen has the light and the room control it had within 10 s
+  - given fewer seconds than «AFK grace», then it goes dark once he touched nothing for that long, 💨 itself starting where it did; until 30 s into 💨 a touch of his lights the screens, and the same seconds untouched darken them again
+  - given a word, a zero, a fraction or a number past 5–600 in the file, then 30 holds
+  - given his mouse moving without a stop, then the pointer never stands: the reads are of the listener's small file, twice a second while it is dark, every 3 to 4 s else (FRM-795:W1)
+  - given a light he raises by a key while it is dark, then it stays, through the rest of 💨 and after it; the room control and BetterDisplay's light come back at his touch or the end
+  - given it is dark, when he touches the Mac, then the light and the room control come back within 2 s, by one command for all screens, since herdr behind a game hears of each command's end 10 s late, while 💨 and the hold stay; a touch in 💨's first 30 s is his leaving and changes nothing; a listener that does not hear for 15 s, or a clock set back, lights the screens too, and herdr's log says so once
+  - given his touch lit it and 💨 stays on, when nobody touches the Mac for 10 minutes, then it goes dark again, the light he had by then the one to come back
+  - given an agent's own click or key, then it is no touch: the same file as «turns off by itself»
+  - given a landing or a herdr that is gone and back while it is dark, then the light put back is still the first one, never a zero; a file an older 💨 left is put back before today's light is written; a kept file that no longer reads gives a black screen half its light
+  - given the power, the row or a file that did not read comes back within one 💨, or a herdr that starts while he works, then it goes dark only once nobody touched the Mac for 10 minutes, a light he raised left alone
+  - given one screen that fails to light, then the others are lit all the same, and it is tried again each tick with the light it had
+  - given herdr gone or hung while it is dark, then the light comes back by itself within 20 s, a light he set since stays his, and it is dark again once herdr is back while 💨 lasts and nobody is there; by hand it is `betterdisplaycli set --hardwareBrightness=0.5 --name="Built-in Display"`, for the Alienware `--softwareBrightness=1` too, or the Mac's own brightness key
+  - given herdr slow behind a game and nobody at the Mac, then no screen lights by itself, however late it hears of a command's end (FRM-795)
+  - known limit: herdr reloading in the second between his touch and the light keeps that screen lit for the rest of this 💨, and so may his touch in the second the way back of a hung herdr still lights; a reload behind a game may light the dark screens once
+  - given a screen unplugged while dark, then it gets its light back within a minute of being seen again with 💨 over; one plugged in meanwhile, or one with no light of its own to set, is left alone; one he set himself since keeps his light, the next 💨's way back included
+  - given BetterDisplay missing, closed, failing or hanging, then no light changes, one line says so in the mod's log, and the Mac is held open as before
+  - decision: `x-herdr-fleet-stats/dark-screens.js` sets the light through `betterdisplaycli`; each tick starts a 12 s way back that ends by itself unless it is the last one, so no process is kept (FRM-791); it starts before the tick asks anything, since a tick runs on time behind a game and a command's end is heard late (FRM-795)
 - ⬜ Tab walks a settings page (FRM-767)
   - given the settings window open, when he presses Tab or ⇧Tab, then the next or the last row's control holds the keyboard, scrolled into view, a ring round it, and past the page's end it goes round; Space or Enter flips a switch, the arrows step a number or a choice, a box takes his typing; each page keeps its own scroll place, and a row changed elsewhere shows in its box
   - and a click draws no ring; the keys page keeps its own keys, Tab included while a shortcut is recorded
+- ⬜ claude code's sounds on and off, `snd` in a terminal and the «claude code sounds» row on the general page (FRM-784:W7)
+  - given either, then both flip one state both show: the row reads it within 2 s of a flip made in a terminal, `snd` prints «🔊 sounds on» or «🔇 sounds off», and `sounds-toggle on|off|status` sets or tells it
+  - given it off, then none of the three sounds plays: a reply that ended, a helper that starts, one that reports back
+  - decision: the state is a file that exists, `~/.local/state/x/sounds-off`, written by `sounds-toggle` alone; the settings file holds no copy; the three hooks play through `sounds-toggle play <file>`
+  - proof: settings-io.test.ts::the sounds row and sounds-toggle flip one switch, and nothing plays while it is off
+- ⬜ no sound once AFK is on for a while he sets, the «sounds follow AFK» row under AFK's others (FRM-795:W3, W6, W7)
+  - makes: `stash.afk.sounds-follow` in `settings.json`, on by default, and under it «quiets them after», `stash.afk.quiets-after`, 0 to 600 s, 30 by default (FRM-795:W10)
+  - given 💨 on, by his press or by the clock, for the seconds of «quiets them after», counted from the press and not from its grace’s end, when a hook of claude code would play a sound, then none plays; before that they play, and at 0 none does from his press on; a value the row could not hold counts as 30; 💨 off, they play as his sounds switch says, which nothing here writes
+  - given the row off, then 💨 changes nothing about the sounds; a `fleet.json` that does not read holds none
+  - 📌 herdr's own two sounds follow herdr's own setting alone, off today: no mod can hold them for a while
+  - decision: `sounds-toggle play` reads 💨 and the row as a sound is due, so nothing has to run while he is away
+  - proof: settings-io.test.ts::the sounds row and sounds-toggle flip one switch, and nothing plays while it is off
 - ⬜ Apple's Metal HUD from x-herdr-settings' general page
   - when he turns «metal hud» on, then herdr's bundle default `MetalForceHudEnabled` turns on and macOS draws its frame-rate meter over herdr; off turns it off
   - decision: herdr's own gpui-fps meter is refused in his window, Apple's HUD is the meter (dima, o1)

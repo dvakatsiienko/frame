@@ -5,6 +5,7 @@ set -eu
 S="duet-send-$$"
 APP='Claude Duet'
 text=$(cat)
+# an empty field can read back as one space, and typed text then keeps it in front
 # a channel's field reads «Message #<word joiner>lookout», the plain chat's «Message Claude Duet»
 channel=${1:-}
 head=$(printf '%s' "$text" | head -c 40)
@@ -12,7 +13,7 @@ head=$(printf '%s' "$text" | head -c 40)
 field() {
     agent-desktop find --app "$APP" --role textfield --session "$S" | jq -c --arg channel "$channel" '
         [.data.matches[] | select((.name // "" | gsub("\u2060"; "")) == (if $channel == "" then "Message Claude Duet" else "Message #" + $channel end))][0]
-        | {ref: .ref_id, value: (.value // "")}'
+        | {ref: .ref_id, value: (.value // "" | sub("^\\s+"; ""))}'
 }
 
 f=$(field)

@@ -3,13 +3,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 
 import { gitEnv } from '../script/lib/git-fixture.ts';
 import {
@@ -23,10 +22,9 @@ import {
 
 const CHECK = join(import.meta.dirname, 'check.ts');
 const CLEAN = join(import.meta.dirname, 'clean.ts');
-const base = mkdtempSync(join(tmpdir(), 'shelf-ledger-check.'));
-const home = join(base, 'home');
-const frame = join(home, 'frame');
-const shelf = join(frame, SHELF_IN_FRAME);
+let home = '';
+let frame = '';
+let shelf = '';
 const put = (path: string, text = 'x') => {
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, text);
@@ -53,7 +51,11 @@ const check = (...args: string[]) => {
   return { code: run.status, out: run.stdout + run.stderr };
 };
 
-beforeAll(() => {
+// a home of its own for each test: a stray one leaves is red in the next
+beforeEach(() => {
+  home = join(mkdtempSync(join(tmpdir(), 'shelf-ledger-check.')), 'home');
+  frame = join(home, 'frame');
+  shelf = join(frame, SHELF_IN_FRAME);
   mkdirSync(join(home, '.claude'), { recursive: true });
   mkdirSync(shelf, { recursive: true });
   symlinkSync(shelf, join(home, '.claude/shelf'));
@@ -80,7 +82,39 @@ describe('at a commit, only what it adds or edits', () => {
     expect(out).toMatch(/shelf\/stray-folder: .*~\/\.claude\/shelf\/board/);
     expect(out).toMatch(/docs\/loose\.md: .*docs\/research/);
     expect(out).not.toMatch(/peer-dropped|reactions/);
-    git('reset', '-q');
+  });
+
+  test('a new script is red with where it goes, in script/lib too; a test beside a known one is not', () => {
+    put(join(frame, 'script/new-report.ts'));
+    put(join(frame, 'script/lib/new-helper.ts'));
+    put(join(frame, 'script/seed.test.sh'));
+    put(join(frame, 'script/lib/print.test.ts'));
+    git('add', 'script');
+    const { code, out } = check('--staged');
+    expect(code).toBe(1);
+    expect(out).toMatch(/script\/new-report\.ts: .*the feature it serves/);
+    expect(out).toMatch(/script\/lib\/new-helper\.ts: .*the feature it serves/);
+    expect(out).not.toMatch(/seed|print/);
+  });
+
+  test('a root folder with no line on a front page is red, a line for a gone one too', () => {
+    put(
+      join(frame, 'README.md'),
+      '## 🗺️ map\n\n- `docs/`, `home/` — two\n- `old/` — gone\n\n## next\n\n- `sub/` — not a root folder\n',
+    );
+    put(
+      join(frame, 'AGENTS.md'),
+      '## the folders at root\n\n- `docs/` — one\n- `home/` — two\n',
+    );
+    put(join(frame, 'docs/adr/a.md'));
+    put(join(shelf, 'board/a.json'));
+    git('add', 'README.md', 'AGENTS.md', 'docs/adr', SHELF_IN_FRAME);
+    expect(
+      check('--staged').out.match(/(README|AGENTS)\.md: \S+ \S+/g),
+    ).toEqual([ 'README.md: old/ is' ]);
+    put(join(frame, 'x/a.ts'));
+    git('add', 'x/a.ts');
+    expect(check('--staged').out).toMatch(/AGENTS\.md: x\/ needs one line/);
   });
 
   test('an edit of a stray already in git is not judged, nor is a folder the move will make', () => {
@@ -94,7 +128,6 @@ describe('at a commit, only what it adds or edits', () => {
       code: 0,
       out:  expect.stringContaining('🟢') as string,
     });
-    git('reset', '-q');
   });
 
   test('a reader that goes, or stops naming its place, is red; one that still names it is green', () => {
@@ -109,12 +142,13 @@ describe('at a commit, only what it adds or edits', () => {
     expect(code).toBe(1);
     expect(out).toMatch(/flawlog: x\/go\/fleet_flow\.go no longer names it/);
     expect(out).not.toMatch(/holds/);
-    git('reset', '-q');
   });
 });
 
 describe('at the boot, the disk itself', () => {
   test('a loose file, folder and link are red, a file on its way and a known name are not', () => {
+    put(join(shelf, 'peer-dropped.json'));
+    put(join(shelf, 'stray-folder/a.json'));
     put(join(shelf, 'threads.json'));
     put(join(shelf, 'threads.json.12.sync'));
     symlinkSync('/nowhere', join(shelf, 'stray-link'));
@@ -136,6 +170,7 @@ describe('at the boot, the disk itself', () => {
   test('once the map is there, an old place that comes back is red with its new one and its writer', () => {
     put(join(shelf, SHELF_MAP));
     put(join(shelf, 'fleet/threads.json'));
+    put(join(shelf, 'threads.json'));
     const { out } = check();
     expect(out).toMatch(
       /shelf\/threads\.json: its place is ~\/\.claude\/shelf\/fleet\/threads\.json now; .*x\/go\/thread\.go/,
@@ -150,7 +185,6 @@ test('once the daily clean may act, a failed or missing run is red; while it lis
   };
   const last = join(home, LAST_CLEAN.slice(2));
   const day = 86_400_000;
-  rmSync(last, { force: true });
   job('--daily');
   expect(check().out).not.toMatch(/daily clean/);
   job('--daily --apply');

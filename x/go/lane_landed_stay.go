@@ -11,16 +11,35 @@ import (
 	"strings"
 )
 
-// why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session in it
+// why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session or any other process in it, since a dev server
+// or a test run would lose its folder
 func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) string {
-	reason := treeDirt(e.path, e.branch, main, selves, mergedHead)
+	reason := treeStayBy(e, main, selves, func() string { return unsavedStay(e.path, e.branch, main, mergedHead) })
+	if who := processesSitting().butCallers().in(e.path); who != "" && !strings.Contains(reason, liveSessionStay) {
+		reason = strings.TrimPrefix(reason+", "+who, ", ")
+	}
+	return reason
+}
+
+const folderGoneStay = "its folder is gone, moved or deleted by hand: git worktree repair <its new path>, or git worktree prune"
+
+const liveSessionStay = "a live session sits in it"
+
+// workStay answers why the tree's commits hold it: a named tree asks that they are saved, a swept one that they are merged
+func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() string) string {
+	if _, err := os.Stat(e.path); errors.Is(err, fs.ErrNotExist) {
+		return folderGoneStay
+	}
+	reason := treeDirt(e.path, main, selves, workStay)
+	reason = strings.TrimPrefix(reason+", "+leftCommitStay(e.path, e.branch, main), ", ")
+	reason = strings.TrimSuffix(reason, ", ")
 	if e.locked {
 		// git worktree lock: a session working in it, git refuses to remove it either way
 		reason = strings.TrimPrefix(reason+", "+lockSays(e), ", ")
 	}
 	who, unread := liveSessionIn(e.path)
 	if who != "" {
-		reason = strings.TrimPrefix(reason+", a live session sits in it: "+who, ", ")
+		reason = strings.TrimPrefix(reason+", "+liveSessionStay+": "+who, ", ")
 	}
 	if unread != "" {
 		reason = strings.TrimPrefix(reason+", "+unread, ", ")
@@ -30,55 +49,83 @@ func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) 
 
 // the ignored paths an install, a build, a seed or a known job (the hotkey scan) makes again, from frame's and bytes'
 // .gitignore lines;
-// any other ignored path keeps the tree, since worktree remove deletes it (nothing of dima's is destroyed)
-var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.vercel|\.generated|dist|build|out|coverage|\.vitest|__pycache__|\.pnpm-store)/` +
+// any other ignored path keeps the tree, since worktree remove deletes it (nothing of dima's is destroyed). a build's folder
+// is one git ignores whole: a file git names alone inside a build/ is somebody's, the folder being tracked
+var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.vercel|\.generated|dist|build|out|coverage|\.vitest|__pycache__|\.pnpm-store)/$` +
 	`|(^|/)\.claude-plugin/types/` +
 	`|(^|/)(\.DS_Store|\.worktree-offset|[^/]*\.tsbuildinfo|(npm|yarn|\.pnpm)-[^/]*\.log[^/]*)$` +
 	`|^(x/go/bin/|x/go/x$|home/\.claude/sline/(bin/|sline$)|schedule/jobs/[^/]+/bin/|home/\.claude/plugin-x/mods/[^/]+/tsconfig\.json$|hotkeys/hotkeys\.json$)`)
 
-// a seed's copy (bytes copies its .env files in) is the main checkout's file byte for byte, so the main keeps it
-func seedCopy(tree, main, file string) bool {
-	if strings.HasSuffix(file, "/") {
-		return false
+// the paths git status names, changed or ignored, .scratch/ and the seed's link apart. a read writes nothing: a status that
+// refreshed the index would read as the tree touched this minute (FRM-729 F)
+func treeStatus(tree string) (isRead bool, changed, ignored []string) {
+	status, _ := gitIn(tree, "--no-optional-locks", "status", "--porcelain", "-z", "--ignored=matching")
+	isSource := false
+	for entry := range strings.SplitSeq(status.out, "\x00") {
+		// a rename's source follows it as a bare path
+		if isSource || len(entry) <= 2 {
+			isSource = false
+			continue
+		}
+		// run trims stdout, so the first entry may have lost its leading status blank
+		file := strings.TrimSpace(entry[2:])
+		isSource = strings.ContainsAny(entry[:2], "RC")
+		switch {
+		case !strings.HasPrefix(entry, "!!"):
+			changed = append(changed, file)
+		case file != ".scratch/" && file != seedLink:
+			ignored = append(ignored, file)
+		}
 	}
-	ours, err := os.ReadFile(filepath.Join(tree, file))
-	if err != nil {
-		return false
-	}
-	theirs, err := os.ReadFile(filepath.Join(main, file))
-	return err == nil && string(ours) == string(theirs)
+	hidden, isHiddenRead := hiddenEdits(tree)
+	return status.ok && isHiddenRead, append(changed, hidden...), ignored
 }
 
-func treeDirt(tree, branch, main string, selves []string, mergedHead string) string {
+// an edit in a file flagged skip-worktree or assume-unchanged, which git status never names; one a sparse checkout left out
+// is no edit
+func hiddenEdits(tree string) (edited []string, isRead bool) {
+	listed, _ := gitIn(tree, "ls-files", "-s", "-v", "-z")
+	for entry := range strings.SplitSeq(listed.out, "\x00") {
+		about, file, _ := strings.Cut(entry, "\t")
+		fields := strings.Fields(about)
+		if len(fields) < 3 || (fields[0] != "S" && fields[0] == strings.ToUpper(fields[0])) {
+			continue
+		}
+		info, err := os.Lstat(filepath.Join(tree, file))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		now, _ := gitIn(tree, "hash-object", "--", file)
+		if err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			// git holds a link as the words it points with
+			target, _ := os.Readlink(filepath.Join(tree, file))
+			now, _ = run(tree, nil, target, "git", "hash-object", "--stdin")
+		}
+		if !now.ok || now.out != fields[2] {
+			edited = append(edited, file)
+		}
+	}
+	return edited, listed.ok
+}
+
+const ignoredStay = "ignored files no build or seed makes: "
+
+func treeDirt(tree, main string, selves []string, workStay func() string) string {
 	var reasons []string
 	if slices.Contains(selves, resolved(tree)) {
 		reasons = append(reasons, "x runs from it")
 	}
-	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree. a read writes
-	// nothing: a status that refreshed the index would read as the tree touched this minute (FRM-729 F)
-	status, _ := gitIn(tree, "--no-optional-locks", "status", "--porcelain", "--ignored=matching")
-	var changed, ignored []string
-	for line := range strings.SplitSeq(status.out, "\n") {
-		// run trims stdout, so the first line may have lost its leading status blank
-		if len(line) <= 2 {
-			continue
-		}
-		file := strings.TrimSpace(line[2:])
-		switch {
-		case !strings.HasPrefix(line, "!!"):
-			changed = append(changed, file)
-		case file != ".scratch/" && file != seedLink && !disposable.MatchString(file) && !seedCopy(tree, main, file):
-			ignored = append(ignored, file)
-		}
-	}
+	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree
+	status, changed, ignored := treeStatus(tree)
+	held := readIgnored(tree, main, ignored).held
 	switch {
-	case !status.ok:
+	case !status:
 		reasons = append(reasons, "git status failed")
 	case len(changed) > 0:
 		reasons = append(reasons, "changes in "+strings.Join(changed, ", "))
 	}
-	if len(ignored) > 0 {
-		reasons = append(reasons, "ignored files no build or seed makes: "+strings.Join(ignored, ", "))
+	if len(held) > 0 {
+		reasons = append(reasons, ignoredStay+strings.Join(held, ", "))
 	}
 	if holdsAFile(filepath.Join(tree, ".scratch")) {
 		reasons = append(reasons, "holds a file in .scratch/")
@@ -86,45 +133,49 @@ func treeDirt(tree, branch, main string, selves []string, mergedHead string) str
 	if stoppedOn(tree) != "" {
 		reasons = append(reasons, "a rebase or bisect is stopped in it")
 	}
-	// a squash merge leaves the branch's commits off main, and a deleted branch leaves them on no remote:
-	// a tree at the merged pr's head, or at an earlier one, holds nothing the pr did not carry
-	carried := false
-	if mergedHead != "" {
-		carried = isAncestor(tree, "HEAD", mergedHead)
-	}
-	if !carried {
-		ahead, _ := gitIn(tree, "rev-list", "HEAD", "--not", "--remotes=origin")
-		switch {
-		case !ahead.ok:
-			reasons = append(reasons, "git rev-list failed")
-		// commits on no remote that origin/main holds by a squash are landed: nothing would be lost (PK-404)
-		case ahead.out == "" || onMain(main, strings.SplitN(ahead.out, "\n", 2)[0]):
-		default:
-			if why := mergedPrStay(tree, branch, main, strings.Split(ahead.out, "\n")); why != "" {
-				reasons = append(reasons, why)
-			}
-		}
+	if why := workStay(); why != "" {
+		reasons = append(reasons, why)
 	}
 	return strings.Join(reasons, ", ")
 }
 
+func unsavedStay(tree, branch, main, mergedHead string) string {
+	// a squash merge leaves the branch's commits off main, and a deleted branch leaves them on no remote:
+	// a tree at the merged pr's head, or at an earlier one, holds nothing the pr did not carry
+	if mergedHead != "" && isAncestor(tree, "HEAD", mergedHead) {
+		return ""
+	}
+	ahead, _ := gitIn(tree, "rev-list", "HEAD", "--not", "--remotes=origin")
+	commits := strings.Split(ahead.out, "\n")
+	switch {
+	case !ahead.ok:
+		return "git rev-list failed"
+	// commits on no remote that origin/main holds by a squash are landed: nothing would be lost (PK-404)
+	case ahead.out == "" || onMain(main, commits[0]):
+		return ""
+	}
+	return mergedPrStay(tree, branch, main, commits, plural(len(commits), "commit")+" on no remote")
+}
+
 // a squash merge whose branch github deleted leaves the tree's commits on no remote: the merged pr github names for one
-// of them, the newest first and five at most, vouches for its head. why the tree stays, "" when that pr carries its head
-func mergedPrStay(tree, branch, main string, commits []string) string {
-	why := plural(len(commits), "commit") + " on no remote"
+// of them, the newest first and five at most, vouches for its head; a detached tree names no branch, so any merged pr may.
+// why the tree stays, "" when that pr carries its head
+func mergedPrStay(tree, branch, main string, commits []string, why string) string {
 	slug := originSlugIn(main)
-	if branch == "" || slug == "" {
+	if slug == "" {
 		return why
 	}
 	unread := ""
 	for _, sha := range commits[:min(len(commits), 5)] {
-		var prs []prOfSha
-		// github answers 422 for a commit it never saw, a local one: the next one down may be the pr's
-		if _, err := ghFetch(asDima, githubBase()+"/repos/"+slug+"/commits/"+sha+"/pulls", &prs); err != nil {
+		// a local commit has no pr: the next one down may be the pr's
+		prs, err := prsHolding(asDima, slug, sha)
+		if err != nil {
 			unread = ", its prs did not read"
 			continue
 		}
-		i := slices.IndexFunc(prs, func(pr prOfSha) bool { return pr.MergedAt != nil && pr.Head.Ref == branch && pr.Head.Sha != "" })
+		i := slices.IndexFunc(prs, func(pr prOfSha) bool {
+			return pr.MergedAt != nil && (branch == "" || pr.Head.Ref == branch) && pr.Head.Sha != ""
+		})
 		if i < 0 {
 			continue
 		}

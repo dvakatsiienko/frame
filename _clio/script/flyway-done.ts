@@ -1,5 +1,5 @@
 // keeps a flyway readable: a finished line leaves into the done note, a new line lands in its kind's place.
-// usage: node flyway-done.ts <PK-N> <n> | <PK-N> --add '<line>' [--his-word] | <PK-N> --sort | <PK-N> --check | --sweep [--today YYYY-MM-DD]
+// usage: bun flyway-done.ts <PK-N> <n> | <PK-N> --add '<line>' [--his-word] | <PK-N> --sort | <PK-N> --check | --sweep [--today YYYY-MM-DD]
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -28,7 +28,7 @@ const DATED_ON = / — on: (\d{4}-\d{2}-\d{2})\b/;
 const NAMED_ID = /\b(?:PK|FRM|BYT)-\d+\b/g;
 const CLOSED_STATES = new Set([ 'done', 'Done', 'Canceled', 'Duplicate' ]);
 const usage =
-  "usage: node flyway-done.ts <PK-N> <n> | <PK-N> --add '<line>' | <PK-N> --sort | <PK-N> --check | --sweep [--today YYYY-MM-DD]";
+  "usage: bun flyway-done.ts <PK-N> <n> | <PK-N> --add '<line>' | <PK-N> --sort | <PK-N> --check | --sweep [--today YYYY-MM-DD]";
 
 export function flywayKind(text: string): (typeof kinds)[ number ] {
   const body = text.replace(LINE_ID, '');
@@ -233,7 +233,7 @@ if (import.meta.main) {
     for (const line of report) console.log(line);
     if (closed)
       fail(
-        `${ closed } line(s) name a closed home: clear each with node flyway-done.ts ${ id } <n>, or reword it to its live step`,
+        `${ closed } line(s) name a closed home: clear each with bun flyway-done.ts ${ id } <n>, or reword it to its live step`,
       );
   } else if (mode) {
     const item = read(id);
@@ -270,7 +270,7 @@ function rewrite(id: string, added: string[]) {
   const ticked = lines.find((l) => l.done);
   if (ticked)
     fail(
-      `${ id } ${ ticked.ref } is ticked: move it first, node flyway-done.ts ${ id } ${ ticked.ref }`,
+      `${ id } ${ ticked.ref } is ticked: move it first, bun flyway-done.ts ${ id } ${ ticked.ref }`,
     );
   const open = lines.map((l) => l.text);
   let next = nextLineId(item, readArchive(pocketDir, id));

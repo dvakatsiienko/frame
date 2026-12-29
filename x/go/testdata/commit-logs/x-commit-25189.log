@@ -1,0 +1,117 @@
+› lefthook v2.3.3 · pre-commit
+
+│ crew-contract
+│ cited-docs
+│ surface-mirror
+│ turbo-proof
+│ git-crypt-rename
+│ memory-lint › exit status 1
+  ✗ home/.claude/plugin-x/mods/x-mod-stash/AGENTS.md: it grew 78 B and the staged memory files together grew 78 B — memory stays at net zero: cut as many bytes in this commit, or name his word in its row's reason in recipes/nurture-memory/scripts/memory-budgets.tsv («dima YYYY-MM-DD» or his orbit id)
+  
+│ shelf-ledger
+  🟢 every place has its row
+  
+│ lint
+│ format
+│ code-size
+  test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  bun test v1.5.0 (9749a871a) 14x PARALLEL
+  
+   26 pass
+   0 fail
+   26 expect() calls
+  Ran 26 tests across 1 file. [353.00ms]
+  
+│ mods-boots
+│ mods-test › exit status 1
+  test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  x-mod-stash: no tested stamp on these bytes (a green read others), so the commit is refused: run x mods edit test, or, for a change made outside it, bun mods:test --commit home/.claude/plugin-x/mods/x-mod-stash/AGENTS.md home/.claude/plugin-x/mods/x-mod-stash/FTR.md home/.claude/plugin-x/mods/x-mod-stash/hooks/keep-warm.ts home/.claude/plugin-x/mods/x-mod-stash/hooks/pace-park.ts home/.claude/plugin-x/mods/x-mod-stash/hooks/step-notes.ts home/.claude/plugin-x/mods/x-mod-stash/hooks/waker.ts home/.claude/plugin-x/mods/x-mod-stash/tests/waker-world.ts home/.claude/plugin-x/mods/x-mod-stash/tests/waker.test.ts
+  
+│ stash-resets
+  test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  bun test v1.5.0 (9749a871a) 14x PARALLEL
+  
+   76 pass
+   0 fail
+   76 expect() calls
+  Ran 76 tests across 1 file. [270.00ms]
+  
+│ typecheck
+
+     • turbo 2.11.17
+       • Packages in scope: //, x-ray
+     • Running typecheck in 2 packages
+     • Remote caching disabled
+  
+  //:typecheck: cache miss, executing 6831b0249cdedaf8
+  //:typecheck: ✓ No type errors in 410 files [74.68ms]
+  //:typecheck: ✓ No type errors in 167 files [154.84ms]
+  //:typecheck: ✓ No type errors in 9 files [106.49ms]
+  //:typecheck: ✓ No type errors in 8 files [93.33ms]
+  //:typecheck: ✓ No type errors in 26 files [51.27ms]
+  //:typecheck: ✓ No type errors in 31 files [65.35ms]
+  //:typecheck: ✓ No type errors in 65 files [53.83ms]
+  //:typecheck: ✓ No type errors in 40 files [35.50ms]
+  //:typecheck: ✓ No type errors in 20 files [35.29ms]
+  //:typecheck: ✓ No type errors in 19 files [54.53ms]
+  //:typecheck: ✓ No type errors in 6 files [28.91ms]
+  //:typecheck: herdr-mods:typecheck: 10 mods clean, 392 files
+  //:typecheck: x-ray typecheck: ✓ No type errors in 16 files [19.16ms]
+  //:typecheck: x-ray typecheck: Exited with code 0
+  
+   Tasks:    1 successful, 1 total
+  Cached:    0 cached, 1 total
+    Time:    1.507s 
+  
+  
+│ mods
+  ✓ No type errors in 59 files [133.57ms]
+  ✓ No type errors in 49 files [281.39ms]
+  ✓ No type errors in 8 files [210.74ms]
+  ✓ No type errors in 5 files [173.66ms]
+  ✓ No type errors in 176 files [233.60ms]
+  mods:typecheck: 4 mods clean
+  mods:skew: the terminal runs cc 2.1.357
+  mods:skew: the mods need cc 2.1.357 or newer
+  mods:skew: 4 mods fit 2.1.357
+  
+│ test
+
+     • turbo 2.11.17
+     • Packages in scope: //, x-ray
+     • Running test:commit in 2 packages
+     • Remote caching disabled
+  
+    //:test:commit: cache miss, executing 56725d27cf6aed12
+  //:test:commit: test temp dir left behind: /tmp/ftr-80424-5a69: Error: ENOTEMPTY: directory not empty, rm '/tmp/ftr-80424-5a69'
+  //:test:commit: bun test v1.5.0 (9749a871a) 14x PARALLEL
+  //:test:commit: 
+  //:test:commit:  47 pass
+  //:test:commit:  0 fail
+  //:test:commit:  52 expect() calls
+  //:test:commit: Ran 47 tests across 2 files. [5.40s]
+  
+   Tasks:    1 successful, 1 total
+  Cached:    0 cached, 1 total
+    Time:    7.262s 
+  
+  
+[38;2;56;56;56m────────────────────────────────────[m
+✗ 2 failed · 14 passed · 1 skipped · 8.28s
+  ○ fleet-hazards     · no matching staged files
+  ✓ crew-contract     · 20ms                    
+  ✓ cited-docs        · 28ms                    
+  ✓ surface-mirror    · 36ms                    
+  ✓ turbo-proof       · 39ms                    
+  ✓ git-crypt-rename  · 54ms                    
+  ✓ shelf-ledger      · 138ms                   
+  ✓ lint              · 336ms                   
+  ✓ format            · 1.22s                   
+  ✓ code-size         · 1.42s                   
+  ✓ mods-boots        · 1.44s                   
+  ✓ stash-resets      · 1.60s                   
+  ✓ typecheck         · 2.10s                   
+  ✓ mods              · 3.83s                   
+  ✓ test              · 8.28s                   
+  ✗ memory-lint       · 115ms                   
+  ✗ mods-test         · 1.56s

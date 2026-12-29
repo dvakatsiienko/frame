@@ -65,6 +65,8 @@ his standing calls: session.measure «not yet, i don't need another ctx meter»;
 
 ## vectors
 
+papers: no — one product's docs and releases
+
 ### research
 
 1. the official surface — the mods reference + changelog since the last run: new events, `$` methods, render sites, limits, surfaces; then the generated types in each `<mod>/.claude-plugin/types/` as the authority for our build
