@@ -48,6 +48,7 @@ function world(on: On) {
   // a hook beneath (x-mod-guard) refuses the next call before the tool runs
   const refuses = { next: false };
   const during: {
+    edit?:     () => Promise<void>;
     revParse?: () => Promise<void>;
     status?:   () => Promise<void>;
     tool?:     () => Promise<void>;
@@ -183,7 +184,8 @@ function world(on: On) {
     // git diff never sees an untracked file
     return out('', state === 'modified' ? 1 : 0);
   });
-  on('tool.call', async () => {
+  on('tool.call', async (_$, e) => {
+    if (e.tool === 'Edit') await fire('edit');
     if (refuses.next) {
       refuses.next = false;
 
@@ -545,6 +547,107 @@ test('a hold whose edit has not landed stays held on a clean file', async ($, on
   };
   await edit($, w, '/repo/x.ts');
   expect(rival?.deny).toBeDefined();
+});
+
+// FRM-816: a clean file read as «committed» dropped the hold of an edit that had not written yet
+for (const [ end, run ] of [
+  [ 'a commit', ($: Engine) => bash($, 'git commit -m y') ],
+  [ "a turn's end", endTurn ],
+] as const)
+  for (const isAgain of [ false, true ])
+    test(`${ end } keeps the hold of ${ isAgain ? 'a second' : 'a first' } edit still on its way`, async ($, on) => {
+      mock.store(on);
+      const w = world(on);
+      let rival: Awaited<ReturnType<typeof edit>> | undefined;
+      await w.as($, A);
+      if (isAgain) await edit($, w, '/repo/x.ts');
+      w.during.tool = async () => {
+        w.files.delete('/repo/x.ts');
+        await run($);
+        await w.as($, B);
+        rival = await edit($, w, '/repo/x.ts');
+        w.be(A);
+      };
+      await edit($, w, '/repo/x.ts');
+      expect(rival?.deny).toContain(`held by session ${ A.slice(0, 8) }`);
+    });
+
+for (const how of [ 'fails', 'refuses' ] as const)
+  test(`an edit that ${ how } after a commit came in between leaves its file free`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.during.edit = async () => {
+      w.files.delete('/repo/x.ts');
+      await bash($, 'git commit -m y');
+      w[ how ].next = true;
+    };
+    await edit($, w, '/repo/x.ts');
+    await w.as($, B);
+    expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
+  });
+
+test('a failed edit leaves the hold to another of the same file still on its way', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  let rival: Awaited<ReturnType<typeof edit>> | undefined;
+  await w.as($, A);
+  w.during.tool = async () => {
+    w.fails.next = true;
+    await edit($, w, '/repo/x.ts');
+    await w.as($, B);
+    rival = await edit($, w, '/repo/x.ts');
+    w.be(A);
+  };
+  await edit($, w, '/repo/x.ts');
+  expect(rival?.deny).toContain(`held by session ${ A.slice(0, 8) }`);
+});
+
+test('a second edit on its way holds a file cleaned with no commit', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  let rival: Awaited<ReturnType<typeof edit>> | undefined;
+  await w.as($, A);
+  await edit($, w, '/repo/x.ts');
+  w.files.delete('/repo/x.ts');
+  w.during.tool = async () => {
+    await w.as($, B);
+    rival = await edit($, w, '/repo/x.ts');
+    w.be(A);
+  };
+  await edit($, w, '/repo/x.ts');
+  expect(rival?.deny).toContain(`held by session ${ A.slice(0, 8) }`);
+});
+
+test('an edit that outlives a /clear leaves no hold on its way behind it', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  await w.as($, A);
+  w.during.tool = async () => {
+    w.be(C);
+  };
+  await edit($, w, '/repo/x.ts');
+  w.be(A);
+  w.files.delete('/repo/x.ts');
+  await bash($, 'git commit -m y');
+  expect(w.shelf(A)?.holds ?? []).toEqual([]);
+});
+
+test('a session that died with an edit on its way leaves its file free', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  let rival: Awaited<ReturnType<typeof edit>> | undefined;
+  await w.as($, A);
+  w.during.tool = async () => {
+    await endTurn($);
+    w.dead.add(PIDS[ A ] ?? 0);
+    await w.as($, B);
+    rival = await edit($, w, '/repo/x.ts');
+    w.be(A);
+  };
+  await edit($, w, '/repo/x.ts');
+  expect(rival?.deny).toBeUndefined();
 });
 
 test('a file reached through a symlink stays held', async ($, on) => {

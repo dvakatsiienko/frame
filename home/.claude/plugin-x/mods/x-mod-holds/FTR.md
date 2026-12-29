@@ -55,6 +55,12 @@ two sessions, A and B, in one checkout.
   - decision: clean releases only a hold whose edit landed — while A's permission prompt is open the file is clean and still A's
   - and a commit run through Bash releases at once, `git -C <dir>`, `git -c <k=v>` and `git --no-pager` ahead of `commit` included (H5)
   - proof: tests/holds.test.ts::a commit releases the holder's file; tests/holds.test.ts::a commit through Bash releases the clean holds before the turn ends; tests/holds.test.ts::a commit behind git's own options releases the clean holds too (H5); a committed file with brackets in its path is free, though a peer edits the file a glob of it names
+- ✅ an edit still on its way keeps its hold (FRM-816)
+  - given A's edit of `x.ts` waits (a permission prompt, a subagent's edit) and the file is clean
+  - when a commit, by A or by anybody else, or the turn's end comes before it writes
+  - then B's edit is refused, a second edit of a file A already held too; once A's edit failed, was refused or A died, the file is free
+  - decision: a hold carries `isComing` for the other sessions; the count of edits on their way lives in the session's own memory, so a mod reload in the middle of one forgets it at the next settle
+  - proof: tests/holds.test.ts::… keeps the hold of … edit still on its way; an edit that … after a commit came in between leaves its file free; a failed edit leaves the hold to another of the same file still on its way; a second edit on its way holds a file cleaned with no commit; an edit that outlives a /clear leaves no hold on its way behind it; a session that died with an edit on its way leaves its file free
 - ✅ a commit through Bash releases at once
   - given A holds `x.ts` and commits it through Bash (`x lane commit …`, `git commit …`) mid-turn
   - then A's clean holds drop from A's holds file right after the command, so B's edit goes through; a command that commits nothing keeps them to the turn's end (FRM-337)

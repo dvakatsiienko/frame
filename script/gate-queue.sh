@@ -12,6 +12,7 @@
 # one line and holds until its stdin gives an exit code or closes, so a dead x frees the turn; a hung hook frees it at the cap, 600 s, exit 124.
 # --hold-long <label…>: the same door on the long turn, for a batch that gives it back between its groups; its cap is an hour, past
 # any one pair.
+# --status: who holds each turn and who waits, tab-separated, for `x gate status`; it takes and frees nothing and writes no file.
 # no flag: no turn, it says so, runs the command and logs slot none; a turn held by a wrapped chain made every commit wait behind it.
 # no load gate: two days of rows (FRM-678, 24–26 Nov) showed a whole mods suite costs the same cpu and wall at load 8 or 20+.
 # in the long line a whole suite goes ahead of every batch (mutants, red proofs, one file): its ticket sorts first.
@@ -64,6 +65,7 @@ case ${1-} in
     hold_cap=3600
     shift
     ;;
+--status) slot=status ;;
 esac
 if [ $# -eq 0 ]; then
     echo "usage: gate-queue [--long | --gate | --checkout] <command…>, or --hold, --hold-long or --hold-checkout <label…>, x's own doors" >&2
@@ -240,29 +242,78 @@ turn=$state/gate-queue.turn
 [ "$slot" = checkout ] && turn=$state/gate-queue.checkout.${mark#*:}.turn
 tickets=$turn.tickets
 log=$state/gate-queue.log
-mkdir -p "$tickets"
 
 # one space between words: ps pads this field, and the holder file's read would trim it
 one_line() { echo $*; }
 started_at() { one_line "$(ps -o lstart= -p "$1" 2>/dev/null)"; }
+# the pid and the start it was written with: a pid another program got since is no life
+is_alive() {
+    local now
+    now=$(started_at "$1")
+    [ -n "$now" ] && [ "$now" = "$(one_line "$2")" ]
+}
+# a ticket's epoch and pid stand in its name, past a suite's 0.; its lines: the start of its pid, the command, the session, the folder.
+# an older copy's holds the first alone
+read_ticket() {
+    ticket_pid=${1##*.}
+    ticket_at=${1%.*}
+    ticket_at=${ticket_at##*[./]}
+    ticket_since= ticket_cmd= ticket_sid= ticket_dir=
+    { read -r ticket_since && read -r ticket_cmd && read -r ticket_sid && read -r ticket_dir; } 2>/dev/null <"$1"
+}
 
 # a turn is stale when its holder is gone; a turn just taken has no holder file yet, so it gets a minute
 is_stale() {
-    local pid since now
+    local pid since
     if [ ! -s "$turn/holder" ]; then
         [ -n "$(find "$turn" -maxdepth 0 -mmin +1 2>/dev/null)" ]
         return
     fi
     { read -r pid && read -r since; } 2>/dev/null <"$turn/holder"
-    now=$(started_at "$pid")
-    [ -z "$now" ] || [ "$now" != "$(one_line "$since")" ]
+    ! is_alive "$pid" "$since"
 }
+
+# a row a turn and a row a waiter, in the line's own order: what, turn, state, since when, session, folder, command
+print_status() {
+    local dir name pid since what taken sid folder how
+    for dir in "$state"/gate-queue*.turn; do
+        [ -d "$dir" ] || continue
+        turn=$dir name=${dir##*/gate-queue} how=held
+        name=${name%.turn} since= what= taken= sid= folder=
+        { read -r pid && read -r since && read -r what && read -r taken && read -r sid && read -r folder; } 2>/dev/null <"$dir/holder"
+        [ -n "$since" ] || how=taking
+        is_stale && how=died
+        printf 'turn\t%s\t%s\t%s\t%s\t%s\t%s\n' "${name#.}" $how "$taken" "$sid" "$folder" "$what"
+    done
+    for dir in "$state"/gate-queue*.turn.tickets; do
+        name=${dir##*/gate-queue}
+        name=${name%.turn.tickets}
+        for ahead in $(ls "$dir" 2>/dev/null); do
+            read_ticket "$dir/$ahead"
+            how=died
+            is_alive "$ticket_pid" "$ticket_since" && how=waiting
+            # it left the line while this read it
+            [ -e "$dir/$ahead" ] || continue
+            printf 'wait\t%s\t%s\t%s\t%s\t%s\t%s\n' "${name#.}" $how "$ticket_at" "$ticket_sid" "$ticket_dir" "$ticket_cmd"
+        done
+    done
+}
+[ "$slot" = status ] && { print_status; exit 0; }
+mkdir -p "$tickets"
 
 # one row a run, tab-separated: start, 1-min load at the start, slot, wait s, run s (- when it never ran), exit, session, command
 session=${CLAUDE_CODE_SESSION_ID:-}
 session=${session:0:8}
 log_run() {
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "$slot" "$waited" "$1" "$2" "${session:--}" "$(one_line "$cmd")" >>"$log"
+}
+# the row of a run that could not write its own, killed while it waited or held: when it began, its session and its command
+log_died() {
+    local at
+    at=$(date -r "$1" +%FT%T%z 2>/dev/null || date -d "@$1" +%FT%T%z 2>/dev/null)
+    printf '%s\t-\t%s\t-\t-\tdied\t%s\t%s\n' "${at:--}" "$slot" "${2:0:8}" "${3:--}" >>"$log"
+    # the wait goes on after it, and a row a full disk refused would stand in its next look at who lives
+    drop_unwritten
 }
 
 # a second log beside the first, one row a run that took or waited for a turn, the drift read: start, slot, mods suite (1/0),
@@ -299,16 +350,13 @@ drop_sample
 
 # a ticket ahead whose owner is gone leaves the line; true when this run's ticket is the first
 first_in_line() {
-    local ahead since now
+    local ahead
     for ahead in $(ls "$tickets"); do
         [ "$tickets/$ahead" = "$ticket" ] && return 0
-        since=
-        { read -r since; } 2>/dev/null <"$tickets/$ahead"
-        now=$(started_at "${ahead##*.}")
-        if [ -n "$now" ] && [ "$now" = "$(one_line "$since")" ]; then
-            return 1
-        fi
-        rm -f "$tickets/$ahead"
+        read_ticket "$tickets/$ahead"
+        is_alive "$ticket_pid" "$ticket_since" && return 1
+        # of several that see it, the one whose rm took it writes its row
+        rm "$tickets/$ahead" 2>/dev/null </dev/null && log_died "$ticket_at" "${ticket_sid:--}" "$ticket_cmd"
     done
     return 0
 }
@@ -335,13 +383,22 @@ if [ "$slot" != checkout ]; then
     (take_sample) </dev/null >/dev/null 2>&1 &
 fi
 ticket=$tickets/${is_suite:+0.}$began.$$
-started_at $$ >"$tickets/.new.$$"
+cmd_line=$(printf %s "$*" | tr '\n\t' '  ')
+printf '%s\n%s\n%s\n%s\n' "$(started_at $$)" "$cmd_line" "${CLAUDE_CODE_SESSION_ID:-}" "$PWD" >"$tickets/.new.$$"
 mv "$tickets/.new.$$" "$ticket"
 leave() { rm -f "$ticket"; }
-trap 'leave; drop_sample' EXIT
+# a run ended while it waits leaves its row too; one past its deadline wrote it already
+leave_unrun() {
+    local code=$?
+    leave
+    [ "$code" = 75 ] || log_run - "$code"
+    drop_sample
+}
+trap leave_unrun EXIT
+# bash 5 left to die of a signal reads exit 0 in the trap above, bash 3.2 reads 1
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
-# bash 5 left to die of it reads exit 0 in the trap below, bash 3.2 reads 1
 trap 'exit 141' PIPE
 next_say=0
 until first_in_line && mkdir "$turn" 2>/dev/null; do
@@ -349,6 +406,8 @@ until first_in_line && mkdir "$turn" 2>/dev/null; do
     if first_in_line && is_stale; then
         if mv "$turn" "$turn.stale.$$" 2>/dev/null; then
             say "freed a dead holder's turn"
+            { read -r _ && read -r _ && read -r ticket_cmd && read -r ticket_at && read -r ticket_sid; } 2>/dev/null <"$turn.stale.$$/holder" &&
+                log_died "$ticket_at" "${ticket_sid:--}" "$ticket_cmd"
             rm -rf "$turn.stale.$$"
         fi
         continue
@@ -414,8 +473,9 @@ end_line() {
     return 0
 }
 trap release EXIT
-# pid, its start, the command on one line, when the turn was taken, the session: the waiting line reads the last three
-printf '%s\n%s\n%s\n%s\n%s\n' "$$" "$(started_at $$)" "$(printf %s "$*" | tr '\n\t' '  ')" "$took" "${CLAUDE_CODE_SESSION_ID:-}" >"$turn/holder"
+trap - HUP
+# pid, its start, the command on one line, when the turn was taken, the session, the folder
+printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$$" "$(started_at $$)" "$cmd_line" "$took" "${CLAUDE_CODE_SESSION_ID:-}" "$PWD" >"$turn/holder"
 [ "$waited" -gt 0 ] && say "took the turn after ${waited}s"
 [ -n "$is_hold" ] && hold_until_told "$@"
 [ -n "$is_cut" ] || { GATE_QUEUE_HELD="${held:+$held }$mark" "$@"; exit $?; }

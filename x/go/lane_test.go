@@ -56,7 +56,25 @@ func cleanEnv() []string {
 		"GIT_CONFIG_KEY_5=pack.threads", "GIT_CONFIG_VALUE_5=1",
 		"GIT_CONFIG_KEY_6=core.preloadIndex", "GIT_CONFIG_VALUE_6=false", "X_TRACE=0",
 		// no lima home: a fixture's go run through script/test-vm-go.sh reads vm-go-test down, never the real vm
-		"LIMA_HOME=/nonexistent/lima")
+		"LIMA_HOME=/nonexistent/lima", localGitOnly)
+}
+
+// no https and no ssh: a git that goes out to github asks the mac's keychain, and its window takes the front from whoever sits there.
+// http is a test's own server, ext its own stand-in
+const localGitOnly = "GIT_ALLOW_PROTOCOL=file:http:ext"
+
+func TestNoGitOfATestLeavesTheMac(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	child := exec.Command("git", "ls-remote", "https://github.com/o/r.git")
+	child.Dir, child.Env = dir, cleanEnv()
+	out, _ := child.CombinedOutput()
+	inProcess, _ := gitIn(dir, "ls-remote", "https://github.com/o/r.git")
+	for name, said := range map[string]string{"a child": string(out), "this process": inProcess.log} {
+		if !strings.Contains(said, "not allowed") {
+			t.Errorf("%s: %s", name, said)
+		}
+	}
 }
 
 func write(t *testing.T, path, body string) {

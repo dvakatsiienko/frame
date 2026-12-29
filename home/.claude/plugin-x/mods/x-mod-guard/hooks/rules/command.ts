@@ -1,4 +1,4 @@
-import type { Parsed, Sep, Word } from '../shell.ts';
+import type { Parsed, Sep, Shell, Word } from '../shell.ts';
 import { parse } from '../shell.ts';
 
 // a refusal names its door; an escape marker must name every one of its targets
@@ -374,13 +374,49 @@ const REBINDERS = new Set([
   'typeset',
   'unset',
 ]);
-// each segment as the command it runs, `cd` followed; a `cd $R` or `git -C $R` follows a `R=<path>` set earlier in the command
+// each segment as the command it runs, `cd` followed to the end of the shell it runs in; a `cd $R` or `git -C $R` follows a `R=<path>` set earlier in the command
 export function commands(parsed: Parsed, cwd: string): Command[] {
   const out: Command[] = [];
   let dir = cwd;
   const vars = new Map<string, string>();
   // GIT_DIR or GIT_WORK_TREE set by an earlier segment points every later git elsewhere
-  const sticky: string[] = [];
+  let sticky: string[] = [];
+  // the shells of their own the walk stands in, each with what it was handed: a folder, a variable or a GIT_DIR changed in
+  // one is as before at its end
+  const inside: { shell: Shell; back: () => void }[] = [];
+  const enter = (shells: Shell[]) => {
+    let same = 0;
+
+    while (inside[ same ] && inside[ same ]?.shell === shells[ same ]) same++;
+
+    while (inside.length > same) inside.pop()?.back();
+
+    for (const shell of shells.slice(same)) {
+      const was = { dir, sticky: [ ...sticky ], vars: [ ...vars ] };
+      inside.push({
+        back: () => {
+          const left = { dir, sticky, vars: [ ...vars ] };
+          ({ dir, sticky } = was);
+          vars.clear();
+
+          for (const [ name, path ] of was.vars) vars.set(name, path);
+          if (!shell.isMaybe) return;
+          // changed there, it is one thing in bash and another in zsh: a `$` the rules never trust
+          if (left.dir !== dir) dir = '$OLDPWD';
+          if (left.sticky.length !== sticky.length)
+            sticky = [ ...sticky, 'GIT_DIR=$OLDPWD' ];
+
+          for (const [ name, path ] of [ ...was.vars, ...left.vars ])
+            if (
+              new Map(left.vars).get(name) !== path ||
+              new Map(was.vars).get(name) !== path
+            )
+              vars.delete(name);
+        },
+        shell,
+      });
+    }
+  };
   const expand = (t: string) =>
     t.replace(
       /^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?(?=\/|$)/,
@@ -422,6 +458,8 @@ export function commands(parsed: Parsed, cwd: string): Command[] {
   });
 
   for (const [ k, { s, ...c }] of peeled.entries()) {
+    enter(s.shells);
+
     // a prefix assignment binds for its own command only
     for (const a of c.name ? [] : c.assigns) {
       const at = a.indexOf('=');

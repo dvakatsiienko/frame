@@ -2,9 +2,8 @@ import type { Register } from 'claude-code';
 
 import {
   dropFile,
-  dropUnlanded,
+  endHold,
   guard,
-  land,
   markBusy,
   releaseClean,
   settle,
@@ -100,12 +99,16 @@ export const register: Register = (on) => {
             : undefined,
       );
       if (g.deny) return { deny: g.deny };
-      const r = await next(e);
+      const end = async (isWritten: boolean) => {
+        if (g.held) await endHold($, g.held, isWritten).catch(() => undefined);
+      };
+      const r = await next(e).catch(async (err: unknown) => {
+        await end(false);
+        throw err;
+      });
       // a hook beneath refused the edit or the tool errored: no write came, so the hold this call took would only
       // block a rival, unlanded and never released, until its holder idles 30 min
-      if (g.key && (r.deny !== undefined || r.isError))
-        await dropUnlanded($, g.key).catch(() => undefined);
-      else if (g.key) await land($, g.key).catch(() => undefined);
+      await end(r.deny === undefined && !r.isError);
 
       return r;
     },
