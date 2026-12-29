@@ -292,6 +292,46 @@ test('the pr hint leaves nothing in the shared store', async ($, on) => {
   ]);
 });
 
+// FRM-812: 30 hand reads of 28 Dec, sorted, set the two lists
+const TOLD = '~/.claude/projects/-home-frame/a1b2c3d4-1.jsonl';
+
+for (const typed of [
+  `jq -r 'select(.timestamp>"2026-12-28T10")|.message.content[]?.text' ${ TOLD }`,
+  `T=${ TOLD }; jq -r '.message.content' "$T" | cut -c1-900`,
+  `grep -oE '.{250}late read.{350}' ${ TOLD } | sort -u | head -8`,
+  `rg -i 'snow' ~/.claude/projects/*/a1b2c3d4*.jsonl`,
+  `tail -40 ${ TOLD } | jq -r '.message.content[]?.text'`,
+])
+  test(`a hand search of a transcript names the thread search: ${ typed }`, async ($, on) => {
+    const w = world(on);
+    const first = await bash($, typed);
+    const second = await bash($, typed);
+    expect([
+      w.ran.length,
+      hinted(first.context, 'x thread search').length,
+      hinted(second.context, 'x thread search').length,
+    ]).toEqual([ 2, 1, 0 ]);
+  });
+
+for (const typed of [
+  `grep -c 'snow' ${ TOLD }`,
+  `grep 'snow' ${ TOLD } | wc -l`,
+  `rg -o 'held' ${ TOLD } | sort | uniq -c`,
+  `jq -s 'map(.message.usage.output_tokens)|add' ${ TOLD }`,
+  `jq -r '.message.model' ${ TOLD }`,
+  `python3 - <<'E'\nfor l in open('/home/.claude/projects/-home-frame/a1b2c3d4-1.jsonl'): print(l)\nE`,
+  `sed -n 298p ${ TOLD } | jq -r '.message.content[]?.text'`,
+  "x thread search a1b2c3d4 'snow'",
+  `echo "grep snow ${ TOLD }"`,
+  `ls -la ${ TOLD }`,
+  "grep 'snow' ~/.claude/shelf/comms-log.jsonl",
+])
+  test(`no search hint: ${ typed.split('\n')[ 0 ] }`, async ($, on) => {
+    world(on);
+    const r = await bash($, typed);
+    expect(hinted(r.context, 'x thread search')).toHaveLength(0);
+  });
+
 // FRM-394: gh's --jq is gojq, not jq
 for (const typed of [
   "gh pr view 3 --json title --jq '.title'",
