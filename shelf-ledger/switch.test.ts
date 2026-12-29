@@ -162,10 +162,14 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
   fake('bun', `[ "$1" = run ] || exec "${ BUN }" "$@"`);
 
   for (const [ i, sid ] of names.entries())
-    spawn('terminal', [ `t${ i + 1 }`, 'claude', '--resume', sid ], {
-      env:   env as NodeJS.ProcessEnv,
-      stdio: 'ignore',
-    });
+    spawn(
+      join(base, 'bin/terminal'),
+      [ `t${ i + 1 }`, 'claude', '--resume', sid ],
+      {
+        env:   env as NodeJS.ProcessEnv,
+        stdio: 'ignore',
+      },
+    );
 
   const live = () =>
     readdirSync(join(home, '.claude/sessions'))
