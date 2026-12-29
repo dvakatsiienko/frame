@@ -81,19 +81,21 @@ func TestMergeAutoBrakesForSevenDaysAfterARevertOfItsMerge(t *testing.T) {
 	cases := []struct {
 		name     string
 		revertAt string
+		trailer  string
 		revert   func(t *testing.T, w *mergeWorld, merged, at string) string
 		brake    bool
 	}{
-		{"git revert 4 days ago", "2026-10-18T12:00:00Z", gitRevert, true},
-		{"github's revert pr 6 days ago", "2026-10-16T12:00:00Z", githubRevert, true},
-		{"git revert 8 days ago", "2026-10-14T11:59:00Z", gitRevert, false},
+		{"git revert 4 days ago", "2026-10-18T12:00:00Z", mergeTrailer, gitRevert, true},
+		{"github's revert pr 6 days ago", "2026-10-16T12:00:00Z", mergeTrailer, githubRevert, true},
+		{"git revert 8 days ago", "2026-10-14T11:59:00Z", mergeTrailer, gitRevert, false},
+		{"git revert of a merge under the old mark", "2026-10-18T12:00:00Z", "Merged-by: x lane merge-auto", gitRevert, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			w := newMergeWorld(t, "script/foo.ts")
 			write(t, filepath.Join(w.seed, "merged.txt"), "an earlier pr\n")
 			gitT(t, w.seed, "add", "merged.txt")
-			merged := commitAt(t, w, "2026-10-12T12:00:00Z", "commit", "-q", "-m", "an earlier pr (#5)\n\nthe body\n\n"+mergeTrailer)
+			merged := commitAt(t, w, "2026-10-12T12:00:00Z", "commit", "-q", "-m", "an earlier pr (#5)\n\nthe body\n\n"+c.trailer)
 			revert := c.revert(t, w, merged, c.revertAt)
 
 			got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")

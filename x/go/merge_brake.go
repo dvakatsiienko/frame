@@ -116,7 +116,7 @@ func brakeOn(repo, base, n string) (what, kind string, err error) {
 	if _, err := mustGit("brake", "fetch", "-q", "origin", base); err != nil {
 		return "", "", err
 	}
-	ours, err := mustGit("brake", "log", "origin/"+base, "--fixed-strings", "--grep="+mergeTrailer, "--format=%H%x00%s")
+	ours, err := mustGit("brake", "log", "origin/"+base, "--fixed-strings", "--grep="+mergeTrailer, "--grep="+oldMergeTrailer, "--format=%H%x00%s")
 	if err != nil {
 		return "", "", err
 	}

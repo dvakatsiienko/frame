@@ -706,6 +706,86 @@ export const ESCAPES: readonly Row[] = [
     'a branch delete in the job tmp',
     `cd ${ TMP } && git branch -D x`,
   ],
+  // a shell of its own gives the folder back at its end (FRM-816): what stands before the reset moves no later command
+  ...(
+    [
+      [ 'a group', '(cd /tmp/x && ls); ' ],
+      [ 'a substitution', 'echo $(cd /tmp/x && ls); ' ],
+      [ 'a quoted substitution', 'echo "$(cd /tmp/x && ls)" && ' ],
+      [ 'backticks', 'echo `cd /tmp/x && ls`; ' ],
+      [ 'a process substitution', 'diff <(cd /tmp/x && ls) a; ' ],
+      [ 'a heredoc’s substitution', 'cat <<EOF\n$(cd /tmp/x && ls)\nEOF\n' ],
+      [ 'the left of a pipe', 'cd /tmp/x | cat; ' ],
+      [ 'the right of a pipe', 'ls | cd /tmp/x; ' ],
+      [ 'the middle of a pipe', 'ls | cd /tmp/x | cat; ' ],
+      [ 'a pipe gone on below', 'ls |\n cd /tmp/x\n' ],
+      [ 'a braced side of a pipe', '{ cd /tmp/x; ls; } | cat; ' ],
+      [ 'a loop on a pipe', 'ls | while read f; do cd /tmp/x; done; ' ],
+      [ 'an if before a pipe', 'if true; then { cd /tmp/x; }; fi | cat; ' ],
+      [ 'a list sent off', 'cd /tmp/x && ls & ' ],
+      [ 'a group sent off', '(cd /tmp/x) & ' ],
+      [ 'a braced list sent off', '{ cd /tmp/x; ls; } & ' ],
+      [ 'a group in a group', '(cd /repo/a; (cd /tmp/x; ls)); ' ],
+      [ 'an open group past a closed one', '(cd /repo/a; (cd /tmp/x); ' ],
+      [ 'two groups', '(cd /tmp/x); (cd /tmp/y); ' ],
+      [ 'a GIT_DIR of a group', 'cd /repo; (export GIT_DIR=/tmp/x/.git); ' ],
+      [ 'a variable of a group', 'R=/repo; (R=/tmp/x); cd $R; ' ],
+      [ 'a variable a group alone has', '(R=/tmp/x); cd $R; ' ],
+      [
+        'a braced side with a glued redirect',
+        '{ cd /tmp/x; ls; }>/dev/null | cat; ',
+      ],
+      [ 'a braced side closed with no `;`', '{ cd /tmp/x; ls } | cat; ' ],
+      [
+        'a braced side that holds a function',
+        '{ f() { ls; }; cd /tmp/x; } | cat; ',
+      ],
+      [
+        'a braced side that holds a function by its word',
+        '{ function f { ls; }; cd /tmp/x; } | cat; ',
+      ],
+      // zsh runs a pipe's last side in the shell itself, bash does not: neither folder is trusted
+      [
+        'a loop on a pipe that leaves a scratch folder',
+        'cd /tmp/x; ls | while read t; do cd "$t"; done; ',
+      ],
+      [
+        'a variable read at a pipe’s end',
+        'R=/tmp/x; echo /repo | read R; cd $R; ',
+      ],
+      [
+        'a GIT_DIR set at a pipe’s end',
+        'cd /tmp/x; echo a | export GIT_DIR=/repo/.git; ',
+      ],
+    ] as const
+  ).map(([ shape, before ]): Row => [
+    'refused',
+    'scratch-clone',
+    `a reset past ${ shape }`,
+    `${ before }git reset --hard${ before.startsWith('(cd /repo/a; (cd /tmp/x); ') ? ')' : '' }`,
+  ]),
+  ...(
+    [
+      [ 'in the group', '(cd /tmp/x && git reset --hard)' ],
+      [ 'in the substitution', 'echo $(cd /tmp/x && git reset --hard)' ],
+      [ 'past a brace group', '{ cd /tmp/x; }; git reset --hard' ],
+      [ 'past an if', 'if cd /tmp/x; then ls; fi; git reset --hard' ],
+      [ 'past a line end', 'cd /tmp/x\ngit reset --hard' ],
+      [ 'past a group elsewhere', 'cd /tmp/x; (cd /repo); git reset --hard' ],
+      [ 'past a pipe elsewhere', 'cd /tmp/x && ls | cat; git reset --hard' ],
+      [ 'on a side of a pipe', 'cd /tmp/x && git reset --hard | cat' ],
+      [
+        'past a GIT_DIR of a group',
+        '(export GIT_DIR=/repo/.git); cd /tmp/x; git reset --hard',
+      ],
+      [ 'in the list sent off', 'cd /tmp/x && git reset --hard &' ],
+    ] as const
+  ).map(([ shape, line ]): Row => [
+    'runs',
+    'scratch-clone',
+    `a scratch reset ${ shape }`,
+    line,
+  ]),
   // a member's pasteboard write (FRM-612): the table's world is a codie by its 🔧 name
   [ 'refused', 'clipboard', 'pbcopy at a pipeline end', 'printf x | pbcopy' ],
   [ 'refused', 'clipboard', 'pbcopy behind x as', 'date | x as codie -- pbcopy' ],

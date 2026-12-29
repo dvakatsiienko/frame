@@ -261,7 +261,7 @@ func TestMergeAutoLandsARenovatePrWithNoClean(t *testing.T) {
 			if got.code != 0 || len(merges) != 1 || !strings.Contains(got.stdout, "renovate's own commits") {
 				t.Fatalf("exit %d, %d merges, want one merge naming the exemption:\n%s", got.code, len(merges), got.stdout)
 			}
-			if !strings.Contains(merges[0], "Clean-exempt: renovate's own commits") || !strings.Contains(merges[0], mergeTrailer) {
+			if !strings.Contains(merges[0], "Clean-exempt: renovate's own commits") || !strings.Contains(merges[0], "Merged-by: x lane land-on-main") {
 				t.Errorf("the squash message records no exemption beside the trailer: %s", merges[0])
 			}
 		})

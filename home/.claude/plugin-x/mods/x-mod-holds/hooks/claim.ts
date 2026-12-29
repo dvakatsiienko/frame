@@ -23,8 +23,25 @@ import {
   refusal,
 } from './release.ts';
 
-// follows: the old main's holds this edit takes over as it lands
-type Claim = { deny?: string; key?: string; follows?: string[] };
+// sid: the session the edit was counted under, since a `/clear` may come before it writes
+type Claim = { deny?: string; held?: Held };
+type Held = { path: string; sid: string };
+
+// the edits on their way, by session and path: a clean file whose edit has not written yet is still held
+const onTheirWay = new Map<string, number>();
+const wayOf = (sid: string, path: string) => `${ sid }\n${ path }`;
+
+function startEdit(sid: string, path: string) {
+  const way = wayOf(sid, path);
+  onTheirWay.set(way, (onTheirWay.get(way) ?? 0) + 1);
+}
+
+function endEdit(sid: string, path: string) {
+  const way = wayOf(sid, path);
+  const left = (onTheirWay.get(way) ?? 0) - 1;
+  if (left > 0) onTheirWay.set(way, left);
+  else onTheirWay.delete(way);
+}
 
 // a deny when another session holds the file; the path when this call took or keeps a hold
 async function claim(
@@ -43,33 +60,62 @@ async function claim(
       : { deny: held.deny };
   const { follows } = held;
   const top = await topOf($, dirname(real));
-  const isNew = await changeHolds($, sid, async (f) => {
-    // the edit that goes through lands a hold a failed one left unlanded, and stamps a landed one
-    if (f?.holds.some((h) => h.file.toLowerCase() === path))
-      return { file: f, out: false };
+  startEdit(sid, path);
+  const own = { path, sid };
+  try {
+    const deny = await takeHold(
+      $,
+      own,
+      { at: now, file: real, top },
+      { file, follows, proc },
+    );
+    if (deny === undefined) return { held: own };
+    await endHold($, own, false);
+
+    return { deny };
+  } catch (err) {
+    endEdit(sid, path);
+    throw err;
+  }
+}
+
+// the hold taken, or the one held marked again; a deny when a rival's claim came first
+async function takeHold(
+  $: EngineInterface,
+  { path, sid }: Held,
+  fresh: Hold,
+  {
+    file,
+    follows,
+    proc,
+  }: { file: string; follows: string[]; proc: Proc | undefined },
+) {
+  await changeHolds($, sid, async (f) => {
+    const holds = f?.holds ?? [];
+    const isOwn = (h: Hold) => h.file.toLowerCase() === path;
 
     return {
       file: {
         holder: withProc(f?.holder, proc),
-        holds:  [ ...(f?.holds ?? []), { at: now, file: real, top }],
+        holds:  (holds.some(isOwn) ? holds : [ ...holds, fresh ]).map((h) =>
+          isOwn(h) ? { ...h, isComing: true as const } : h,
+        ),
       },
-      out: true,
+      out: undefined,
     };
   });
-  if (!isNew) return { key: path };
   // no compare-and-set: a rival that wrote meanwhile refuses this claim; a true tie refuses both, the next try settles it
   const claims = await claimsOn($, path);
 
   for (const rival of claims) {
     if (rival.sid === sid || follows.includes(rival.sid)) continue;
-    if (await isReleased($, rival.holder, rival.hold, now)) continue;
+    if (await isReleased($, rival.holder, rival.hold, fresh.at)) continue;
     if (await isTakenOver($, rival, claims)) continue;
-    await dropHold($, sid, path);
 
-    return { deny: refusal(file, rival, now) };
+    return refusal(file, rival, fresh.at);
   }
 
-  return { key: path };
+  return undefined;
 }
 
 async function dropHold($: EngineInterface, sid: string, path: string) {
@@ -82,33 +128,40 @@ async function dropHold($: EngineInterface, sid: string, path: string) {
   }));
 }
 
-export async function dropUnlanded($: EngineInterface, path: string) {
-  const sid = await $.session.id();
-  await changeHolds($, sid, async (f) => ({
-    file: f && {
-      ...f,
-      holds: f.holds.filter((h) => h.landed || h.file.toLowerCase() !== path),
-    },
-    out: undefined,
-  }));
-}
+const marked = ({ isComing: _, ...h }: Hold, isComing: boolean): Hold =>
+  isComing ? { ...h, isComing } : h;
 
-export async function land($: EngineInterface, path: string) {
-  const sid = await $.session.id();
+// the edit is over: one that wrote lands its hold, one that did not gives up a hold no earlier edit landed and no other
+// is on its way to
+export async function endHold(
+  $: EngineInterface,
+  { path, sid }: Held,
+  isWritten: boolean,
+) {
+  endEdit(sid, path);
   const at = await $.clock.now();
-  await changeHolds($, sid, async (f) => ({
-    file: f && {
-      ...f,
-      holds: f.holds.map((h) =>
-        h.file.toLowerCase() !== path
-          ? h
-          : h.landed
-            ? { ...h, editedAt: at }
-            : { ...h, landed: true },
-      ),
-    },
-    out: undefined,
-  }));
+  await changeHolds($, sid, async (f) => {
+    const isComing = onTheirWay.has(wayOf(sid, path));
+
+    return {
+      file: f && {
+        ...f,
+        holds: f.holds.flatMap((h) => {
+          if (h.file.toLowerCase() !== path) return [ h ];
+          if (!isWritten)
+            return h.landed || isComing ? [ marked(h, isComing) ] : [];
+
+          return [
+            marked(
+              h.landed ? { ...h, editedAt: at } : { ...h, landed: true },
+              isComing,
+            ),
+          ];
+        }),
+      },
+      out: undefined,
+    };
+  });
 }
 
 // a new turn: no longer idle. back past the idle window, its holds were released meanwhile, so it takes back only the files
@@ -163,13 +216,25 @@ const withProc = (holder: Holder | null | undefined, p: Proc | undefined) => ({
   idleSince: holder?.idleSince ?? null,
 });
 
+// the holds whose files are not clean again, or have an edit on its way
+async function stillHeld($: EngineInterface, sid: string, all: Hold[]) {
+  const holds: Hold[] = [];
+
+  for (const h of all) {
+    // read before git answers: an edit may write and land while it does, on a file git still read as clean
+    const isComing = onTheirWay.has(wayOf(sid, h.file.toLowerCase()));
+    if (isComing || !(await isClean($, h.file)))
+      holds.push(marked(h, isComing));
+  }
+
+  return holds;
+}
+
 // drop this session's holds whose files are clean again; answers how many are left
 export async function releaseClean($: EngineInterface, sid: string) {
   return changeHolds($, sid, async (f) => {
     if (!f) return { file: f, out: 0 };
-    const holds: Hold[] = [];
-
-    for (const h of f.holds) if (!(await isClean($, h.file))) holds.push(h);
+    const holds = await stillHeld($, sid, f.holds);
 
     return { file: { ...f, holds }, out: holds.length };
   });
@@ -182,10 +247,7 @@ export async function settle($: EngineInterface) {
   const now = await $.clock.now();
   // one step: a subagent's edit queued between a release and the idle stamp would be lost with the file
   await changeHolds($, sid, async (f) => {
-    const holds: Hold[] = [];
-
-    for (const h of f?.holds ?? [])
-      if (!(await isClean($, h.file))) holds.push(h);
+    const holds = await stillHeld($, sid, f?.holds ?? []);
 
     return {
       file:

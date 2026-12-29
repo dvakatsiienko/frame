@@ -288,6 +288,53 @@ export function stashDirs(command: string, cwd: string, ctx: Context) {
     .filter(isStashSet)
     .map((c) => gitDir(c, ctx));
 }
+// on 28 Dec 11 commands used the search and 439 opened a thread's file by hand (FRM-812)
+const SEARCH_HINT =
+  "x-mod-guard hint: `x thread search <id> '<words>'` finds what a thread said, did or was told, a stopped one too; `--since 2h` reads a time, `--who dima` his words alone";
+const TRANSCRIPT = /\/\.claude\/projects\/.+\.jsonl$/;
+const SEARCHERS = new Set([ 'jq', 'rg', 'grep' ]);
+const READERS = new Set([ 'cat', 'head', 'tail' ]);
+// a jq program that prints a thread's words; one that adds up or reads the usage counts
+const JQ_WORDS = /\.(message|content|text|input)\b|\btostring\b/;
+const JQ_COUNTS = /\b(length|add|group_by|unique_by|usage|model)\b/;
+function countsOnly(c: Command) {
+  const text = c.args.map((w) => w.text).join(' ');
+  if (c.name === 'jq') return JQ_COUNTS.test(text) || !JQ_WORDS.test(text);
+
+  return hasFlag(
+    c.args,
+    [ '--count', '--count-matches', '--files-with-matches', '--quiet' ],
+    'clq',
+  );
+}
+// a hand search of a thread's own file: its words read by jq or grep, straight or past a `cat` or `tail`, and not counted after
+function isTranscriptSearch(all: readonly Command[], from: number) {
+  const readsIt = (args: Command[ 'args' ]) =>
+    args.some((w) => TRANSCRIPT.test(w.text));
+  const c = all[ from ];
+  if (!c || !SEARCHERS.has(c.name) || countsOnly(c)) return false;
+  // the first operand is the pattern or the program, which may name such a path in a search of code
+  const pattern = hasFlag(c.args, [ '--regexp', '--file', '--from-file' ], 'ef')
+    ? null
+    : c.args.find((w) => !w.text.startsWith('-'));
+  const before = all[ from - 1 ];
+  const isFed =
+    before?.sep === '|' && READERS.has(before.name) && readsIt(before.args);
+  if (!readsIt(c.args.filter((w) => w !== pattern)) && !isFed) return false;
+
+  for (let i = from; all[ i ]?.sep === '|'; i++) {
+    const next = all[ i + 1 ];
+    if (
+      next?.name === 'wc' ||
+      (next?.name === 'jq' && next.args.some((w) => JQ_COUNTS.test(w.text))) ||
+      ((next?.name === 'grep' || next?.name === 'rg') && countsOnly(next)) ||
+      (next?.name === 'uniq' && hasFlag(next.args, [ '--count' ], 'c'))
+    )
+      return false;
+  }
+
+  return true;
+}
 // the hints a session hears once
 export const ONCE_HINTS: readonly string[] = [
   PR_HINT,
@@ -295,6 +342,7 @@ export const ONCE_HINTS: readonly string[] = [
   CHAIN_HINT,
   JQ_HINT,
   WAIT_HINT,
+  SEARCH_HINT,
 ];
 // a hint, never a rewrite: the raw command runs as typed, one context line names the x verb that covers it
 export function hints(command: string, cwd: string, ctx: Context) {
@@ -367,6 +415,7 @@ export function hints(command: string, cwd: string, ctx: Context) {
         found.add(CHAIN_HINT);
     }
     if (c.name === 'gh' && isGhJq(c.args)) found.add(JQ_HINT);
+    if (isTranscriptSearch(all, i)) found.add(SEARCH_HINT);
     if (c.name === 'rg' && ctx.home && rgMissesDots(c, ctx)) found.add(RG_HINT);
     if (isStashSet(c) && ctx.sharedCheckouts?.has(gitDir(c, ctx)))
       found.add(STASH_HINT);

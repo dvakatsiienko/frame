@@ -4,6 +4,7 @@ import type { Engine } from 'claude-code/testing';
 import { orbitOp } from '../hooks/orbit.ts';
 import type { OrbitAsk } from '../types/stash.d.ts';
 import { processAnswer } from './fake-host.ts';
+import { heldReader } from './held-reader.ts';
 import {
   add,
   type Deck,
@@ -282,3 +283,28 @@ export const addOf = (...asks: object[]) => ({
   asks: asks.map((a) => ({ ...TITLED, ...a })),
   op:   'add',
 });
+
+// `alive`: the pids ps reports alive, so a registry row counts as a live session
+export const lockDirs = (
+  on: On,
+  { alive = [] as number[], isHeld = false, onUnlock = () => {} } = {},
+) => {
+  const dirs = new Set<string>(
+    isHeld ? [ '/home/.claude/shelf/ask-counter.lock' ] : [],
+  );
+  heldReader(on, () => alive.join('\n'));
+  on('process.run', (_$, e) => {
+    const [ cmd, path = '' ] = e.argv;
+    if (cmd === 'ps') return processAnswer(alive.join('\n'));
+    const isTaken = cmd === 'mkdir' && !dirs.has(path);
+    if (isTaken) dirs.add(path);
+    if (cmd === 'rmdir') {
+      onUnlock();
+      dirs.delete(path);
+    }
+
+    return processAnswer('', cmd === 'mkdir' && !isTaken ? 1 : 0);
+  });
+
+  return dirs;
+};
