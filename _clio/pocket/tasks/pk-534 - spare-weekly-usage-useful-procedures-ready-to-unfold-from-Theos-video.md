@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T11:28:23Z'
+updated_date: '2026-12-29T11:29:29Z'
 field_updated_at:
-  content: '2026-12-29T11:28:23.228Z'
+  content: '2026-12-29T11:29:29.140Z'
 labels:
   - s
 dependencies: []
@@ -213,4 +213,7 @@ PK-534:W94 (2026-12-29 13:20, dima): hunt-lost-time: hunt-thread-lost-time? Lost
 PK-534:W95 (2026-12-29 13:22, dima): the hunt group is the most useful group of activities we can run right now, everywhere, to improve the stuff and create a scope that keeps the lanes busy with fixes.
 
 PK-534:W96 (2026-12-29 13:26, dima): what we have but don't use, the search in old threads: maybe it is not properly wired, and the fleet does not know it well enough? ❓
+
+PK-534:W97 (2026-12-29 13:28, dima): the missing CLI pieces are good ideas, let's try to have them. Are you sure they are not dead weight? ❓ Besides these, what are the others, is this the full list or would anything else be useful? ❓
+PK-534:W98 (2026-12-29 13:28, dima): let's see what scope we can create for a frame codie, but I want only really useful stuff: I want busy hours for the lanes, but no lanes creating useless dead weight. I have quite a lot of usage now and struggle to find what is actually useful to do. Look for everything useful you can see on every surface, help me find the missing pieces in our fleet and everything that works incorrectly, is off or not optimal, and let's fix everything.
 <!-- SECTION:NOTES:END -->
