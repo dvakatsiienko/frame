@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 
 import {
+  homeOfUser,
   isRealRun,
   pickProgram,
   type ProgramName,
@@ -54,6 +55,17 @@ test.each(names)(
       expect(refused).toThrow(`${ name } has no stand-in`);
   },
 );
+
+test('the real home is the system’s word, never the one the environment names', () => {
+  const { HOME } = process.env;
+  process.env.HOME = '/tmp/made-up';
+  try {
+    expect(homeOfUser()).not.toBe('/tmp/made-up');
+    expect(homeOfUser()).toMatch(/^\/\w/);
+  } finally {
+    process.env.HOME = HOME;
+  }
+});
 
 test.each(names)(
   '%s: a real run gets the full path, never a bare name',

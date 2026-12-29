@@ -47,7 +47,9 @@ export function pickProgram(
   );
 }
 
-const { homedir: realHome } = userInfo();
+// the system's word: with a made-up HOME `homedir()` follows it and this does not (ran; bun's own page says otherwise)
+export const homeOfUser = () => userInfo().homedir;
+const realHome = homeOfUser();
 const isReal = isRealRun({
   code: import.meta.dirname,
   env:  process.env,

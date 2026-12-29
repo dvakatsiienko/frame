@@ -549,6 +549,8 @@ inTurn(
   'a switch whose test was killed ends with it, though it stands in a group of its own',
   inWorld(async (w) => {
     w.put('status-codie', 'busy');
+    // it would give up by itself only long after the look below
+    w.env.SHELF_LEDGER_WAIT_MS = '60000';
     const its = w.start(
       [
         '/bin/bash',
