@@ -95,6 +95,23 @@ herdr has no chart of its own. each is built from boxes or drawn lines, so any s
 - **icon** ([shot](parts/icon.png)) — an svg file in one colour, any size. limit: one colour; the file sits in herdr's folder (0.1.21)
 - **emoji** ([shot](parts/emoji.png)) — any emoji, as text. limit: the mac's own drawing, no recolouring (0.1.21)
 - **picture** ([shot](parts/picture.png)) — png, jpeg or svg in its own colours, with round corners; an svg's own gradients, blur, masks and clip paths draw right; a box around it can cut it at any width. limit: the file sits in herdr's folder; it keeps its shape; words inside an svg lose their font, and an svg shown bigger than its own width and height goes rough, so save it at its biggest size (0.1.21)
+- **picture laid into a row or a tab** ([shot](parts/picture-in-a-row-or-tab.png)) — a see-through png under the words, there only while it means something: the settled snow of a cold thread, made in Blender (FRM-806, built, not in his window yet on 29 Dec). limit: it must leave free every place a word can stand, and it never stretches (0.1.21)
+  - **how it sits**: one picture a card, at one fixed size, hung from the lower right corner. a narrower card cuts its left end, a lower one its top, so the drawing is thickest in that corner and thins out to the left and up
+  - **round corners**: herdr cuts it square, so the card's own curve is cut into the file: 8 px on a row, 9 on a tab
+  - **order**: ground, faint edge, the picture, the state strip, then every word, number and button on top; a press on it is meant for the row or the tab (read in the code, not pressed)
+  - **files**: png with see-through, two px drawn for each px shown. row 628 × 158, shown at 314 × 79; tab 300 × 72, shown at 150 × 36; 2 to 4 KB each, four together 11 KB
+  - **room in antenna's row**, from its edges: 11 px along the bottom, 10 px up the right side. in a tab: 9 px along the bottom, and the 15 px at the right end up to its top
+  - **a one-line row and the narrow rail** have no room for a picture; they keep a small sign, there the ❄️
+- **picture in the bar** ([shot](parts/picture-in-the-bar.png)) — a full picture that is a part of the bar itself, its words drawn in: the itrout logo, a harbour made in Blender (FRM-807, live). limit: one fixed size, 330 × 48, never stretched; the mac's three window buttons lie over its left end (0.1.21)
+  - **files**: png with no see-through, 660 × 96, shown at half; day 70 KB, night 67 KB. its left corners are rounded by herdr, 12 px
+
+for both:
+
+  - **light and dark** are two files; the mod picks one by how light the theme's ground is, at each draw. with one of its two missing the logo goes back to its older drawing, the snow has nothing to go back to, so both are always handed over
+  - **cost**: a still picture asks for no redraw of its own (read in the code). ten cold rows against ten warm ones: not measured yet
+  - **what did not work**: frost as ferns read as a plant, cut crystals on needles as grass · white ice on a white row shows nothing, so by day it is blue · an even row of crystals along the edge read as a trim · a crystal under a long name's last letter, so it got smaller · rich, realistic scenes for the logo: dima found them too much and too realistic for a flat, calm window, some too dark, some noisy · an svg line of a quarter px, drawn as a picture, broke into dashes: 1 px at its shown size is the least
+  - **hand over**, so nobody draws it again: the png files at two px for each px shown, day and night, on a see-through ground · the spot, its size in px and the corner it hangs from · what may be cut when the spot is smaller · the round corner already in the file · what lies over it, checked with the longest name, «100%», and the open row · what shows it, what hides it · its source (the Blender or svg file), for the next change
+
 - **avatar** ([shot](parts/avatar.png)) — a round picture, or letters when there is none. limit: none met (0.1.21)
 - **drawn shape** ([shot](parts/drawn-shape.png)) — lines, curves and filled outlines from points, whole or dashed, in a colour, a gradient or a pattern. limit: it holds nothing: words and buttons are laid over it, and a press lands on its box, not on its outline (0.1.21)
 
@@ -146,7 +163,7 @@ for the **🔧 codie** and for the check beside this page (`capabilities.test.ts
 - `PathBuilder` — drawn: drawn shape, line and area chart, ring
 - `View` — not a part: the frame a mod is written in
 - `div` — drawn: border, corners, bar chart
-- `image` — drawn: picture, picture behind
+- `image` — drawn: picture, picture behind, picture laid into a row or a tab, picture in the bar
 - `list` — drawn: feed
 - `svg` — drawn: icon
 - `uniform_list` — drawn: even list
