@@ -21,17 +21,17 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 ## opus-5.6 — `claude-opus-5-6` · the default
 
 - **price**: $4 in / $20 out, cache reads $0.20, writes $5 (5m) / $8 (1h) **[vendor]**.
-- **effort**: `medium` everywhere **[dima, 12-22]**, the vendor's default. low ties medium on four boards, 5–11 % cheaper, ~10 % faster; high adds ≤2.4 points for ~a third more, max 6–9× medium **[bench]**. `low` fits a small bounded chunk or a review (recall moves 1.3 points, low to xhigh), never long exploration: worst and dearest on ARC-AGI-3 **[bench]**.
-- **pick for**: every codie, sixth sense, clio, crow, research synthesis, long-context runs, security review; a cryptography, biology or LLM-pretraining request may fall back to an older opus **[vendor]**.
+- **effort**: `medium` everywhere, the designer alone `high` **[dima, 12-29]**. low ties medium on four boards, 5–11 % cheaper, ~10 % faster; high adds ≤2.4 points for ~a third more, max 6–9× medium **[bench]**. review recall moves 1.3 points, low to xhigh; `low` is worst and dearest at long exploration, ARC-AGI-3 **[bench]**.
+- **pick for**: every codie, sixth sense, clio, crow, the designer, research synthesis, long-context runs, security review; a cryptography, biology or LLM-pretraining request may fall back to an older opus **[vendor]**.
 - **watch**: it narrows or declines safe work without saying so, more in multi-agent work; the cure is removing the rules it wrote for itself **[vendor]**. over-reads: ask for narrow reads **[vendor]**. codebase questions: no gain on 5.5 (57 vs 60) **[bench]**.
 - **numbers**: FrontierCode 2.0 medium 56 % vs 5.5's 31 % **[bench]**; AA v5.1 low 59 for $1.44 · medium 59 for $1.62 · high 61 for $2.20 · max 65 for $11.54 **[bench]**.
 
 ## fable-5.2 — `claude-fable-5-2` · the escalation
 
-- **the roster** (PK-349:W2641, 2026-12-02): every lane, clio and crow on Opus 5.6 medium, starry Sonnet 5.6 medium (12-22), the designer Fable 5.2 high or medium (high by default).
+- **the roster** (PK-349:W2641, 2026-12-02): every lane, clio and crow on Opus 5.6 medium, starry Sonnet 5.6 medium (12-22), the designer Opus 5.6 high (12-29).
 - **price**: $8 / $40, cache reads $0.20 (0.025×), writes $10 (5m) / $16 (1h). 2× opus per token. **[vendor]**
-- **effort**: `medium` is the cc default and our baseline (`high` on the API); `high` for long unattended runs, hard coding and deliverables; `xhigh` only after a measured gain; never `max` — below xhigh on FrontierCode at 3.2× the cost, below high on ARC-AGI-3 **[vendor]**. at medium on agentic work, add the vendor's «finish the whole task» line **[vendor]**. design: `high`, never `xhigh` **[dima, 11-19]**.
-- **pick for**: what Dima reads where flavour matters, verdict-shaped deliverables, design spreads, long autonomous builds, the orchestrator over a crew. «opus picks pragmatically, fable = flavour» **[dima]**. never spawned without his word.
+- **effort**: `medium` is the cc default and our baseline (`high` on the API); `high` for long unattended runs, hard coding and deliverables; `xhigh` only after a measured gain; never `max` — below xhigh on FrontierCode at 3.2× the cost, below high on ARC-AGI-3 **[vendor]**. at medium on agentic work, add the vendor's «finish the whole task» line **[vendor]**.
+- **pick for**: what Dima reads where flavour matters, verdict-shaped deliverables, long autonomous builds, the orchestrator over a crew. «opus picks pragmatically, fable = flavour» **[dima]**. never spawned without his word.
 - **never**: coding in the fleet, bar a reset day — opus ships more per window **[dima]**; security work (safeguards block it); context-filling runs; a switch to opus mid-thread, which drops its thinking; hard style caps, read literally **[vendor]**.
 - **numbers**: AA v5.1 medium 54 for $4.57 a task, high 58 for $11.00, 2.8× and 5× opus 5.6, which scores higher **[bench]**; frontend votes, Arena WebDev 28 Dec: opus 5.6 high 1861 vs fable xhigh 1816 **[bench]**; it still leads on codebase questions (64 vs 57) and, barely, creative writing **[bench]**. a design spread $13.44 at medium vs opus $4.35, Dima judged fable's better (`docs/test-drive/design-run.md`) **[measured]**.
 
@@ -60,7 +60,7 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 
 - fable 5.2 never codes in the fleet (2026-11-19): «Fable 5.2 is too expensive … I would rather be more economic and use Opus 5.5 for all the tasks to ship more»
 - fable 5.2 feels ~2.5× opus: Monday's all-fable day spent the whole fable share (2026-11-19)
-- the designer stays on fable 5.2: «opus 5.5 draws very good too. its a hard choice for me. lets go with fable 5.2» (2026-11-19)
+- the designer moves to opus 5.6 high (2026-12-29): «I like Opus … nearly the same as a designer, maybe even better, and much less expensive»; no A/B; Duet's model is his own switch
 - fable's line: all-round writing, PM and coordination — «opus picks pragmatically, fable = flavour; i want best picks»
 - public-facing pretty output (gh profile opener): **fable** — «opus prints pretty, fable prettier; must be even prettier»
 - overhaul-audits with taste (git, zsh configs): **fable**
