@@ -292,7 +292,7 @@ describe('a press no turn answered in two minutes', () => {
 });
 
 describe('a tick taken back', () => {
-  test('once the thread’s board shows it, writes an untick and tells the box', async () => {
+  test('once the thread’s deck shows it, writes an untick and tells the box', async () => {
     await w.press(TICK);
     w.read({ mark: 'accepted' });
     await w.press(pressAct(w.record(), TICK));
@@ -393,7 +393,7 @@ describe('a push that cannot reach its thread', () => {
     expect(w.lines().at(-1)).not.toHaveProperty('steer');
   });
 
-  // his steer typed on the cc board stands under a press from an empty box here (sixth sense round 1)
+  // his steer typed on the cc deck stands under a press from an empty box here (sixth sense round 1)
   test('an empty box says nothing of a steer, by a press or by «tick all»', async () => {
     w.at.steer = '';
     await w.press(TICK);

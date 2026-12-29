@@ -1,5 +1,5 @@
 // 🩺 hang-heal's events delivered (FRM-696 slice A): x's watcher writes them to the shelf, each clio reads the ones it
-// hears from its own cursor, and dima's become orbit alarms on the main clio's board. behind the watcher's `deliver`
+// hears from its own cursor, and dima's become orbit alarms on the main clio's deck. behind the watcher's `deliver`
 // switch, so nothing reaches a session before the cutover
 
 import type { EngineInterface } from 'claude-code';
@@ -34,12 +34,12 @@ const HANG_WAKE = 'hang-wake:';
 // the kinds a clio acts on; any other rides her next prompt (FRM-748)
 const WAKING_KINDS = [ 'dialog', 'hang', 'held-ping', 'resume-due' ] as const;
 // these wake her too, but never inside a pace park: the fleet chose that wait
-const PARK_WAITS = [ 'parked', 'quiet' ] as const;
+const PARK_WAITS = [ 'lane-rests', 'parked', 'quiet' ] as const;
 type HangWake = true | 'after-park' | 'held-by-park';
 // a line that may wait keeps whose it is, so her turn names only those who still stand in it
 type HangNote =
   | string
-  | { at: number; kind: string; sid: string; text: string };
+  | { at: number; kind: string; lane?: string; sid: string; text: string };
 const textOf = (n: HangNote) => (typeof n === 'string' ? n : n.text);
 // the watcher ticks each minute: three missed is a stopped job
 const STALE_MS = 3 * 60_000;
@@ -48,6 +48,8 @@ type HangEvent = {
   hint?: boolean;
   id:    number;
   kind:  string;
+  // a `lane-rests` event's
+  lane?: string;
   name?: string;
   sid?:  string;
   text:  string;
@@ -123,6 +125,7 @@ async function watcherNow($: EngineInterface) {
     isDelivering: status?.deliver === true,
     isStale:      age >= STALE_MS,
     isUnread:     !status,
+    rests:        status?.rests,
     rows:         status?.rows,
     stamp,
     toldRules:    status?.toldRules,
@@ -176,7 +179,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
 async function isParkOver(
   $: EngineInterface,
   owner: string,
-  toldRules: string[] | undefined,
+  { rests, toldRules }: Watcher,
   wake: HangWake,
 ) {
   const rows = (await registry($)).filter((r) => r.isAlive);
@@ -195,24 +198,34 @@ async function isParkOver(
   if (!toldRules) return false;
   const notes = ((await $.store.get(HANG_NOTES + owner)) ?? []) as HangNote[];
   // the watcher keeps a key of each line while its member still stands in it («parked|<sid>», «ping|<sid>|<at>»,
-  // «quiet|<sid>»), a keep-hot ping's blip read through
-  const kept = notes.filter(
-    (n, i) =>
-      typeof n === 'string' ||
-      (toldRules.some((key) => {
-        const [ rule, sid ] = key.split('|');
+  // «quiet|<sid>»), a keep-hot ping's blip read through; a lane's line stands while the watcher counts the lane at rest
+  const isStanding = (n: HangNote) =>
+    typeof n === 'string' ||
+    (n.kind === 'lane-rests'
+      ? rests?.some((l) => l.lane === n.lane && l.since > 0)
+      : toldRules.some((key) => {
+          const [ rule, sid ] = key.split('|');
 
-        return (
-          sid === n.sid &&
-          rule !== 'held' &&
-          (rule === 'quiet') === (n.kind === 'quiet')
-        );
-      }) &&
-        // stuck twice while the park stood: its newest line alone
-        !notes
-          .slice(i + 1)
-          .some((later) => typeof later !== 'string' && later.sid === n.sid)),
-  );
+          return (
+            sid === n.sid &&
+            rule !== 'held' &&
+            (rule === 'quiet') === (n.kind === 'quiet')
+          );
+        }));
+  // stuck twice while the park stood: its newest line alone, a member's and a lane's apart
+  const subjectOf = (n: HangNote) =>
+    typeof n === 'string'
+      ? undefined
+      : n.kind === 'lane-rests'
+        ? `lane ${ n.lane }`
+        : n.sid;
+  const kept = notes
+    .filter(isStanding)
+    .filter(
+      (n, i, all) =>
+        typeof n === 'string' ||
+        !all.slice(i + 1).some((later) => subjectOf(later) === subjectOf(n)),
+    );
   if (kept.length < notes.length) await $.store.set(HANG_NOTES + owner, kept);
   if (kept.some((n) => typeof n !== 'string')) return true;
   await $.store.delete(HANG_WAKE + owner);
@@ -254,16 +267,16 @@ async function answeredDialogsDropped(
 async function wakeFor(
   $: EngineInterface,
   owner: string,
-  { rows, toldRules }: Watcher,
+  watcher: Watcher,
   view: ViewDoors,
 ) {
   const due = (await $.store.get(HANG_WAKE + owner)) as HangWake | undefined;
   if (!due || (await isTurnBusy($))) return;
-  const wake = await answeredDialogsDropped($, owner, rows, due);
+  const wake = await answeredDialogsDropped($, owner, watcher.rows, due);
   if (!wake) return;
   // a turn sent into a spent window comes back as the cap's error, its lines gone with it
   if (wake === true && (await isWindowSpent($))) return;
-  if (wake !== true && !(await isParkOver($, owner, toldRules, wake))) return;
+  if (wake !== true && !(await isParkOver($, owner, watcher, wake))) return;
   const taken = await takeHangNotes($);
   if (!taken) return;
   const { lines } = taken;
@@ -305,7 +318,13 @@ async function readEvents($: EngineInterface, owner: string, dir: string) {
       const canWait = !e.hint && PARK_WAITS.some((k) => k === e.kind);
       notes.push(
         canWait || (!e.hint && e.kind === 'dialog')
-          ? { at: e.at ?? 0, kind: e.kind, sid: e.sid ?? '', text }
+          ? {
+              at:   e.at ?? 0,
+              kind: e.kind,
+              ...(e.lane ? { lane: e.lane } : {}),
+              sid:  e.sid ?? '',
+              text,
+            }
           : text,
       );
       isParkLine ||= canWait;
@@ -358,6 +377,8 @@ export async function hangNotesGivenBack(
 }
 type WatcherStatus = {
   deliver?:   unknown;
+  // `since` 0: worked on again, kept only for when main last heard it waits on dima
+  rests?:     { lane: string; since: number }[];
   rows?:      { sid: string; state: string }[];
   stamp?:     unknown;
   toldRules?: string[];

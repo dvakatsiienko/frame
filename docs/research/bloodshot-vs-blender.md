@@ -39,7 +39,7 @@ why Blender still holds 3d:
 - **equal quality is not proven.** the makers show side by side crops, but people in the replies asked for the same shot at the same quality (same video, lines 9 and 11)
 - a code search of the repo for "suzanne" found nothing, so I found no scene or settings to repeat the test
 - it ran on an M5 Ultra, on the makers' own scenes (same video, line 13). the gain on an M4 Pro is unknown «?»
-- for covers the speed hardly matters: the last Blender covers took 10 to 45 s each (`/Users/dima/projects/studio/jobs/cv/takes/covers/README.md`)
+- for covers the speed hardly matters: the last Blender covers took 10 to 45 s each (`/Users/dima/projects/studio/designs/cv/takes/covers/README.md`)
 
 ## 3. drawings as beautiful as blender
 
@@ -56,7 +56,7 @@ I looked at real frames from five Bloodshot films:
 
 beside them I looked at three of his own Blender renders:
 
-- the vinyl record and the keycap (`/Users/dima/projects/studio/jobs/cv/takes/blender/record.png` and `key.png`), and the metal globe (`/Users/dima/projects/studio/jobs/cv/takes/covers/trophy-sys/blend-voyage-r3.png`)
+- the vinyl record and the keycap (`/Users/dima/projects/studio/designs/cv/takes/blender/record.png` and `key.png`), and the metal globe (`/Users/dima/projects/studio/designs/cv/takes/covers/trophy-sys/blend-voyage-r3.png`)
 - the record and the globe have finer detail and richer metal than any Bloodshot frame here except the canal. an agent script made them on this Mac
 - this is not a fair race: different scenes, different makers, my eye only. nobody I found drew the same cover in both «?»
 

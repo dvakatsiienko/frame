@@ -70,6 +70,7 @@
     "ground_sand_wash": "#ecdcc0b3",
     "hover": "#f1f2f2",
     "idle": "#737b80",
+    "idle_strip": "#d9a520",
     "input": "#7b817b",
     "lane_card": "#ffffffcc",
     "lane_card_edge": "#fffffff2",

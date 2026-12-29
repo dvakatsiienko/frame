@@ -252,7 +252,7 @@ export async function backNote($: EngineInterface) {
 }
 // what waits for him opens his return, in the seats he talks to alone (FRM-786): the list keeps what he saw, so none is told twice
 export const RETURN_TELLS =
-  '. open with `x operator-updates --check`: tell him what it prints, those lines first, and mark them seen the same turn';
+  '. in a turn he started: answer him first, then one topic from `x operator-updates --check` and how many wait; in any other turn print nothing of it';
 async function returnTells($: EngineInterface) {
   const role = (await selfRecord($).catch(() => undefined))?.role;
 
@@ -363,42 +363,16 @@ export const POLL_MS = 4000;
 export const MINUTE_MS = 60_000;
 // the prompt cache's own lifetime
 const CACHE_MS = 60 * MINUTE_MS;
-// a parked thread's keep-hot reply, one emoji of these (FRM-752): dima's handpicked set first (x:top-seven § emojis),
-// then one bright fill; the ping stays one fixed string, so prompt-notes knows it and the cache warms the same
-export const KEEP_HOT_EMOJI = [
-  '🐋',
-  '🐬',
-  '🐠',
-  '🫍',
-  '🦈',
-  '🐆',
-  '🪶',
-  '🐉',
-  '🐦‍🔥',
-  '🪸',
-  '🌼',
-  '🌻',
-  '🌞',
-  '🌘',
-  '🌗',
-  '🌔',
-  '🪐',
-  '💫',
-  '💨',
-  '🛼',
-  '🫟',
-  '🎑',
-  '🌠',
-  '🌌',
-  '🧞‍♂️',
-  '🦅',
-  '🌈',
-] as const;
-export const PING = `x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: ${ KEEP_HOT_EMOJI.join(' ') }`;
+// every ping opens so, a build's before this one too: one it sent just before a reload is still a ping
+const PING_HEAD = 'x-mod-stash keep-hot ping: ';
+// what a parked thread answers (FRM-729:W33); one fixed string, so the cache warms the same each time
+const PING_ANSWER =
+  'answer with 🔥 and one small true surprise (a food or game fact, a Claude Code trick) under 12 words, never a question, nothing else; a new one each time';
+export const PING = `${ PING_HEAD }${ PING_ANSWER }`;
 // the last ping of a thread that leaves no handoff: his «after 5 hours: the last ping asks the thread for a handoff»
 // (FRM-784:W8); a ping's turn, so the thread cools after it as after any other
-export const LAST_PING = `x-mod-stash keep-hot ping: the last one before this thread goes cold. write your handoff now with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with one emoji.`;
-export const isPingText = (text: string) => text === PING || text === LAST_PING;
+export const LAST_PING = `${ PING_HEAD }the last one before this thread goes cold. write your handoff now with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then ${ PING_ANSWER }`;
+export const isPingText = (text: string) => text.startsWith(PING_HEAD);
 // what waits for the thread when its ping is due (FRM-729:W10): his ready herdr rows and his ticks, taken, as one
 // prompt's text, with the door that puts them back; the wiring composes it, since this owner may not import a feature
 export type CatchUp = () => Promise<
@@ -408,7 +382,7 @@ let catchUp: CatchUp | undefined;
 export const holdCatchUp = (compose: CatchUp) => {
   catchUp = compose;
 };
-// a due ping that finds his words waiting becomes a real turn carrying them; else it stays the one-character ping
+// a due ping that finds his words waiting becomes a real turn carrying them; else it stays the plain ping
 async function sendPing(
   $: EngineInterface,
   view: ViewDoors,

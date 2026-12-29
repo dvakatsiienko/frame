@@ -121,7 +121,7 @@ function forgetPasted(paths) {
   for (const path of paths)
     if (ours.some((dir) => path.startsWith(dir))) unlink(path).catch(() => {});
 }
-// how long a press given up by time says so: long enough to be seen when he looks back at the board
+// how long a press given up by time says so: long enough to be seen when he looks back at the deck
 const GIVEN_UP_NOTE_MS = 30 * 1000;
 // the trout's picture is drawn at 272 × 194 (T7), the leap's steps in its 280 × 200 units
 const LEAP_SCALE = 272 / 280;
@@ -615,13 +615,6 @@ export default class Deck extends View {
             .child(`⚠️ ${ this.pressError }`),
         ),
       )
-      .child(
-        panelHeader(t, {
-          icon:        '🪐',
-          isColumnTop: true,
-          name:        'orbit',
-        }),
-      )
       .children(orbitRows)
       .child(div().flex_1().min_h(0))
       .when(Boolean(this.pressNote), (el) =>
@@ -676,6 +669,14 @@ export default class Deck extends View {
                     .opacity(0.5)
                 : leapView(t, leapStepAt(Date.now() - this.leapAt)),
             ),
+        )
+        // over the list, never in it: the head stays while the asks scroll, as antenna's does (dima, 29 Dec)
+        .child(
+          panelHeader(t, {
+            icon:        '🪐',
+            isColumnTop: true,
+            name:        'orbit',
+          }),
         )
         .child(scrolling)
     );

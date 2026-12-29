@@ -66,7 +66,7 @@ import { copyYouShouldKnow } from './you-should-know.ts';
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
-// what the band and the board draw: renders read it, and a write redraws them, no invalidate
+// what the band and the deck draw: renders read it, and a write redraws them, no invalidate
 
 // 5 min past its last event, a session's bookkeeping jobs tick every 30 s; what dima pressed, typed or ticked, and the
 // wakes, keep 4 s (FRM-555, dima o58, o59)
@@ -74,7 +74,7 @@ const IDLE_AFTER_MS = 5 * 60_000;
 const IDLE_POLL_MS = 30_000;
 // when the last main turn ended: 🔥 switched on while idle counts its 50 min from here, so the ping lands inside the cache's hour
 const ENDED = { key: 'ended', plugin: 'x-mod-stash' } as const;
-// 🪐 orbit: the session's asks to dima, ticked in the board instead of pasted back; the session writes them through
+// 🪐 orbit: the session's asks to dima, ticked in the deck instead of pasted back; the session writes them through
 // its own tool, never a reply block
 const ORBIT = { key: 'orbit', plugin: 'x-mod-stash' } as const;
 // the running poll: a start takes over from the one before, whose next tick ends it
@@ -103,10 +103,10 @@ export async function startSession(
   // a start is where a reload lands: it always takes the kept boxes back
   await retakeFields($);
   // a reload after the steer rename or the catch removal keeps a held text: the migrated orbit is written back once
-  // through saveOrbit, so a resumed orbit's open asks reach the store every board counts from
+  // through saveOrbit, so a resumed orbit's open asks reach the store every deck counts from
   if (JSON.stringify(orbitNow()) !== JSON.stringify(kept.orbit ?? EMPTY_ORBIT))
     await saveOrbit($, orbitNow());
-  // every board reads the fleet's lanes from the shelf file: at a start, a reload, and on each poll
+  // every deck reads the fleet's lanes from the shelf file: at a start, a reload, and on each poll
   await reshowLanes($);
   await registerOrbitTool($);
   await registerReactTools($);
@@ -123,13 +123,16 @@ export async function startSession(
   await armHot($, view);
   // a wind its turn end named but never ran: a reload in the beat after that end took its timer (flyway f62)
   if (!turn.isBusy) await windAfterTurn($, view).catch(() => undefined);
-  await $.command
-    .register({
-      description:
-        'open the fleet board: every live session, busy or idle, its last message',
-      name: 'board',
-    })
-    .catch(() => $.ui.log('x-mod-stash: /board was not registered'));
+
+  // `/board` is the name it had, beside it until the old names go (FRM-802)
+  for (const name of [ 'deck', 'board' ])
+    await $.command
+      .register({
+        description:
+          'open the fleet deck: every live session, busy or idle, its last message',
+        name,
+      })
+      .catch(() => $.ui.log(`x-mod-stash: /${ name } was not registered`));
   if (await isQuietHome($))
     await $.command
       .register({
@@ -203,7 +206,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     );
   await step('herdr rows', () => takeHerdrRows($));
   await step('wind store', () => syncWindStore($));
-  // an open board's view carries the tick's clock, so its «ago» times move on their own
+  // an open deck's view carries the tick's clock, so its «ago» times move on their own
   await step('view load', () => view.load());
   await step('keep-hot follow', () => followHot($, view));
   if (isBookkept) await step('meter', () => freshMeter($));

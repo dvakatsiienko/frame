@@ -16,14 +16,14 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the tab bar draws each tab as a card (x-herdr-tab-pills, FRM-635, FRM-591)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
   - then the bar opens with the itrout banner, the window buttons over its rounded left end; a click on the banner opens our picker
-  - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, a thin grey line while it idles, breathing while it works), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
+  - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, moonlight while it is parked, breathing while it works; the loudest of a split tab's threads; a thin grey line with no thread, FRM-808), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
   - and every card is 36 px tall and hugs its name, 15 px words; the shown card wears a 1.5 px ink edge on white and stays whole up to 360 px; the others sit on a pale ground with a faint edge, each at most 260 px, and cut their names when room runs out, with no scroll and no «more» menu; a hovered one takes a faint wash
   - and with «tab status: hidden» (settings › general) the cards draw no strip, leaving the room to the names
   - and a card's leading emoji draws at T7's size, a fifth smaller than the name's; settings › general › tab emoji «larger» sets it at the name's size
   - makes: `tabs.emoji` in `~/.claude/shelf/herdr-settings/settings.json`, `drawn` by default
   - decision: as drawn, his pick from the A/B (dima, 15 Dec, o9: «smaller versions is not so small. it's also big, so let's have tabs as designer drawn»)
-  - and settings › general › tabs switches to the older pills: a pill with its program's tile and a dot on the tile while its thread works, is blocked or is done, on a grey tray, each at most 260 px (dima, 11 Dec: the cards stay the default until his later call)
-  - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
+  - and settings › general › tabs switches to the older pills: a pill with its program's tile and a dot on the tile in its thread's state colour, none with no thread, on a grey tray, each at most 260 px (dima, 11 Dec: the cards stay the default until his later call)
+  - and a split tab's icon, name and folder are one pane's, the focused one, else its agent, else the first; its strip or dot tells the loudest of its threads, so another pane's «blocked» shows (FRM-808)
   - and the × shows only on the shown card, so a closed card hugs its name (T7); the pills keep their × under the pointer
   - and a right-click on a card opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a card never moves the window
@@ -63,6 +63,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then a release moves the tab there (`tab.move`) and the rows settle at once; leaving the tray or Esc springs it home; a click with no drag selects the tab
   - and no tooltip shows while a pill is pressed, dragged or settling
   - not checked: a drag by his hand
+- ⬜ «logo» on x-herdr-settings' general page picks the drawing at the bar's start (FRM-807)
+  - makes: `tabs.banner` in `~/.claude/shelf/herdr-settings/settings.json`, `blender` by default
+  - when he picks blender, then the harbour drawn in Blender opens the bar, its own picture by day and by night; today brings the older drawing back at once
+  - and a stored value no choice offers, or one of the two pictures missing, shows today's drawing
+  - decision: the first Blender take, as he saw it (dima, 28 Dec: «still better than the initial drawing, because it has prettier reflections»)
 - ✅ «tab size» on x-herdr-settings' general page sets how wide the cards stand (FRM-753)
   - makes: `tabs.size` in `~/.claude/shelf/herdr-settings/settings.json`, `hug` (read «compact») by default; `wide` reads «roomy», `fill` «fill»
   - given the tab bar draws cards

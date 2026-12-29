@@ -27,3 +27,4 @@ backlog_directory: "pocket"
 # a red pocket-check after any status move raises a notification (backlog swallows the hook's stdout, probed 2026-10-10)
 onStatusChange: 'bun /Users/dima/frame/_clio/script/pocket-check.ts > /dev/null || osascript -e "display notification \"$TASK_ID moved to $NEW_STATUS — run pocket-check\" with title \"🔴 pocket\""'
 hide_empty_columns: true
+backlog_data_version: "v2.0.2"

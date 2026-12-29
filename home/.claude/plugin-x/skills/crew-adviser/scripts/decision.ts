@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
   type ClioThread,
   clioThreadOf,
-  findSessions,
+  liveCrow,
   type LiveSession,
   MAIN_THREAD,
   NOTES_PATH,
@@ -283,16 +283,6 @@ function isFirstInTurn(path: string, transcriptPath: string) {
 
 function shortSha(sha: string) {
   return sha.slice(0, 8);
-}
-
-// oneCrow exits 2 on two live crows, which here would block the merge
-function liveCrow(): { crow: LiveSession } | { skip: string } {
-  if (existsSync(join(STATE_DIR, 'paused'))) return { skip: 'crow is paused' };
-  const [ crow, ...more ] = findSessions();
-  if (!crow) return { skip: 'crow is not running' };
-  if (more.length) return { skip: 'two crows are live, none was woken' };
-
-  return { crow };
 }
 
 // a decision wake skips the 30-min and step gates and leaves lastWakeAt alone: the Stop cadence is the charter's.

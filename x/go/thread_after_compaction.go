@@ -35,7 +35,7 @@ func afterCompaction(session, transcript string, now time.Time) string {
 	} else {
 		unread = append(unread, "this thread has no row in "+home(threadStorePath())+", so nobody knows its seat and no limits stand here")
 	}
-	foot := "the transcript: " + cmp.Or(transcript, "not found") + ". search it before you say why something was chosen."
+	foot := "the transcript: " + cmp.Or(transcript, "not found") + ". search it with `x thread search <its id> '<words>'`, never by hand, before you say why something was chosen."
 	room := compactionRoom - utf16Size(foot) - 1
 
 	var parts []string

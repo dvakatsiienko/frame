@@ -117,6 +117,36 @@ describe('x runs again', () => {
     expect(maxInFlight).toBe(1);
   });
 
+  test('after a run or a wait the app lost, a poke past 90 s reads again', async () => {
+    let at = 0;
+    const timers: (() => void)[] = [];
+    const read = vi.fn(() => new Promise<never>(() => {}));
+    const runner = createStatsRunner({
+      after:   (_ms, run) => timers.push(run),
+      isShown: () => true,
+      log:     () => {},
+      now:     () => at,
+      onData:  () => {},
+      read,
+    });
+    runner.poke();
+    timers.shift()?.();
+    at = 60_000;
+    runner.poke();
+    expect(timers).toHaveLength(0);
+    at = 91_000;
+    runner.poke();
+    timers.shift()?.();
+    expect(read).toHaveBeenCalledTimes(2);
+    at = 200_000;
+    runner.poke();
+    timers.length = 0;
+    at = 300_000;
+    runner.poke();
+    timers.shift()?.();
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
   test('the list file’s gap holds in place of the 30 s', async () => {
     const r = rig({ gapMs: () => 20_000 });
     r.answers.push(1, 2);

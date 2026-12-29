@@ -234,7 +234,8 @@ export function strayRaws(files: string[], now: Date) {
 // the groom unit is a minute: every prompt saved under that head, so a wish in the second one is groomed too
 export function rawPromptAt(dayFile: string, hhmm: string) {
   const prompts = dayFile
-    .split(/^## /m)
+    // a pasted markdown heading is his text, only a saved minute cuts
+    .split(/^## (?=\d{2}:\d{2}\n)/m)
     .filter((b) => b.startsWith(`${ hhmm }\n`))
     .map((b) => b.slice(hhmm.length).trim())
     .filter(Boolean);

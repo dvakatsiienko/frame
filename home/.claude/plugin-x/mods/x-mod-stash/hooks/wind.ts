@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code';
 import type { StashWind } from '../types/stash.d.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 
-// 🐦‍🔥 second wind (todo 16): `wind:<sid>`, written by any board's press and read by that session's own stash at its next
+// 🐦‍🔥 second wind (todo 16): `wind:<sid>`, written by any deck's press and read by that session's own stash at its next
 // turn, so the ask rides the turn and never starts one (dima's slipstream)
 export const WIND = 'wind:';
 export async function windOf($: EngineInterface, sid: string) {
@@ -12,14 +12,14 @@ export async function windOf($: EngineInterface, sid: string) {
     | undefined;
 }
 
-// the row a band or a board draws: a cancel the session has heard draws none
+// the row a band or a deck draws: a cancel the session has heard draws none
 export async function windShown($: EngineInterface, sid: string) {
   const row = await windOf($, sid);
 
   return row?.isTold ? undefined : row;
 }
 
-// a board's press on a row: asks, or takes the ask back; a note already delivered is taken back at the next turn, a
+// a deck's press on a row: asks, or takes the ask back; a note already delivered is taken back at the next turn, a
 // press on a cancel not yet delivered asks again, and a session already compacting goes on (no timer cancels, o2)
 export const windAfterPress = (state?: StashWind[ 'state' ]) => {
   if (!state) return 'asked';
@@ -170,7 +170,7 @@ export function windNext(
       return event satisfies never;
   }
 }
-// the one writer of `wind:<sid>`: every door sends its event here, from this session or a board's press in another
+// the one writer of `wind:<sid>`: every door sends its event here, from this session or a deck's press in another
 export async function applyWind(
   $: EngineInterface,
   sid: string,

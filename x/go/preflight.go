@@ -695,13 +695,21 @@ func lineOrLast(f finding) int {
 	return f.Line
 }
 
-// stepLinePrefix opens a quick lane's step line: «step 3 of», «step 53a of», «steps 51 to 52g of»; the id and its not-a-digit end follow
-const stepLinePrefix = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
+// the line that says whose a commit is: «step 3 of», «step 53a of», «steps 51 to 52g of»; «slice C of», «slice 6b of»,
+// «slices B and C of», «slice D rider of»; the id and its not-a-digit end follow
+const (
+	stepWords      = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
+	sliceWords     = `slices? [A-Z0-9][0-9]*[a-z]?( (and|to) [A-Z0-9][0-9]*[a-z]?)?( rider)? of `
+	stepLinePrefix = `(` + stepWords + `|` + sliceWords + `)`
+)
 
-func ticketLine(id string) string { return `(ticket: |` + stepLinePrefix + `)` + id + `([^0-9]|$)` }
+// a slice counts where it leads a line or a clause, never where another ticket's line only mentions it
+func ticketLine(id string) string {
+	return `(ticket: |` + stepWords + `|(^|[-:] )` + sliceWords + `)` + id + `([^0-9]|$)`
+}
 
 // ticketCommits lists origin/main's commits for id: a squashed pr's body carries «ticket: <id>», a quick lane's
-// body «step 3 of <id>» (x:cmt § 4), an older one its subject's parenthetical, «(FRM-459 step 20)»
+// body «step 3 of <id>» or «slice C of <id>» (x:cmt § 3), an older one its subject's parenthetical, «(FRM-459 step 20)»
 func ticketCommits(repo, id string) []string {
 	var commits []string
 	if got, _ := gitIn(repo, "log", "origin/main", "-E", "--grep="+ticketLine(id), "--format=%h %s"); got.ok && got.out != "" {

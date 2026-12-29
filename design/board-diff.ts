@@ -27,7 +27,7 @@ import {
 
 const usage = `design:board-diff <board.html> <build> --part <selector>… — every difference between a design board's part and its build
 
-  <board.html>  a studio board (jobs/<app>/takes/project/*.dc.html), opened headless with agent-browser
+  <board.html>  a studio board (designs/<app>/takes/project/*.dc.html), opened headless with agent-browser
   <build>       a web build (an http(s) or file url, or an .html path), or a png of a native window (herdr)
 
   --part <p>    a part; repeat for each. web build: '<board selector>' or '<board selector> -> <build selector>'.

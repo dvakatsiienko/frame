@@ -436,7 +436,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ✅ a thread's status sits in the ledge under the quill (FRM-610)
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
-  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
+  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops); with nothing to wait on its strip is moonlight, as its antenna row's, while a wait keeps the thin grey line (FRM-808)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
   - ⬜ given a hung thread, as antenna reads it, then the ledge says «⚠️ stuck since 14:05» with a red strip, its clock and Stop still there (FRM-750)
   - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone, always left to right, a pass every 2.6 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758; one way: dima, 22 Dec 11:27)
@@ -473,7 +473,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the ⚙ opens the chat settings; search opens find, a second press closes it, and a press anywhere outside an open find closes it
   - and on a Terminal pane, hover adds split right, split down, zoom and close for that pane (his o2 tick)
   - and a blocked thread shows «Needs you»; a working one shows no spinner (dima, 20:56: «i already have enough spinners»)
-  - ⬜ and a thread that is done, until he looks, shows a small dot with no word
+  - ⬜ and a thread that is done, until he looks, shows a small moonlight dot with no word, its tab's colour (FRM-808)
   - ⬜ and a chat with no thread yet keeps + Files Changes, search and the way to Terminal
   - decision: no name or folder in the row: antenna and the tab already say both (dima, 8 Dec 23:32)
   - decision: built new, never copied from zoo's header (dima, 20:45); forking left out (dima: «forking … out of scope»)
@@ -517,7 +517,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
   - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
-  - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), claude code sounds, metal hud, leave out of parked
+  - and ⚙️ general holds font, tab status, tabs, logo, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), claude code sounds, metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - ✅ and a number row is the shared stepper: a pale track holding − and + as 28 px squares that tint under the pointer, its value between them as a chip (lifted when he set it, plain for the default), its range and default on hover; the end that holds draws dim and takes no press (FRM-753)
@@ -544,7 +544,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a row empty, then its box shows the stash's built-in line; Save lands an edit, «Reset to default» empties it
   - 📌 the built-in line is a copy kept in `settings-model.js`; an empty row always means the mod's text
 - ✅ a «🪐 orbit cards» group on the claude Code mods page: emoji, colour and instructions for the look card and the test card (FRM-654 B)
-  - makes: the rows `stash.orbit.look.emoji`, `orbit.look.color`, `stash.orbit.look.how` and their `test` twins in `settings.json`; orbit draws the emoji and colour, x-mod-stash reads the emoji for each thread's board and the instructions into the prompt's orbit note
+  - makes: the rows `stash.orbit.look.emoji`, `orbit.look.color`, `stash.orbit.look.how` and their `test` twins in `settings.json`; orbit draws the emoji and colour, x-mod-stash reads the emoji for each thread's deck and the instructions into the prompt's orbit note
   - given the settings window's claude Code mods page, then the group shows, for look then test, an emoji box, a colour row of the theme's six colours (each a swatch beside its name) and an instructions box; each at today's value: 👀 magenta, 🧪 cyan, the stash's own line in the box
   - when he types one emoji (🐦‍🔥, 🧞‍♂️, ❤️, 👍🏽 and 🇺🇦 count as one) and presses Enter or leaves the box, then it is saved; an empty box brings the default back
   - when he types letters or two emoji, then the row says «not saved: «abc» is not one emoji, so the card keeps 👀», the box takes the kept emoji back, and the file is unchanged

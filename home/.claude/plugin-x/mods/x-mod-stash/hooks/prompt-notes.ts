@@ -74,7 +74,7 @@ import {
   filled,
   howNote,
   LANE_STALE_TEXT,
-  noBoardReminder,
+  noDeckReminder,
   orbitReminder,
   orbitTexts,
   tickSentence,
@@ -330,17 +330,17 @@ export async function composePrompt(
     : [];
   const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
   const texts = await orbitTexts($);
-  // with no board the whole reply shape rides every prompt; the board's return then prints the state once
-  const isNoBoard = !isOn('stash.orbit');
-  const told = isNoBoard
+  // with no deck the whole reply shape rides every prompt; the deck's return then prints the state once
+  const isNoDeck = !isOn('stash.orbit');
+  const told = isNoDeck
     ? undefined
     : orbitReminder(orbitNow(), isOn, toldOrbit, texts.plan);
-  const reminder = isNoBoard ? noBoardReminder(orbitNow(), isOn) : told?.line;
+  const reminder = isNoDeck ? noDeckReminder(orbitNow(), isOn) : told?.line;
   const how = isOn('stash.orbit') ? howNote(texts) : undefined;
   const isFirst = orbitNow().turns === 0 && !orbitNow().plan && !turn.isPrimed;
   setPrimed(true);
   // a lane speaks only in the thread that runs it: dima's steer on a current step riding its next prompt once, from any
-  // board, and in main a card of her own stale after LANE_STALE of her turns, a count no other thread's moves share
+  // deck, and in main a card of her own stale after LANE_STALE of her turns, a count no other thread's moves share
   const isOwner = await isLaneOwner($);
   const isSeat = Boolean(await laneSeat($)) && isOn('stash.glide');
   const laneMoves = isSeat && !isQueued ? await takeLaneMoves($) : [];
@@ -393,7 +393,7 @@ export async function composePrompt(
     steerTypedAt(marked),
     await typedJoinAt($, joins.fresh),
   );
-  // 🐦‍🔥 a board asked this session for a second wind: the note rides this turn, whatever started it
+  // 🐦‍🔥 a deck asked this session for a second wind: the note rides this turn, whatever started it
   const costHint =
     isUser && isOwner && isOn('stash.cost') && COST_WORDS.test(e.text)
       ? COST_HINT

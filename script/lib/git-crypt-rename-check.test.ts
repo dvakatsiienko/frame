@@ -129,3 +129,24 @@ test('a rename that also drops the old pattern is still refused', () => {
 
   expect(run.status).toBe(1);
 });
+
+test.each([
+  [ 'plaintext', 'a secret\n', 1 ],
+  [ 'new ciphertext', '\0GITCRYPT\0two', 0 ],
+])('a file encrypted at HEAD, staged as %s', (_, staged, exit) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'crypt-edit-'));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  git(dir, 'init', '-q');
+  writeFileSync(path.join(dir, 'secret.txt'), '\0GITCRYPT\0one');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'init');
+  writeFileSync(path.join(dir, 'secret.txt'), staged);
+  git(dir, 'add', '.');
+  const run = spawnSync(process.execPath, [ script ], {
+    cwd:      dir,
+    encoding: 'utf8',
+    env,
+    timeout:  10_000,
+  });
+  expect(run.status, run.stderr).toBe(exit);
+});

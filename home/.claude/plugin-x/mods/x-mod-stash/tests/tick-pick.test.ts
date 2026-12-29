@@ -7,7 +7,7 @@ import {
 } from './orbit-helpers.ts';
 import {
   add,
-  board,
+  deck,
   endTurn,
   joined,
   nextRequest,
@@ -27,7 +27,7 @@ test("a 🛎️ press records the command the ask's pick quotes, 130 characters 
   world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [
     '⚠️ x-herdr-deck-rename cleanup: remove its worktree and its branch',
     `run \`${ CLEANUP }\``,
@@ -41,7 +41,7 @@ test("a text with one stray backtick still leaves the pick's command recorded", 
   world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'rename `foo to bar', `run \`${ CLEANUP }\`` ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   expect(writes.at(-1)?.[ 0 ]?.targets).toContain(CLEANUP);
@@ -90,7 +90,7 @@ test("a 🛎️ press writes the tick record: the ask's id, text, quoted targets
   const w = world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ '⚠️ push `git push --mirror origin` to the backup', 'yes' ]);
   const at = await w.clock.now();
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -108,7 +108,7 @@ test('a press that lands on an ask his prompt already locked keeps the tick reco
   world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -128,7 +128,7 @@ test('the tick record lands before the mark a running turn can take', async ($, 
     return next(e);
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   expect(order.slice(0, 2)).toEqual([ 'ticks', 'orbit' ]);
@@ -148,7 +148,7 @@ test('two presses at once leave no mark and no tick record', async ($, on) => {
     return next(e as never);
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -164,7 +164,7 @@ test('a 🛎️ press on a followed-up ask writes the tick record with the new t
   const w = world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `git push origin --delete old`', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await $.tool.call({ command: 'true', tool: 'Bash' });
@@ -193,7 +193,7 @@ test('✅ writes one tick record per ask it marks', async ($, on) => {
   world(on);
   const writes = tickLog(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ], [ 'push `backup`', 'yes' ]);
   await ui.press({ key: 'orbit:all' });
   expect(
@@ -214,7 +214,7 @@ test('a tick record that cannot be written still marks the ask', async ($, on) =
     e.key === 'ticks' ? { value: { value: 5, version: 1 } } : next(e as never),
   );
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -336,17 +336,17 @@ test('a replay pressed over a queued push is read after it, never lost with it',
   ).toEqual([ false, true ]);
 });
 
-// the hunt's architect-cc 4: the board's old press time beat herdr's, so a steer he changed over a queued push was never read
+// the hunt's architect-cc 4: the deck's old press time beat herdr's, so a steer he changed over a queued push was never read
 for (const [ since, isFollowed ] of [
   [ 'its turn ended', false ],
   [ 'another round', true ],
 ] as const)
-  test(`a tick on the board, ${ since }, then two from herdr: the thread hears the newest steer`, async ($, on) => {
+  test(`a tick on the deck, ${ since }, then two from herdr: the thread hears the newest steer`, async ($, on) => {
     const files: Record<string, string> = {};
     const w = world(on, files);
     on('turn.start', (_$, e) => ({ turnId: e.turnId }));
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'push FRM-1', 'yes' ]);
     await ui.press({ key: 'orbit:accepted:o1' });
     await say($, 'go');
@@ -676,20 +676,20 @@ test('a prompt queued after two that say the same carries nothing they hold', as
   expect(kiwis(w.contexts.flat())).toBe(1);
 });
 
-// the hunt's slice A review: his last word on the board lost to a herdr press he had made before it
+// the hunt's slice A review: his last word on the deck lost to a herdr press he had made before it
 for (const [ how, first, verdict, stands ] of [
   [ 'an untick after a tick', [], 'tick', undefined ],
   [ 'a tick after an untick', [ 'x' ], 'untick', 'accepted' ],
 ] as const)
-  test(`a herdr press read after his later one on the board changes nothing: ${ how }`, async ($, on) => {
+  test(`a herdr press read after his later one on the deck changes nothing: ${ how }`, async ($, on) => {
     const files: Record<string, string> = {};
     const w = world(on, files);
     const race = pressRace(on);
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'push `origin`', 'yes' ]);
     await say($, 'run the long job');
-    // an untick later on the board needs a tick to take back first
+    // an untick later on the deck needs a tick to take back first
     if (!first.length) await ui.press({ key: 'orbit:accepted:o1' });
     await w.clock.advance(1_000);
     files[ HERDR_FILE ] = press({ at: w.clock.now(), id: 'o1', verdict });
@@ -703,23 +703,23 @@ for (const [ how, first, verdict, stands ] of [
     ]);
   });
 
-// his newest press and his newest steer are two answers: whatever board each came from, one late read of herdr's presses
+// his newest press and his newest steer are two answers: whatever deck each came from, one late read of herdr's presses
 // leaves what the order he made them in says
 const LATE_READS = {
-  'a board steer, a herdr steer':                         'S k',
-  'a board steer, a herdr tick with none':                'S t',
-  'a board steer, a herdr untick':                        'T S u',
-  'a board steer, one cleared in herdr':                  'S e',
-  'a board tick, a herdr untick':                         'T u',
-  'a herdr steer, a board steer':                         'T k S',
-  'a herdr steer, a board steer cleared, a board tick':   'S k C T',
-  'a herdr steer, a board tick':                          'k T',
-  'a herdr steer, a board tick and untick':               'k T T',
-  'a herdr steer, a herdr tick with none':                'k t',
-  'a herdr steer, a herdr tick with none, a board steer': 'k t S',
-  'a herdr steer, a herdr untick and tick':               'k u t',
-  'a herdr untick, a board steer, a board tick':          'k u S T',
-  'a steer cleared in herdr, a board tick':               'S e T',
+  'a deck steer, a herdr steer':                         'S k',
+  'a deck steer, a herdr tick with none':                'S t',
+  'a deck steer, a herdr untick':                        'T S u',
+  'a deck steer, one cleared in herdr':                  'S e',
+  'a deck tick, a herdr untick':                         'T u',
+  'a herdr steer, a deck steer':                         'T k S',
+  'a herdr steer, a deck steer cleared, a deck tick':    'S k C T',
+  'a herdr steer, a deck tick':                          'k T',
+  'a herdr steer, a deck tick and untick':               'k T T',
+  'a herdr steer, a herdr tick with none':               'k t',
+  'a herdr steer, a herdr tick with none, a deck steer': 'k t S',
+  'a herdr steer, a herdr untick and tick':              'k u t',
+  'a herdr untick, a deck steer, a deck tick':           'k u S T',
+  'a steer cleared in herdr, a deck tick':               'S e T',
 } as const;
 const HERDR_PRESSES = {
   e: { steer: '', verdict: 'tick' },
@@ -734,7 +734,7 @@ for (const [ name, order ] of Object.entries(LATE_READS))
     const w = world(on, files);
     const race = pressRace(on);
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'push `origin`', 'yes' ]);
     let mark: string | undefined;
     let steer = '';
@@ -743,7 +743,7 @@ for (const [ name, order ] of Object.entries(LATE_READS))
     for (const step of order.split(' ')) {
       if (step === 'T') {
         await ui.press({ key: 'orbit:accepted:o1' });
-        // the board has not read herdr's presses yet, so its own mark is what its button flips
+        // the deck has not read herdr's presses yet, so its own mark is what its button flips
         mark = askOf(race, 'o1')?.mark;
       } else if (step === 'S' || step === 'C') {
         steer = step === 'S' ? 'mango' : '';
@@ -767,11 +767,11 @@ for (const [ name, order ] of Object.entries(LATE_READS))
     ]);
   });
 
-test("a steer changed in the board's own box over a queued prompt is heard", async ($, on) => {
+test("a steer changed in the deck's own box over a queued prompt is heard", async ($, on) => {
   const w = world(on, {});
   on('turn.start', (_$, e) => ({ turnId: e.turnId }));
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await say($, 'write a story');
   await ui.input({ key: 'orbit:steer:o1', text: 'kiwi first' });

@@ -67,21 +67,6 @@ func TestToSuperscript(t *testing.T) {
 	}
 }
 
-func TestParseGitStats(t *testing.T) {
-	ins, del := parseGitStats(" 2 files changed, 68 insertions(+), 59 deletions(-)")
-	if ins != 68 || del != 59 {
-		t.Errorf("got %d/%d, want 68/59", ins, del)
-	}
-	ins, del = parseGitStats(" 1 file changed, 1 insertion(+)")
-	if ins != 1 || del != 0 {
-		t.Errorf("got %d/%d, want 1/0", ins, del)
-	}
-	ins, del = parseGitStats("")
-	if ins != 0 || del != 0 {
-		t.Errorf("got %d/%d, want 0/0", ins, del)
-	}
-}
-
 // The four render branches were only reachable through a live repository until
 // reading moved behind readGitStatus.
 func TestRenderGitStatusBranches(t *testing.T) {
@@ -104,26 +89,22 @@ func TestRenderGitStatusBranches(t *testing.T) {
 			avoid: []string{"+", "✓"},
 		},
 		{
-			name: "staged only carries the check mark",
-			st: GitStatus{IsRepo: true, Head: "main", Staged: 2, Entries: 2,
-				StagedInsertions: 10, StagedDeletions: 3},
-			want:  []string{"(2)", "+10", "-3", "✓"},
+			name:  "staged only carries the check mark",
+			st:    GitStatus{IsRepo: true, Head: "main", Staged: 2, Entries: 2},
+			want:  []string{"(2)", "✓"},
 			avoid: []string{"(0)"},
 		},
 		{
-			name: "unstaged only omits the check mark",
-			st: GitStatus{IsRepo: true, Head: "main", Modified: 1, Entries: 1,
-				UnstagedInsertions: 4, UnstagedDeletions: 1},
-			want:  []string{"(1)", "+4", "-1"},
+			name:  "unstaged only omits the check mark",
+			st:    GitStatus{IsRepo: true, Head: "main", Modified: 1, Entries: 1},
+			want:  []string{"(1)"},
 			avoid: []string{"✓"},
 		},
 		{
 			name: "both counts every touched path once",
 			st: GitStatus{IsRepo: true, Head: "main", Staged: 1, Modified: 1, Entries: 2,
-				Untracked: 1, StagedInsertions: 10, StagedDeletions: 2,
-				UnstagedInsertions: 5, UnstagedDeletions: 1},
-			// Entries + Untracked = 3, and the net is +12 with both signs present.
-			want: []string{"(3)", "+10", "-2", "✓", "+5", "-1", "+12"},
+				Untracked: 1},
+			want: []string{"(3)", "✓"},
 		},
 		{
 			name: "stash rides along",
@@ -146,21 +127,6 @@ func TestRenderGitStatusBranches(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestUntrackedLineCountResolvesAgainstRepoDir(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "new.txt"), []byte("a\nb\nc\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	// git reports untracked paths repo-relative; counting them from the process
-	// cwd found nothing whenever the shell sat outside the session's repo.
-	if got := untrackedLineCount(dir, []string{"new.txt"}); got != 3 {
-		t.Errorf("got %d, want 3", got)
-	}
-	if got := untrackedLineCount(dir, []string{"absent.txt"}); got != 0 {
-		t.Errorf("got %d, want 0", got)
 	}
 }
 
@@ -189,9 +155,6 @@ func TestParseGitStatusV2(t *testing.T) {
 	if st.Staged != 2 || st.Modified != 3 || st.Untracked != 2 || st.Entries != 4 {
 		t.Errorf("staged/modified/untracked/entries = %d/%d/%d/%d, want 2/3/2/4",
 			st.Staged, st.Modified, st.Untracked, st.Entries)
-	}
-	if len(st.UntrackedPaths) != 2 || st.UntrackedPaths[0] != "untracked.txt" {
-		t.Errorf("untracked paths = %v", st.UntrackedPaths)
 	}
 }
 
@@ -464,20 +427,6 @@ func TestFastModeAlertsInsteadOfBadgingTheModel(t *testing.T) {
 	}
 }
 
-// Crit before warn, whatever the mix. peerSocketAlive depends on the live
-// environment, so the invariant is asserted over whatever it yields rather than
-// against a fixed list.
-func TestAlertsSortCritBeforeWarn(t *testing.T) {
-	fast := &ClaudeContext{FastMode: true}
-	alerts := collectAlerts(fast)
-	for i := 1; i < len(alerts); i++ {
-		if alerts[i-1].level < alerts[i].level {
-			t.Errorf("alert %d (%s) outranks its predecessor (%s)",
-				i, alerts[i].label, alerts[i-1].label)
-		}
-	}
-}
-
 func TestAlertSegmentEmptyWhenNothingIsWrong(t *testing.T) {
 	if len(collectAlerts(&ClaudeContext{})) == 0 && joinSegments(alertSegments(&ClaudeContext{})...) != "" {
 		t.Error("no alerts: want the segment omitted entirely")
@@ -578,11 +527,10 @@ func TestClaudeHomePathsAgree(t *testing.T) {
 	}
 	base := filepath.Join(home, ".claude")
 	cases := map[string]string{
-		slineStatePath():   filepath.Join(base, "sline", "sline-state.json"),
-		settingsPath():     filepath.Join(base, "settings.json"),
-		sessionsDir():      filepath.Join(base, "sessions"),
-		handoffsDir():      filepath.Join(base, "shelf", "handoffs"),
-		focusPath("abc12"): filepath.Join(base, "focus", "abc12.json"),
+		slineStatePath(): filepath.Join(base, "sline", "sline-state.json"),
+		settingsPath():   filepath.Join(base, "settings.json"),
+		sessionsDir():    filepath.Join(base, "sessions"),
+		handoffsDir():    filepath.Join(base, "shelf", "handoffs"),
 	}
 	for got, want := range cases {
 		if got != want {
@@ -655,74 +603,6 @@ func stripLinks(s string) string {
 			return s
 		}
 		s = s[:start] + s[start+end+2:]
-	}
-}
-
-func TestStatusBadgeShortWordsAndStaleness(t *testing.T) {
-	fresh := time.Now().Unix()
-	cache := map[string]ticketStatus{
-		"DOT-1": {Status: "In Progress", Type: "started", At: fresh},
-		"DOT-2": {Status: "In Review", Type: "started", At: fresh},
-		"DOT-3": {Status: "Done", Type: "completed", At: fresh},
-		"DOT-4": {Status: "Todo", Type: "unstarted", At: fresh},
-		"DOT-5": {Status: "Canceled", Type: "canceled", At: fresh},
-		"DOT-6": {Status: "Backlog", Type: "backlog", At: fresh}, // unmapped name
-		"DOT-7": {Status: "Done", Type: "completed",
-			At: time.Now().Add(-statusStaleAfter - time.Minute).Unix()},
-	}
-
-	want := map[string]string{"DOT-1": "wip", "DOT-2": "review", "DOT-3": "done",
-		"DOT-4": "todo", "DOT-5": "cancel", "DOT-6": "backlog"}
-	for id, label := range want {
-		got := statusBadge(cache, id)
-		if !strings.Contains(got, label) {
-			t.Errorf("%s: want %q in %q", id, label, got)
-		}
-	}
-
-	// Colour is a second signal, never the only one — but it must still be right.
-	if !strings.Contains(statusBadge(cache, "DOT-3"), AddColor) {
-		t.Error("done should be green")
-	}
-	if !strings.Contains(statusBadge(cache, "DOT-2"), TicketColor) {
-		t.Error("in review should be blue")
-	}
-
-	// Past the window it stops asserting: the colour drops and a ? goes on.
-	stale := statusBadge(cache, "DOT-7")
-	if !strings.Contains(stale, "done?") {
-		t.Errorf("stale status should carry a ?, got %q", stale)
-	}
-	if strings.Contains(stale, AddColor) {
-		t.Error("a stale status must not keep its confident colour")
-	}
-
-	if statusBadge(cache, "DOT-99") != "" {
-		t.Error("an id with nothing cached renders nothing at all")
-	}
-	if statusBadge(nil, "DOT-1") != "" {
-		t.Error("no cache at all renders nothing")
-	}
-}
-
-func TestRefreshDueIgnoresEmptyPin(t *testing.T) {
-	fresh := map[string]ticketStatus{"DOT-1": {Status: "Todo", At: time.Now().Unix()}}
-
-	// An unpinned session passes "". Treating that as a missing status made
-	// sline spawn a fetch on every single render, forever.
-	if refreshDue(fresh, "") {
-		t.Error("an empty pin is never due")
-	}
-	if refreshDue(fresh, "DOT-1") {
-		t.Error("a freshly cached id is not due")
-	}
-	if !refreshDue(fresh, "DOT-2") {
-		t.Error("an uncached id is due")
-	}
-	old := map[string]ticketStatus{"DOT-1": {Status: "Todo",
-		At: time.Now().Add(-statusFetchTTL - time.Second).Unix()}}
-	if !refreshDue(old, "DOT-1") {
-		t.Error("past the TTL is due")
 	}
 }
 

@@ -69,8 +69,8 @@ test("a session's state file holds its asks, plan, wait, taken, ctx and model", 
   });
 });
 
-// FRM-729:W3: a member asks dima straight, on his board; herdr's deck draws the ask under the thread's name
-test("a codie's ask lands in its own state file, under its name, for dima's board", async ($, on) => {
+// FRM-729:W3: a member asks dima straight, on his deck; herdr's deck draws the ask under the thread's name
+test("a codie's ask lands in its own state file, under its name, for dima's deck", async ($, on) => {
   const s = await session($, on);
   const name = '⚡ 🔧 herdr | FRM-736';
   s.files.set(
@@ -1119,6 +1119,54 @@ for (const [ reason, isKept ] of [
     expect(keys.map((k) => s.store.has(k))).toEqual(keys.map(() => isKept));
   });
 
+test('a thread says when its youngest job still running began', async ($, on) => {
+  let started: string | undefined;
+  on(
+    'tool.call',
+    () =>
+      ({
+        result: started ? { backgroundTaskId: started } : {},
+        text:   '',
+      }) as never,
+  );
+  const s = await session($, on, { now: DAY });
+  const run = async (id: string) => {
+    started = id;
+    await $.tool.call({ command: 'x', tool: 'Bash' } as never);
+    started = undefined;
+    await s.clock.advance(60_000);
+  };
+  let said = 'it runs.';
+  const since = async (...ids: string[]) => {
+    await $.classic.Stop({
+      background_tasks: ids.map((id) => ({
+        description: id.startsWith('m') ? 'the pr' : 'the suite',
+        id,
+        status:      'running',
+        type:        id.startsWith('m') ? 'monitor' : 'shell',
+      })),
+      last_assistant_message: said,
+      session_id:             A,
+      stop_hook_active:       false,
+    });
+    await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+
+    return s.read(A).jobSince;
+  };
+  await run('b1');
+  await run('b2');
+  expect(await since('b1', 'b2')).toBe(DAY + 60_000);
+  // a reply's own line of what it waits on hides no job
+  said = 'it runs.\n\n🔭 waiting on the suite';
+  expect(await since('b1', 'b2')).toBe(DAY + 60_000);
+  expect(await since('b1')).toBe(DAY);
+  // one it never saw begin counts from the first reply that lists it, a watch armed again too
+  expect(await since('b9', 'm1')).toBe(DAY + 120_000);
+  await s.clock.advance(60_000);
+  expect(await since('b9', 'm2')).toBe(DAY + 120_000);
+  expect(await since()).toBe(null);
+});
+
 test("a thread its coordinator parked says until when, a lifted park's word already past", async ($, on) => {
   const s = await session($, on, { now: DAY });
   const until = async (park?: object) => {
@@ -1323,7 +1371,8 @@ for (const [ what, r ] of Object.entries(rounds))
     );
     const now = async () => {
       await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
-      const { round, state, wait } = s.read(A);
+      const { round, roundSince, state, wait } = s.read(A);
+      expect(typeof roundSince).toBe(round ? 'number' : 'object');
       // hang-heal reads the round's own field, the row its words: one never stands without the other
       expect(round === B).toBe(wait === WAITS[ 1 ]);
 
@@ -1473,6 +1522,7 @@ const STATE_FIELDS = [
   'hiddenAsks',
   'hot',
   'hotHours',
+  'jobSince',
   'joins',
   'label',
   'model',
@@ -1481,6 +1531,7 @@ const STATE_FIELDS = [
   'pid',
   'plan',
   'round',
+  'roundSince',
   'sid',
   'since',
   'state',

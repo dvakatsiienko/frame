@@ -3,7 +3,7 @@
 
 import type { AskFrom, OrbitAsk } from '../types/stash.d.ts';
 import type { ThreadRecord } from './session-identity.ts';
-import { oneLine, ORBIT_TEXT_MAX } from './util.ts';
+import { oneLine, ORBIT_TEXT_MAX, ORBIT_TEXT_REFUSED_PAST } from './util.ts';
 
 // the areas an ask may name, «word emoji» a line, read at every add, so clio's edit is live with no reload (FRM-670:W23)
 export const AREAS_FILE = '~/.claude/shelf/orbit-areas.txt';
@@ -117,7 +117,7 @@ function fromOf(
     ...(topic ? { topic } : {}),
   } as AskFrom;
   const drawn = [ ...fromLine(from, BADGE_ROOM) ].length;
-  if (drawn > ORBIT_TEXT_MAX)
+  if (drawn > ORBIT_TEXT_REFUSED_PAST)
     return {
       deny: `from draws ${ drawn } chars; keep it ≤${ ORBIT_TEXT_MAX }`,
     };
@@ -153,7 +153,7 @@ export function askOrigin(
   if (!isFollow || input.why !== undefined) {
     const why = oneLine(input.why);
     const words = why.split(' ').filter((x) => /[\p{L}\p{N}]/u.test(x));
-    if ([ ...why ].length > ORBIT_TEXT_MAX)
+    if ([ ...why ].length > ORBIT_TEXT_REFUSED_PAST)
       wrong.push(
         `its why is ${ [ ...why ].length } chars; keep it ≤${ ORBIT_TEXT_MAX }`,
       );

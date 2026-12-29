@@ -37,7 +37,7 @@ async function movesKey($: EngineInterface) {
 
   return label === MAIN_OWNER ? LANE_MOVES : `${ LANE_MOVES }:${ label }`;
 }
-// dima's steer on a lane's current step and its 🛎️ tick, one store key per lane: any board writes it, so the shelf file
+// dima's steer on a lane's current step and its 🛎️ tick, one store key per lane: any deck writes it, so the shelf file
 // keeps its one writer, clio's lane op
 export const LANE_STEER = 'lane-steer:';
 
@@ -114,7 +114,7 @@ export function lanesWrite<T>($: EngineInterface, job: () => Promise<T>) {
   );
 }
 // a change worked out from the file read under the lock, never from a read before it, so a peer's write between the two
-// is never lost (FRM-703 H9: two creates once took one id); the board redraws once the lock is let go
+// is never lost (FRM-703 H9: two creates once took one id); the deck redraws once the lock is let go
 export async function changeLanes<T = undefined>(
   $: EngineInterface,
   change: (
@@ -133,13 +133,13 @@ export async function changeLanes<T = undefined>(
   if (done.lanes)
     await showLanes($, done.lanes).catch((err: unknown) =>
       $.ui.log(
-        `x-mod-stash: the lanes file was kept, its board redraw broke: ${ errorText(err) }`,
+        `x-mod-stash: the lanes file was kept, its deck redraw broke: ${ errorText(err) }`,
       ),
     );
 
   return { out: done.out };
 }
-// each card carries its ticked steps: the deck's count is done of all, never the pointer (FRM-656: l96 read 49/116)
+// each card carries its ticked steps: herdr's deck counts done of all, never the pointer (FRM-656: l96 read 49/116)
 async function lanesChanged<T>(
   $: EngineInterface,
   change: (
@@ -285,7 +285,7 @@ export async function changeLaneSteer(
   await showLanes($, await readLanes($));
 }
 
-// the live lanes into this session's state, only when they changed: a write redraws the board; each carries its steer
+// the live lanes into this session's state, only when they changed: a write redraws the deck; each carries its steer
 let lanesShown = '';
 export async function showLanes($: EngineInterface, lanes: StashLane[]) {
   const steers = await laneSteers($);

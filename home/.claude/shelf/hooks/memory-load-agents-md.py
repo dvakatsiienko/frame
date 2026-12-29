@@ -82,7 +82,8 @@ for target in targets:
 
 state_dir = os.path.join(tempfile.gettempdir(), "cc-memory-load-agents-md")
 os.makedirs(state_dir, exist_ok=True)
-state = os.path.join(state_dir, event.get("session_id", "none"))
+# a subagent shares its parent's session id and none of its context, so its marks are its own
+state = os.path.join(state_dir, "-".join(filter(None, (event.get("session_id", "none"), event.get("agent_id")))))
 seen = set(open(state).read().split("\n")) if os.path.exists(state) else set()
 # the user memory is loaded already; frame's home/.claude/CLAUDE.md is that same file behind the symlink
 seen.add(os.path.realpath(os.path.join(home, ".claude", "CLAUDE.md")))
@@ -102,7 +103,10 @@ def body(path):
 fresh = []
 for d in reversed(dirs):
     # exact case only: macOS case-folds, so a scraped `agents.md` would pass isfile as AGENTS.md
-    names = set(os.listdir(d)) if os.path.isdir(d) else set()
+    try:
+        names = set(os.listdir(d))
+    except OSError:  # macOS refuses ~/.Trash and other apps' containers even to their owner
+        continue
     found = next((os.path.realpath(os.path.join(d, n)) for n in MEMORY if n in names and os.path.isfile(os.path.join(d, n))), None)
     if found and found not in seen:
         fresh.append(found)

@@ -7,13 +7,13 @@
 
 ## the row
 
-- ✅ a band, board or settings pane that cannot draw shows why instead of going blank (claude-code#91870)
+- ✅ a band, deck or settings pane that cannot draw shows why instead of going blank (claude-code#91870)
   - given a reply or a store row carries a control character (a bell, a tab), then the band draws the text without it, never refused whole
-  - given the band, the board or the settings pane throws while drawing, then one red line reads «⚠️ x-mod-stash: the <part> failed to draw, the debug log names why» and the error goes to the debug log
+  - given the band, the deck or the settings pane throws while drawing, then one red line reads «⚠️ x-mod-stash: the <part> failed to draw, the debug log names why» and the error goes to the debug log
   - 📌 the throw path is unchecked: the test harness would not route a forced throw into the render
   - given one glide card's data breaks its draw (a step that is null), then only that card is replaced by «⚠ lane <id> could not draw» and the next card draws
   - given a node's child is no node (a function, a bare object, a non-finite number), then a «⚠ a node could not draw» line takes its place and its siblings draw
-  - proof: tests/band.test.ts::a control character in a reply never reaches the drawn band; tests/tree.test.ts; tests/lane-steps.test.ts::a lane whose data breaks its draw blanks alone — not asserted: a throw in the band, board or settings pane's own try/catch (the harness routes none)
+  - proof: tests/band.test.ts::a control character in a reply never reaches the drawn band; tests/tree.test.ts; tests/lane-steps.test.ts::a lane whose data breaks its draw blanks alone — not asserted: a throw in the band, deck or settings pane's own try/catch (the harness routes none)
 
 - ✅ one row of the pace and the time left, packed left, then the 🔭 mark; `🔥`, `💨`, `🎛️` and `🚦` hold the right edge, 🎛️ right before 🚦 (dima's o1, 15:38); the two meters run full width under it
   - decision: the readings pack left, the switches stay right (dima's o6, 22:03)
@@ -21,10 +21,10 @@
   - when dima looks above the prompt
   - then it is that row plus the two meter rows
   - decision: the meters went back to full width, one a row — the short bars in the row read too small (dima, 20:45: «bring back old wide meters as they were before you started»)
-  - decision: the reply-parsed asks list, its per-thread names and counts, `📋 copy all` and the fold folder left with it — orbit, in the board, holds the asks now (FRM-381)
+  - decision: the reply-parsed asks list, its per-thread names and counts, `📋 copy all` and the fold folder left with it — orbit, in the deck, holds the asks now (FRM-381)
   - decision: icons only, no words — each control's hover card says what it does (dima, 2026-10-05)
   - decision: an «on» toggle (`🔥`, `💨`, `🚦`) draws as the light `secondary` chip, an «off» one plain — the desktop drew `primary` black, which read badly (dima, 2026-10-05)
-  - decision: `b` folds or unfolds the board; the key rides the hover card, never the icon — the card is a dim `Button` with the key and the same press, so the surface draws its own key badge there (desktop) or `b: …` (terminal) (dima, 2026-10-05)
+  - decision: `b` folds or unfolds the deck; the key rides the hover card, never the icon — the card is a dim `Button` with the key and the same press, so the surface draws its own key badge there (desktop) or `b: …` (terminal) (dima, 2026-10-05)
   - 📌 a key fires only while the band holds focus (a click, or ctrl+x tab), never from the prompt
   - decision: no ➡️ prompt suggestion — the built-in suggestion writes a good prompt; one suggestion, no race (dima, 2026-10-05)
   - 📌 the harness proves the one row; its look on the desktop is dima's eye
@@ -45,18 +45,18 @@
   - decision: short, «waiting on <who>», nothing more (dima's o88, 23:15)
   - given the only tasks running are clio's standing watches — a task whose command runs `watch-once.sh`, else one described «Arm the one-shot pr watch» or «… ci watch» — then the 🔭 reads «not waiting»; beside a real wait they are not counted in the +n
   - decision: the standing watches run all day and are no wait (dima's o52, 2026-10-11)
-  - given several background tasks, then the band keeps «waiting on <first> +n» and the fleet board's row names every one by its own description, `; `-joined (dima's o75)
-  - decision: the band, not the board — slim enough, and dima wants it visible (dima, 2026-10-10)
+  - given several background tasks, then the band keeps «waiting on <first> +n» and the fleet deck's row names every one by its own description, `; `-joined (dima's o75)
+  - decision: the band, not the deck — slim enough, and dima wants it visible (dima, 2026-10-10)
   - given a listed task's end notice arrives (`completed`, `failed`, `killed` or `stopped`), then it leaves the waits: the row reads «waiting on <who>» for the tasks still running, with the ended ones counted beside it, «(1 done, 2 failed)», and with none left «<who> done» or «<who> failed»; the notice counts whether it reaches the session as a delivery or as a prompt; a notice for a task the reply never listed changes nothing (FRM-426, PK-147; fixtures are real notices in `tests/notices.ts`, the failed one a background command's, since no failed agent notice exists in ~1,500 transcripts)
 - ✅ a mid-turn reload keeps the turn and what only the band held
   - given a turn is running
   - when a mod file is saved and x-mod-stash reloads mid-turn
   - then the turn stays busy, and keep-hot never pings into it
-  - decision: everything the band and the board draw is one `view` value in `$.state`, and the running turn one `turn` value; a render reads `view` and redraws when the poll or a hook writes it, so the band calls no `$.ui.invalidate` at all (FRM-348)
+  - decision: everything the band and the deck draw is one `view` value in `$.state`, and the running turn one `turn` value; a render reads `view` and redraws when the poll or a hook writes it, so the band calls no `$.ui.invalidate` at all (FRM-348)
 - ✅ every control in the row names itself on hover: a dim card beside it
   - given the row draws
   - when dima hovers `🔥`, `💨` or `🚦`
-  - then a dim line beside it names the control: `second wind`, `keep cache hot`, `waker: this session`, `afk`, `settings`, `board`
+  - then a dim line beside it names the control: `second wind`, `keep cache hot`, `waker: this session`, `afk`, `settings`, `deck`
   - decision: a card names the thing, never its state: the button already draws the state (dima, 2026-11-05, reversing his 10-05 «a toggle's card follows its state»)
 - ✅ every chip and reading in the row names itself on hover, five words or fewer
   - given the row draws
@@ -120,7 +120,7 @@
   - when dima flips afk
   - then the session's next tool call carries a one-line note with the new afk state
   - and in a thread whose shift runs, the line that says he is back («back from afk» or «afk off») ends with «your shift finishes the step it is in, then parks» (FRM-755); a shift idle between turns when 💨 went off hears it at its next turn's start, whoever starts it, a press of the clock's in between or not (FRM-767)
-  - and in a clio's seat, main or wing, that line also says to open with `x operator-updates --check`, dima's list of what he has not seen yet; a seat idle when 💨 went off is told at its next turn's start, one that ran no turn while he was away too, and a keep-hot ping's turn never takes it; a member's line stays as it was (FRM-786)
+  - and in a clio's seat, main or wing, that line also says, in a turn he started, to answer him first, then to tell one topic of `x operator-updates --check`, dima's list of what he has not seen yet, and how many wait; a seat idle when 💨 went off is told at its next turn's start, one that ran no turn while he was away too, and a keep-hot ping's turn never takes it; a member's line stays as it was (FRM-786)
   - decision: once per flip; the note rides the tool result as context, the model reads it and dima does not see it
   - proof: tests/afk.test.ts::an afk flip mid-turn reaches the next tool call once; ::a touch mid-turn tells … (3 rows); ::a line he sent mid-turn parks a running shift the same way, in its «afk off» line; ::his return opens with his list of updates (3 rows); ::his return to an idle seat is told at its next turn (2 rows)
 - ✅ afk takes effect after a quiet grace, and switches itself off when dima types (FRM-751)
@@ -150,14 +150,14 @@
   - decision: the 50 min ping stays — measured 2026-10-29, one long-lived headless process per arm, each with its own system-prompt prefix: idle 65 min with no ping, the arm's own cache was gone (read 31,942 = the shared floor, 6,685 rewritten); idle 50 min, one ping, then 15 min more, the cache held (read 38,598, 59 written). idle 10 and 55 min held too. a ping inside the hour is what carries the cache past it
 - ✅ 💨 afk keeps every remote-controlled session warm (o161)
   - given his own 💨 afk on and a session the registry names a remote-control bridge for, with its 🔥 off
-  - when 50 minutes pass after its last turn ended, then it gets the keep-hot ping; afk switched on from any board arms it at that session's next poll
+  - when 50 minutes pass after its last turn ended, then it gets the keep-hot ping; afk switched on from any deck arms it at that session's next poll
   - given afk off, or a session no remote control holds, then only a 🔥 that is on pings it; afk switched off before the ping cancels it
   - decision: no new button — afk is the switch; each session's own stash pings itself, nothing pings another session
   - proof: tests/hot.test.ts::with 💨 afk on, a remote-controlled session with 🔥 off gets its keep-hot ping (+ afk switched on while idle, never pinged without remote control, afk off, switched off before the interval)
 - ✅ a ping's turn keeps what the session waits on
   - given the session's last reply ended on a 🔭 line
-  - when a keep-hot ping fires and its one-character reply ends
-  - then the board still shows that 🔭 wait
+  - when a keep-hot ping fires and its short reply ends
+  - then the deck still shows that 🔭 wait
   - decision: the mod's own prompts (the ping, a waker line) skip its own `prompt.submit` hook, so each starts its turn where the mod submits it (FRM-400)
 - ✅ a prompt that never went in loses nothing
   - given the mod's own prompt (a held release, a quiet push) or dima's typed one carried held messages, member pings, his marks or steers
@@ -203,13 +203,13 @@
 - ✅ a hot session is pinged while idle
   - given 🔥 is on and the session's last turn ended 50 minutes ago
   - when no turn has started since
-  - then x-mod-stash submits one short ping that asks for a one-character reply, and the ping is logged
-  - decision: the ping's origin is `plugin`, not `composer`; a one-character ping takes none of dima's marks or herdr rows, which wait for a real turn
+  - then x-mod-stash submits one short ping that asks for a short reply, 🔥 and one small true surprise under 12 words, and the ping is logged (FRM-729:W33)
+  - decision: the ping's origin is `plugin`, not `composer`; a ping takes none of dima's marks or herdr rows, which wait for a real turn
 - ✅ a due ping carries in what waits for the thread (FRM-729:W7, W10)
   - given 🔥 is on, the ping is due, and dima left something for the idle thread: a ticked or replayed orbit ask, a quill message ready to join, an annotation or a reaction in herdr
   - then the ping becomes a real turn whose prompt carries them as his prompt would, in the slipstream's words, and the turn takes them: his marks lock, the herdr rows read joined once it ends
   - given the engine drops or refuses that prompt, then every item it took goes back for the next turn
-  - given nothing waits, then the one-character ping goes as before
+  - given nothing waits, then the plain ping goes as before
   - decision: the turn log names it `catch-up`, not `keep-hot`, so the fleet stats count it as a real wake
   - proof: tests/step-notes.test.ts::a keep-hot ping due while his tick waits carries it in as a real turn (+ a catch-up the engine drops gives his tick back); tests/herdr-state.test.ts::a keep-hot ping due while a quill message waits carries it in, joined at its end
 - ✅ a busy session is never pinged
@@ -217,16 +217,16 @@
   - then no ping is sent, and the clock restarts when that turn ends
 - ✅ 🎛️ opens a settings pane with a show/hide switch per part (FRM-391 slice 05)
   - given the band's 🎛️, right before 🚦
-  - when dima presses it, then a `🎛️ settings` pane opens, which the surface tabs beside the `🚦 board` pane, its cards in two columns — the switch groups left, the knobs, the bars, quiet comms and the context right; a number row floats its input right, its range shows on hover (dima, 17:42) — and two cards along the pane's bottom, `🔥 bars` and `context`, side by side under a growing gap (dima, 18:06); each group a card, a bold heading (`stash · band`) over a vertical list, one row per part — a button with the part's label, accent while shown and dim while hidden, nothing beside it; the desktop puts a small gap between rows (0.3 row); a second press closes the pane, and neither adds a row to the transcript
-  - and the knobs (slice 06) — in the bottom `🔥 bars` card: `🔥 bars breathe while a turn runs` (on), `🔥 bars breathe all the time` (off), `🔥 breath speed` typed as a number, 0.1–5×, 0.5× by default; in the `stash · knobs` card: `🎨 board colour` (off), `🌔 phase lines` 5–7, 7 by default — it caps the plan op and its fill nudge, `🛡️ guard notes to the model` (on; off writes `guard-silent`, which x-mod-guard reads to drop its rewrite, hint and delegate notes, dima's o11); a switch saves on its press, a number on each keystroke that makes a valid value, and a keystroke that does not (`0.`, `9`, `8` on 5–7) is never applied
+  - when dima presses it, then a `🎛️ settings` pane opens, which the surface tabs beside the `🚦 deck` pane, its cards in two columns — the switch groups left, the knobs, the bars, quiet comms and the context right; a number row floats its input right, its range shows on hover (dima, 17:42) — and two cards along the pane's bottom, `🔥 bars` and `context`, side by side under a growing gap (dima, 18:06); each group a card, a bold heading (`stash · band`) over a vertical list, one row per part — a button with the part's label, accent while shown and dim while hidden, nothing beside it; the desktop puts a small gap between rows (0.3 row); a second press closes the pane, and neither adds a row to the transcript
+  - and the knobs (slice 06) — in the bottom `🔥 bars` card: `🔥 bars breathe while a turn runs` (on), `🔥 bars breathe all the time` (off), `🔥 breath speed` typed as a number, 0.1–5×, 0.5× by default; in the `stash · knobs` card: `🎨 deck colour` (off), `🌔 phase lines` 5–7, 7 by default — it caps the plan op and its fill nudge, `🛡️ guard notes to the model` (on; off writes `guard-silent`, which x-mod-guard reads to drop its rewrite, hint and delegate notes, dima's o11); a switch saves on its press, a number on each keystroke that makes a valid value, and a keystroke that does not (`0.`, `9`, `8` on 5–7) is never applied
   - decision: no frame-rate knob — the desktop bars are SVG animation at the display's own rate, the terminal bars left (dima's o9, 17:27); no take picker — take C left with the A/B, speed is the one animation knob (dima's o10, 17:31)
   - and the bottom row's `context` card holds `📦 auto-compact at` its `Input` `% of the context window`; the band draws no setting of its own
   - decision: a pane of its own, dima's pick a of four homes tried side by side (16:20); the band is capped by cc's `maxRows` and the fold-out scrolled the list out of sight, the grid in the band would still shift the layout as parts grow, a dialog-mannered pane looked the same as a plain one, and a tab row inside 🚦 is kept as an idea (`../api-map.md`)
   - decision: a vertical list of on/off buttons, no ☑/☐, more air, full-strength labels (dima, 15:31 «looks ugly», 15:35 «print as a vertical list»); no hover cards inside the pane, it explains itself (dima, 15:36); no shown/hidden words, the button says it (dima, 15:50); the 📦 field moves in (dima, 15:35)
   - when he presses a switch, then that part leaves the band or comes back at once, and every open session follows within one 4 s poll; the switch is kept in stash's store, so a reload or a restart keeps it
-  - given any band part's switch off (`🔋 🪫` pace, `⏳` reset, `🔭` wait line, `🔥` keep-hot, `💨` afk, `🚦` board button, the desktop's `🔥 5h` and `🧠 ctx` bars), then that part leaves every band within one poll, and a switch saved before a session starts holds from its first draw
-  - decision: the band's parts land first, the board's 5 and the replies' 2 follow in their own batch (the advisor's small-batch call, 2026-10-11 15:30; clio's «build the rest of slice 05 meanwhile»)
-  - given a board part's switch off (`🪐 orbit asks`, `🌔 phases`, the `🔊 ▶️ ⏹️` speak buttons, the session rows' model, effort and wait), then that part leaves the 🚦 board in every session within one poll (batch 3, 17:20)
+  - given any band part's switch off (`🔋 🪫` pace, `⏳` reset, `🔭` wait line, `🔥` keep-hot, `💨` afk, `🚦` deck button, the desktop's `🔥 5h` and `🧠 ctx` bars), then that part leaves every band within one poll, and a switch saved before a session starts holds from its first draw
+  - decision: the band's parts land first, the deck's 5 and the replies' 2 follow in their own batch (the advisor's small-batch call, 2026-10-11 15:30; clio's «build the rest of slice 05 meanwhile»)
+  - given a deck part's switch off (`🪐 orbit asks`, `🌔 phases`, the `🔊 ▶️ ⏹️` speak buttons, the session rows' model, effort and wait), then that part leaves the 🚦 deck in every session within one poll (batch 3, 17:20)
   - given any part switched off, then the whole feature is off, for every model too: nothing drawn, no line of it in a prompt or a tool result, no turn it would start, and its orbit op refused in one line naming the switch; switched back on, all of it returns
     - `🌔 phases`, `🛼 glide`: their lines leave, ops `plan` `glide` refused
     - `🪐 orbit asks`: no reminder, no tick joins a prompt or a tool call; `add` `resolve` `follow` refused, and the reminder and the refusal tell the model an ask goes into the reply as one ➡️ line (o152)
@@ -242,7 +242,7 @@
   - then `🔥 5h` draws the window's used % as a full-width bar, drawn wider than its slot (9.6 px a column) and squeezed to it, so it ends at the % on any desktop: the app clamps an `Svg` to its slot and never stretches one (dima's wisp, 10-28 15:24), with a hollow cell at the pace (the share of the 5h already gone; a hollow cell in both rows, never a thin bar — dima's wisp, 10-28), ending in the used %; beside it the gap reads bold, `🔋 +n%` green while there is room and `🪫 -n%` red at any overrun of the pace (dima's o46, 21:37: the word «pace» goes, the hover keeps it) — and `⏳ 1h 26m`, the time left to the reset (⏳ since dima, 21:10; the phases took 🌔), at full strength (dima, 20:53: «not dimmed»)
   - and `⏳` rounds up to the next minute like cc's own «resets in 1 min», so under a minute reads `⏳ 1m`, never `0m`; once the reset has passed it leaves the row until the next measure names the new one (o103)
   - and `🧠 ctx` draws the context % as a full-width bar with a hollow cell at the compaction point, its % blue while calm, orange from 10 points short of it and red at it; `📦` in 🎛️ carries the point in an `Input` that saves each valid value as dima types; a half-typed one saves nothing, Enter names a refusal (dima, 23:31: no ✓); a refused text takes back what typing saved on the way to it, so «100» never leaves «10» behind
-  - and after a compact the bar and every board draw no fill until the engine has swapped the compacted messages in, then the new fill a second later, never the fill from before it, which the engine's own measure inside the compact repeats (W25, FRM-505)
+  - and after a compact the bar and every deck draw no fill until the engine has swapped the compacted messages in, then the new fill a second later, never the fill from before it, which the engine's own measure inside the compact repeats (W25, FRM-505)
   - and the desktop draws each bar in the retired breather's design language — 5px cells, 2px gaps, light and dark palettes and ramp, two cell rows tall (dima, 20:22: «make them the same design language … bars are slightly different because they are bars»)
   - decision: no `pace n%` — the gap already says how far off pace (dima, 20:04)
   - proof: tests/meters.test.ts::the 5h bar ends in its used %, and the head reads the gap and the time left (+ ⏳ rounds up to 1m, ⏳ leaves after reset, hollow cell, wider than slot, terminal draws no bars, a compact never draws the old fill, a second after it the new fill) — not asserted: 5px cell design-language look is dima's eye
@@ -291,46 +291,51 @@
   - given a week a refused request marked spent, or a peer's response read after the ask with a figure as high, then the endpoint's answer writes nothing
   - decision: the rounding rule is the endpoint's: its precise figure rounded up (92.3 draws 93); sline's week segment takes the file's reading of its week and rounds up, herdr's week meter rounds to nearest, which matches only a whole figure
   - proof: tests/meters.test.ts::the usage endpoint's weekly number reaches the usage file / a response a point under the endpoint's reading leaves it standing / a response past the endpoint's reading is written / a week reset early: a response far under the endpoint's reading is written / the endpoint is asked every 3 min, and 20 s after a response moved the week / a week a refused request marked spent keeps its figure over the endpoint / a peer's response read after the ask, as high or higher, stands over the endpoint's answer / an endpoint answer with no plan limits writes nothing; sline main_test.go::TestWeekDrawsTheDesktopAppsNumber / TestSameWeekTakesTheShelfsReadingOfThisWindow / TestShelfWeekReadsTheUsageFile
-- decision: stash shows no holds and no guard refusals — the 🔒 chip and the 🛡️ row moved to `/board`, then left (dima, 2026-10-09, FRM-354: «too noisy, i don't need this info at all»); 29 of 33 band redraws measured over 4 min were holds churn, each a blink in x-mod-breather. x-mod-holds and x-mod-guard work unchanged; a halt still counts guard's day from guard's own store file
+- decision: stash shows no holds and no guard refusals — the 🔒 chip and the 🛡️ row moved to `/deck`, then left (dima, 2026-10-09, FRM-354: «too noisy, i don't need this info at all»); 29 of 33 band redraws measured over 4 min were holds churn, each a blink in x-mod-breather. x-mod-holds and x-mod-guard work unchanged; a halt still counts guard's day from guard's own store file
 
-## /board — the fleet board
+## /deck — the fleet deck
 
-- 🔎 `/board` opens a pane listing every live session
+- ⬜ the deck keeps its old names until no thread runs the version that said board (FRM-802:W1)
+  - given a thread, when dima types `/deck` or `/board`, then the same pane opens, titled 🚦 deck
+  - given a 🎛️ switch saved by the old version, `stash.board` or `board-colour`, then this one reads it, and a flip here writes both names, so an old thread and a revert read it too
+  - decision: where the two names differ the old one is believed: only the old version writes one alone, and it never deletes it (`hooks/deck-old-names.ts`)
+  - proof: tests/settings.test.ts::the 🚦 button reads … (4 rows) / another switch flipped here carries an old thread's 🚦 to both names; tests/deck.test.ts::the colour kept as … (3 rows) / /board  opens the deck and flips no knob
+- 🔎 `/deck` opens a pane listing every live session
   - the harness proves the rows; the spacing is dima's look
   - given clio, two codies and a sixth sense are live
-  - when dima types `/board`
+  - when dima types `/deck`
   - then a pane lists each by its session name, its state on the right, a full empty row between members in the terminal, 0.6 of a row on the desktop (the cards mock's spacing, dima 17:27)
   - decision: clio is pinned to the top, its name always bold; crow, her adviser, is pinned second and bold too, a member matched by the name's last word so codie naming crow is not pinned (dima, 2026-10-10); the rest follow by name (dima, 2026-10-05)
   - decision: members come from the session registry (`~/.claude/sessions/<pid>.json`) with a live pid
-- ✅ the board's sections sit in cards (FRM-391 aside, dima 16:54)
-  - given the board draws, then sessions, 🪐 orbit and 🌔 phases each sit in a round-bordered card no colour: on the desktop a 30 % grey (`#8080804d`), the same on light and dark and a touch softer than `subtle`, in the terminal `subtle` (16:54 too faint, 17:00 «too hard», 17:08 «slightly less»); each ask is a smaller dim-bordered card inside orbit
+- ✅ the deck's sections sit in cards (FRM-391 aside, dima 16:54)
+  - given the deck draws, then sessions, 🪐 orbit and 🌔 phases each sit in a round-bordered card no colour: on the desktop a 30 % grey (`#8080804d`), the same on light and dark and a touch softer than `subtle`, in the terminal `subtle` (16:54 too faint, 17:00 «too hard», 17:08 «slightly less»); each ask is a smaller dim-bordered card inside orbit
   - and orbit's head reads `🪐 orbit` with no count, its check-all a bare `✅`; phases carry no count either (seven at most)
   - and each card's head line ends in a plain `📂` at its far right (orbit's `✅` just left of it); a press folds the card to that line and it reads `📁`, a second opens it (17:21); the folds are kept in the session's state, so a hot reload keeps them (dima's o5, 17:16)
   - decision: cards over strips and the dashboard, tried side by side in a throwaway `board-lab` mod (dima, 16:48 «strips — no, windows 92 look», «colors are ugly»; 16:54 «apply the cards layout»)
-  - decision: cc's registry stores «🐦‍⬛ crow» with the zero-width joiner as a space, so the board puts the joiner back for that one sequence — a plain string fix, no emoji parser (FRM-325)
+  - decision: cc's registry stores «🐦‍⬛ crow» with the zero-width joiner as a space, so the deck puts the joiner back for that one sequence — a plain string fix, no emoji parser (FRM-325)
   - decision: a session younger than a minute, counted from the registry's `startedAt`, gets no row — a probe that exits within a minute never shows; one that lives on gets its row once it is a minute old (FRM-325)
   - and a session resumed under a minute ago keeps its row from the first poll: its transcript is older than its process, as every session's is after a mac reboot (dima's ✨ wisp, 10-13 16:26: the card showed clio alone)
   - decision: a session that never ran a turn gets no row and no count — its project folder under `~/.claude/projects/` holds no `<session id>.jsonl` yet; the desktop's warm spares sit in the registry like this (clio-9a, 2026-10-09; that they are spares is an inference). a missing project folder keeps the row, since cc hashes a long path's folder name
   - decision: a session named `t-` + hex (`t-70`) gets no row — dima, 2026-10-05; that these are short-lived headless `claude -p` runs is an inference, no cc source names them
   - decision: a full row between members on every surface, no rule — the pane has room the one-row band does not (dima, 2026-10-05)
-  - proof: tests/orbit.test.ts::orbit is a card headed «🪐 orbit» / the orbit card is bordered a soft grey on the desktop; tests/board.test.ts rows — not asserted: the terminal's `subtle` border value
-- ✅ `🚦` in the row shows and hides the board
+  - proof: tests/orbit.test.ts::orbit is a card headed «🪐 orbit» / the orbit card is bordered a soft grey on the desktop; tests/deck.test.ts rows — not asserted: the terminal's `subtle` border value
+- ✅ `🚦` in the row shows and hides the deck
   - given the row draws
   - when dima presses `🚦`, at the row's right end
-  - then the board opens; pressed again, it closes; the `secondary` chip says it is open, and `b` does the same while the row holds focus
+  - then the deck opens; pressed again, it closes; the `secondary` chip says it is open, and `b` does the same while the row holds focus
 - ✅ each row's state is cc's own
   - given codie runs a long shell command inside a turn
-  - when the board draws
+  - when the deck draws
   - then its row's state column reads `🐚` and for how long, not `💤`
   - and the state is an emoji set right against its time, both packed left in the state column so every row's emoji lines up (dima, 10-13 16:59: right-aligned they read as a ladder), no word (dima, 22:11: the emoji belongs to the time, not the ctx pill): 🐆 busy, 💤 idle, 🐚 shell, ⏳ waiting, 🚧 blocked, 🙋 needs_input, ❔ a status cc adds later (dima's o106, 2026-10-12 21:17)
   - source: the registry's `status` and `statusUpdatedAt`, written by cc for every session; `busy` and `shell` count as busy in the head's `n busy`
   - decision: the registry over a flag each x-mod-stash wrote — that flag read idle through FRM-305's long `shell` (2026-10-05)
 - ✅ each row shows how long its session has idled
   - given the prompt cache lives an hour
-  - when the board draws, colour on or off
+  - when the deck draws, colour on or off
   - then a busy or shell row's time reads green; an idle row's time reads gray under 30 min, amber from 30, red from 45 and on
   - and the thresholds are idle's alone: a waiting, blocked or needs_input row keeps its own tint however long (dima's o106)
-  - decision: always on, never behind the 🎛️ `🎨 board colour` switch — it is a cache signal, not decoration (dima's ask, 2026-10-09)
+  - decision: always on, never behind the 🎛️ `🎨 deck colour` switch — it is a cache signal, not decoration (dima's ask, 2026-10-09)
   - decision: red, not a cooling blue — red is what dima sees, and it says something is wrong (dima, 2026-10-09)
   - decision: 💤 holds the column and red says it all (o106 replaced the 15/22/30/60 ramp); ❄️ returns only as a mark beside the name, once the cache is gone (below)
   - given an idle row whose last own turn or 🔥 keep-hot ping is an hour old or more (the prompt cache's life), then ❄️ stands beside its name, a row with a background shell still running too; a busy row, or an idle one inside the hour, shows none
@@ -338,29 +343,29 @@
   - decision: one hour, not the 45-minute red tint — the red warns, the ❄️ says it is gone
   - and an idle row counts from the session's last own turn, never a 🔥 keep-hot ping (FRM-692) nor cc's registry stamp: cc restamps a thread whenever it is opened, which read «idle 55m» on a thread quiet for 9 h (PK-77, dima's boot shot 2026-10-12); a busy row and a session with no reply yet keep the registry stamp
   - source: the `reply:<session>` store key each session's x-mod-stash writes at every reply end, `pingedAt` at a ping's
-  - proof: tests/board.test.ts::an idle session's time under 30 minutes reads gray / amber from 30 minutes / red from 45 minutes, and stays red / a waiting session's time has no idle threshold; ❄️ tests an idle row past the cache hour sho…
+  - proof: tests/deck.test.ts::an idle session's time under 30 minutes reads gray / amber from 30 minutes / red from 45 minutes, and stays red / a waiting session's time has no idle threshold; ❄️ tests an idle row past the cache hour sho…
 - 🔎 each row says what its session waits on
   - given a session's last reply ends with a `🔭` line
-  - when the board draws
+  - when the deck draws
   - then the row's second line reads that line, links reduced to their labels
   - given the last reply has no `🔭` line
   - then the row has no second line
   - decision: only a `🔭` line, never a fallback — the reply's first line read as noise beside the waits (dima, 2026-10-05)
 - ✅ crow's row carries her newest 👀 tip for dima
   - given crow's tips file holds a tip of today
-  - when the board draws
+  - when the deck draws
   - then her row's second line reads `👀 <its thread>: <the tip's first paragraph>` in the wait's place, clipped to the row, 🔊 ▶️ ⏹️ all before it, reading it through speak (dima's shots, 10-13 18:29, 19:40: «you forgot to move stop btn to the left too»); no other row ever carries it, and a tip from a past day never draws, even under 24 h old (dima, 10-13: yesterday's tip showed today)
   - source: `~/.claude/shelf/herdr-state/crow/tips.json`, written by crew-adviser's `scripts/tips.ts` (its shape: `herdr/contracts/crow-tips.schema.json`), read by the poll for her row only
-  - decision: on her one line, in the wait slot — no strip and no numbers, the board is already cramped (PK-73, dima 01:42 and 14:16; his o5 pick, 15:35: «let's try»)
+  - decision: on her one line, in the wait slot — no strip and no numbers, the deck is already cramped (PK-73, dima 01:42 and 14:16; his o5 pick, 15:35: «let's try»)
   - source: the session's own last reply, kept by its x-mod-stash at each reply end
-  - proof: tests/board.test.ts::crow's row shows her newest 👀 for-you tip in the wait slot (+ tip over a day old leaves, from yesterday never draws, a file cut in half, no other row, crow's line leads with read and pause)
+  - proof: tests/deck.test.ts::crow's row shows her newest 👀 for-you tip in the wait slot (+ tip over a day old leaves, from yesterday never draws, a file cut in half, no other row, crow's line leads with read and pause)
 - ✅ a session's name is bold text, never a control (dima, 17:42: «i don't need a session as a clickable link in sessions»)
-  - given the board draws, then every name reads bold and its `●` dot keeps its colour; a row holds no button
+  - given the deck draws, then every name reads bold and its `●` dot keeps its colour; a row holds no button
   - decision: the desktop deep links (FRM-306) left with the press; `mods/api-map.md` keeps the `claude://` door as knowledge
   - decision: no hover cards anywhere in the pane — an absolute card in a narrow row wrapped, clipped and drew over its neighbours (dima, 2026-10-05)
 - 🔎 each row carries its facts beside the state
   - given a session has open asks, a context reading or a ticket in its name
-  - when the board draws
+  - when the deck draws
   - then its row shows the ticket as a link to linear, `ctx n%`, its state and `🪐 n`, in that order, each in its own right-aligned column; a fact with no reading leaves its column empty, so every row lines up
   - and a 🔭 line with several waits is one plain dim run cut at the row's end, never wrapped; one wait keeps its who bold (dima's shot, 19:36)
   - decision: `🪐 n` closes the row and is always drawn, `🪐 0` dimmed — dima reads it first, at the far right (2026-10-05)
@@ -376,7 +381,7 @@
   - decision: no pr, ci or cost yet — each needs a per-tick `gh` call or another writer; proposed on FRM-306
 - ✅ each row names its session's model, version and effort, on one line
   - given a session's main loop sent a model request on `claude-opus-5-5` at `medium`
-  - when the board draws
+  - when the deck draws
   - then the name's line reads the name, `opus 5.5` with its effort as 5 cells of 6 px, each lit cell its own step of the context meter's ramp, the 5th red, 3:1 or more on white, 2 lit for medium (low 1 · medium 2 · high 3 · xhigh 4 · max 5), then the fact columns; the `🔭` wait sits on a second line under the name, one clipped row; a dated id drops its date, a model with no effort shows the model alone, an effort off the five words prints as its word
   - and the cells are the bars' own: on the desktop the band's 5 px cells and green-to-red ramp in one row, in the terminal `▮▯` in the ramp's colours
   - source: `turn.step`'s `model` and `effort`, kept by the session's own x-mod-stash; a subagent's step never counts
@@ -384,74 +389,74 @@
   - decision: both takes kept, a ring (C, prettier) and the % over a bar (B, more compact), the 🎛️ knob picks, the ring by default (dima, 10-13 17:00: «i like B and C … create a setting for me to switch between them»)
   - decision: the name's line holds the model, the second the wait — one line per row (15:27) still broke when a session waited on many things (dima's o6, 15:49)
   - decision: cells, not sline's one-glyph dial (dima's o4, 15:35: «ugly»), coloured as the 5h bar; no word beside them — the pane takes no hover card for a tooltip (2026-10-05), and the lit count reads the level
-  - proof: tests/board.test.ts::a row shows its session's model on the name's line, its effort as lit cells (+ max effort, off the five words, dated id, subagent never replaces, wait on a second line); tests/row-meters.test.ts::the effort…
-- ✅ the board borrows the reference's look (dima's dark screenshot on FRM-329)
-  - given the board draws
+  - proof: tests/deck.test.ts::a row shows its session's model on the name's line, its effort as lit cells (+ max effort, off the five words, dated id, subagent never replaces, wait on a second line); tests/row-meters.test.ts::the effort…
+- ✅ the deck borrows the reference's look (dima's dark screenshot on FRM-329)
+  - given the deck draws
   - then every state reads bold, idle as busy, and in a row's 🔭 line only the who prints bold, as the band does (dima, 17:20)
   - and a head reads `🌌 sessions` (the pane's tab holds 🚦, dima's o3, 17:14) with `n on this mac · m busy` on its right, the busy bold (dima, 17:00), each row leads with a `●` state dot, the second line sits under the name and is dim
   - decision: no footer hint — «a name opens its session · /board colour flips colour» is gone (dima, 21:12)
   - decision: a quarter row of air between the lines of one block — a member's two lines, an ask and its buttons, the phases — on the desktop; the terminal rounds it to none (dima, 21:22: 0 too dense, 0.5 too big)
   - decision: no new controls — the reference's run buttons stay out (dima: «no need for functionality buttons»)
   - decision: the full row between members stays, dima's call of 2026-10-05, though the reference packs its rows
-  - proof: tests/board.test.ts::the sessions head reads its count and a bold busy on the right / the sessions head leads with 🌌 / an idle state's time reads bold / a row's 🔭 line prints only the who bold — not asserted: dark-screenshot look is eye
-- ✅ the 🎛️ `🎨 board colour` switch tries colour as an MVP
+  - proof: tests/deck.test.ts::the sessions head reads its count and a bold busy on the right / the sessions head leads with 🌌 / an idle state's time reads bold / a row's 🔭 line prints only the who bold — not asserted: dark-screenshot look is eye
+- ✅ the 🎛️ `🎨 deck colour` switch tries colour as an MVP
   - given colour is off, the default
-  - when dima flips the 🎛️ `🎨 board colour` switch
-  - then every session's board takes the reference's colours: each member's dot its own hue (stable by name, never shared by two rows up to six members, dimmed while idle), 🚧 blocked's time red, ⏳ waiting's and 🙋 needs_input's amber, every colour read from one palette table (ok, warn, hot, dim, accent, the ctx meter's calm blue, and the six member dot hues, none equal to a state tint — the 1st and 4th nudged off calm and ok, each 3.6:1 on white and 4.2:1 on the dark pane; dima's o107, l13), each row's context its % merged into the meter, one fixed width at any fill — a ring and the % (50 px, 7 cells) by default, the % with a 3-px bar under it (34 px, 5 cells) with `▬ bar` picked in the 🎛️ `🧠 sessions: ctx meter type` row, two buttons, the one in use lit (dima, 10-13 17:45) — the meter and the % in one step of green, lime, amber, orange, red, red at the compaction point (80 when the point is unknown), the % 4.5:1 or more on both panes, the terminal a fixed 10-wide `▮▮▯▯▯  43%` bar, every row the same width (dima's o105); the model stays dim and orange is left to `🪐 n` alone; flipped again, it goes back
+  - when dima flips the 🎛️ `🎨 deck colour` switch
+  - then every session's deck takes the reference's colours: each member's dot its own hue (stable by name, never shared by two rows up to six members, dimmed while idle), 🚧 blocked's time red, ⏳ waiting's and 🙋 needs_input's amber, every colour read from one palette table (ok, warn, hot, dim, accent, the ctx meter's calm blue, and the six member dot hues, none equal to a state tint — the 1st and 4th nudged off calm and ok, each 3.6:1 on white and 4.2:1 on the dark pane; dima's o107, l13), each row's context its % merged into the meter, one fixed width at any fill — a ring and the % (50 px, 7 cells) by default, the % with a 3-px bar under it (34 px, 5 cells) with `▬ bar` picked in the 🎛️ `🧠 sessions: ctx meter type` row, two buttons, the one in use lit (dima, 10-13 17:45) — the meter and the % in one step of green, lime, amber, orange, red, red at the compaction point (80 when the point is unknown), the % 4.5:1 or more on both panes, the terminal a fixed 10-wide `▮▮▯▯▯  43%` bar, every row the same width (dima's o105); the model stays dim and orange is left to `🪐 n` alone; flipped again, it goes back
   - decision: calm by default, a colour only where something is live — the first MVP put the same orange on the busy dot, the busy word, the head and the asks, and painted a calm context green (dima, 2026-10-08: «colors like in SS»)
-  - decision: the head leads with `🚦`, the board's own button in the row, not the reference's `◆` (dima, 2026-10-08: «don't like the diamond»); the context climbs sline's ramp, not the theme's dull amber (dima: «pick a prettier color for the ctx filling»)
+  - decision: the head leads with `🚦`, the deck's own button in the row, not the reference's `◆` (dima, 2026-10-08: «don't like the diamond»); the context climbs sline's ramp, not the theme's dull amber (dima: «pick a prettier color for the ctx filling»)
   - decision: theme keys (`success`, `warning`, `error`) for every state colour, so light and dark both read; the six dot hues are fixed mid-tones at 3.6:1 or more on white and 4.2:1 on a dark pane, with no coral beside the asks' orange
-  - decision: one fleet-wide switch in the store, so dima compares on his own board; the verdict is his eye (FRM-329)
-  - and its flip reaches the open board at once, never at the next poll (FRM-400)
-  - and `/board colour` or `/board breathe` only opens the board: the words after `/board` flip no knob (FRM-706; proof: tests/board.test.ts::/board colour opens the board and flips no knob / /board breathe opens the board and flips no knob)
-  - proof: tests/board.test.ts::the 🎛️ colour switch reaches the open board at once, never at the next poll, with colour on each member's dot wears its own hue, idle dot dimmed, palette tests, the terminal draws ctx as a fixed 10-wide bar; tests/row-meters.test.ts contrast/… — not asserted: flipping it again to go off not directly asserted
-- ✅ the board stays current
-  - given the board is open
+  - decision: one fleet-wide switch in the store, so dima compares on his own deck; the verdict is his eye (FRM-329)
+  - and its flip reaches the open deck at once, never at the next poll (FRM-400)
+  - and `/deck colour` or `/deck breathe` only opens the deck: the words after `/deck` flip no knob (FRM-706; proof: tests/deck.test.ts::/deck colour opens the deck and flips no knob / /deck breathe opens the deck and flips no knob)
+  - proof: tests/deck.test.ts::the 🎛️ colour switch reaches the open deck at once, never at the next poll, with colour on each member's dot wears its own hue, idle dot dimmed, palette tests, the terminal draws ctx as a fixed 10-wide bar; tests/row-meters.test.ts contrast/… — not asserted: flipping it again to go off not directly asserted
+- ✅ the deck stays current
+  - given the deck is open
   - when a member starts or ends a turn, or sends a message
   - then its row changes within a few seconds
-  - proof: tests/board.test.ts::a member that starts a turn changes its row within a few seconds, plus the poll's span and row cases
-- ✅ the board draws without reading a file
-  - given the board is open
+  - proof: tests/deck.test.ts::a member that starts a turn changes its row within a few seconds, plus the poll's span and row cases
+- ✅ the deck draws without reading a file
+  - given the deck is open
   - then the 4 s poll reads the registry, the replies and the colour switch into the `view`, once per tick, and the pane only draws it — a draw spawns no `ps` and reads no file
   - and every pid read of the session (the registry rows, the second wind's sessions, a killed thread's state file) goes through one `sh` the session holds open (`$.process.open`, cc 2.1.336), answered by its own `kill -0`: a read starts no process, where the poll started one `ps` every few seconds; a read that fails, or waits past 2 s on a silent reader, calls nobody dead and drops its reader, so the next read opens a fresh one (FRM-729)
-  - proof: tests/board.test.ts::an answer that comes in two pieces reads whole; ::one reader serves every read of a session; ::a reader found gone is opened fresh at the next read; ::a reader that never answers is dropped at its deadline …
-  - decision: the poll writes the tick's clock, the rows and the colour switch into a `board` value of their own while the board is open, so its `busy 3m` spans move on their own (FRM-348)
-- ✅ an open board never redraws the band
-  - given the board is open
+  - proof: tests/deck.test.ts::an answer that comes in two pieces reads whole; ::one reader serves every read of a session; ::a reader found gone is opened fresh at the next read; ::a reader that never answers is dropped at its deadline …
+  - decision: the poll writes the tick's clock, the rows and the colour switch into a `deck` value of their own while the deck is open, so its `busy 3m` spans move on their own (FRM-348)
+- ✅ an open deck never redraws the band
+  - given the deck is open
   - when the 4 s poll ticks and nothing on the band changed
-  - then the band's `view` is not rewritten, so the band does not redraw, and the board's clock still moves
+  - then the band's `view` is not rewritten, so the band does not redraw, and the deck's clock still moves
   - decision: the clock rode in the band's `view` until FRM-354 — every tick redrew the band, and the desktop rebuilt x-mod-breather's svg each time: a blink and a restarted breath every ~4.5 s
-- 🔎 an open board redraws only when what it shows changes
-  - dima, 2026-10-09 16:58: with the board open the breather blinks about every 30 s, down from every 4 s, and never resets
-  - given the board is open
+- 🔎 an open deck redraws only when what it shows changes
+  - dima, 2026-10-09 16:58: with the deck open the breather blinks about every 30 s, down from every 4 s, and never resets
+  - given the deck is open
   - when the 4 s poll ticks and no row's facts changed and no span turned its minute
-  - then the board's value is not rewritten, so the pane does not redraw
+  - then the deck's value is not rewritten, so the pane does not redraw
   - when a span turns its minute (`idle 12m` → `idle 13m`)
-  - then the board redraws with it
+  - then the deck redraws with it
   - decision: a pane redraw also rebuilds x-mod-breather's svg in the band on the desktop (dima, 2026-10-09: «breather only resets while the board is open»; a video measured a blank frame every 4.04 s, the poll's beat); the svg rebuild is the desktop's, [claude-code#100797](https://github.com/anthropics/claude-code/issues/100797)
-- ✅ a stale probe mod warns on clio's board (brief 6, mods lane l9)
+- ✅ a stale probe mod warns on clio's deck (brief 6, mods lane l9)
   - given a folder under `~/.claude/dev-mods/<session id>/` holds a mod, and its session is gone or the mod is over a day old
-  - when clio's board draws
-  - then one amber row at its top reads `🧪 stale probe mods in ~/.claude/dev-mods, unload them: <mod> (<session short id>)`, every stale mod in that row; any other board draws none
-  - decision: the registry name says whose board it is, never the cwd; a probe left loaded swallowed clio's 16:03 brief after its proof (pk-93 retro)
-  - proof: tests/board.test.ts::a probe whose session is gone warns on clio's board (+ older than a day, live session's fresh probe none, only a file none, stale probe stays off any board but clio's)
+  - when clio's deck draws
+  - then one amber row at its top reads `🧪 stale probe mods in ~/.claude/dev-mods, unload them: <mod> (<session short id>)`, every stale mod in that row; any other deck draws none
+  - decision: the registry name says whose deck it is, never the cwd; a probe left loaded swallowed clio's 16:03 brief after its proof (pk-93 retro)
+  - proof: tests/deck.test.ts::a probe whose session is gone warns on clio's deck (+ older than a day, live session's fresh probe none, only a file none, stale probe stays off any deck but clio's)
 - ✅ a 🔥 chip on every 🌌 sessions row keeps that session's cache hot, a `--bg` member's included (FRM-499)
   - makes: a `hot:<session id>` key in the store, the one the band's 🔥 reads; its own stash arms the ping
-  - given the board is open, then every row draws a 🔥 left of its 🐦‍🔥 as the band's own toggle: the filled `secondary` chip while the session's key is in the store, plain while not, so on and off read at a glance (dima's 20:41 shots: a faint dim read the same both ways)
+  - given the deck is open, then every row draws a 🔥 left of its 🐦‍🔥 as the band's own toggle: the filled `secondary` chip while the session's key is in the store, plain while not, so on and off read at a glance (dima's 20:41 shots: a faint dim read the same both ways)
   - when dima presses a row's 🔥, then the key is written and the chip fills; a second press writes off and the chip draws plain
   - decision: a row's 🔥 carries no hover card: in a pane it wraps and draws over its neighbours (`engine.md`, dima's shot 2026-11-04)
   - given this session's own row, then its chip and the band's 🔥 always show one state, whichever is flipped
   - decision: no new store and no cross-session message; the band's 🔥 stays as it is (dima's o99, re-signed o102)
-  - proof: tests/board-chips.test.ts::a --bg member's 🔥 chip writes its key and draws on (+ a second press writes off, own row chip and band show one state, a row's 🔥 chip draws as the band's toggle, a row's 🔥 chip carries no hover card)
+  - proof: tests/deck-chips.test.ts::a --bg member's 🔥 chip writes its key and draws on (+ a second press writes off, own row chip and band show one state, a row's 🔥 chip draws as the band's toggle, a row's 🔥 chip carries no hover card)
 
-## /board — 🐦‍🔥 second wind (todo 16, lane l14)
+## /deck — 🐦‍🔥 second wind (todo 16, lane l14)
 
-- ✅ the state column is as wide as the board's longest time
+- ✅ the state column is as wide as the deck's longest time
   - given every row reads a short time (`1m`, `12m`), then the state column sizes to the longest of them, plus a cell of air so `21m` never clips (dima's shot, 18:01) and a cell of air after the ctx meter on the desktop (18:14, 18:29), so no row leaves a gap before its `🪐 n` (dima's shot, 10-13 17:45: «wasted horizontal space»)
-  - proof: tests/board-chips.test.ts::the state column is as wide as the board's longest time, never a fixed 9 / the state column keeps a cell of air after the ctx meter on the desktop
+  - proof: tests/deck-chips.test.ts::the state column is as wide as the deck's longest time, never a fixed 9 / the state column keeps a cell of air after the ctx meter on the desktop
 - ✅ a 🐦‍🔥 button beside every row's ctx meter asks that session for a second wind
-  - makes: a `wind:<session id>` key in the store, read by every board and by that session's own stash
-  - given the board is open, then every row, clio's and this one's included, draws a plain 🐦‍🔥 left of its ctx meter
+  - makes: a `wind:<session id>` key in the store, read by every deck and by that session's own stash
+  - given the deck is open, then every row, clio's and this one's included, draws a plain 🐦‍🔥 left of its ctx meter
   - when dima presses a row's 🐦‍🔥, then it reads 🥚 and a dim line under the row reads `🐦‍🔥 second wind: asked, waits for its next turn (<age>)`; no turn starts
   - given the ask, when that session's next turn starts — dima's prompt, a member's ping, a wake — then its context carries the second wind note once and the button reads ✍️ (`finishing its step, then its handoff`)
   - and a press while that session works joins its next tool step instead, once, the way a tick slipstreams; an idle session is never woken (dima, 19:14, todo 27)
@@ -466,14 +471,14 @@
   - given no slug, or a slug `x handoff peek` cannot find, then the op is refused in one line and nothing compacts; a call with several faults (`pending` missing or naming work, the slug, a live watch) hears them all in that line, each with its fix (FRM-729; proof: tests/wind-knobs.test.ts::one refusal lists every fault … (2 rows))
   - decision: name and emoji are dima's, 10-13 17:31 (o1, over «graceful-ctx-refresh»); the session's state is drawn in the line under its row, since a pane holds no hover card (`engine.md`)
   - decision: compact, never clear: the session id keeps its orbit, phases, kept state and glide link (`.scratch/mods-l13/refresh-proposal.md`)
-  - proof: tests/wind.test.ts and tests/wind-knobs.test.ts (asked session reads the note once, press on a busy session joins its next tool step once, idle wakes nothing, clio's note, init list, op refusals, compact then ingest queued, no ingest command → a plain prompt, a stopped wind tells the coordinator, stays on the board, tells the session once) + tests/board-chips.test.ts::every ro… — held by reading: the press note, as the auto one, never says «tell the fleet»
+  - proof: tests/wind.test.ts and tests/wind-knobs.test.ts (asked session reads the note once, press on a busy session joins its next tool step once, idle wakes nothing, clio's note, init list, op refusals, compact then ingest queued, no ingest command → a plain prompt, a stopped wind tells the coordinator, stays on the deck, tells the session once) + tests/deck-chips.test.ts::every ro… — held by reading: the press note, as the auto one, never says «tell the fleet»
 - ✅ the band's 🐦‍🔥 asks this session for a second wind
   - given the band, then a plain 🐦‍🔥 leads the band's buttons, left of 🔥 keep-hot (dima's o8 and o11, 18:29–18:35); it presses as a row's button does, for this session only, and reads its state (🥚, ✍️, 🌀), its hover naming it (dima, 10-13 18:01)
   - proof: tests/band.test.ts::the band's 🐦‍🔥 asks this session, and reads its state
 - ✅ every emoji of the store the stash draws or sends is asked from it by name
   - makes: nothing of its own; it reads `home/.claude/plugin-x/mods/emoji.json`, the store herdr's mods read too
   - given a name's emoji swapped in the store alone
-  - when a session starts and draws the band, the board or the 🎛️ pane, or a second wind note, a held message, a joined line, a tick or the orbit tool's own text goes to a thread
+  - when a session starts and draws the band, the deck or the 🎛️ pane, or a second wind note, a held message, a joined line, a tick or the orbit tool's own text goes to a thread
   - then each shows the new one, and no other text moves; the wind button's other states (🥚, ✍️, 🌀, ↩️, 🛑, ⚠️) keep their own (FRM-753, FRM-759)
   - and one glyph with two meanings has two names, so a swap of one leaves the other: `keep-hot`, `usage-5h` and `grade-hot`; `busy` and `badge-wisphunter`; `tick` and `pitcher-ready`; `afk` and `pitcher-midturn`
   - and a session older than a swap reads the store again before it writes the second wind texts herdr's settings show, so two sessions never write over each other's emoji
@@ -486,7 +491,7 @@
   - given the store holds a member's badge
   - when a glide card draws a member's subcard, an ask draws who started it under its pick, or a reply's fleet member is printed bold
   - then the badge is the store's; a member the store has no badge for prints bare in a reply, never «?» (FRM-753 exit 8)
-  - proof: x verify red on tests/emoji-store.ts's `badge-codie` (lane-board.test.ts, 2 rows) and `badge-sixth-sense` (board-orbit.test.ts)
+  - proof: x verify red on tests/emoji-store.ts's `badge-codie` (lane-deck.test.ts, 2 rows) and `badge-sixth-sense` (deck-orbit.test.ts)
 - ✅ a second press takes a second wind back
   - given the button reads 🥚, when dima presses it again, then the ask is gone unseen and the button reads 🐦‍🔥
   - given it reads ✍️, when dima presses it, then it reads ↩️ (`cancelled, tells it at its next turn`), and that turn carries one «second wind cancelled» line; a third press before then asks again
@@ -494,7 +499,7 @@
   - given it reads 🌀, then a press changes nothing
   - decision: no timer ever cancels or compacts: an idle session waits on 🥚 until its next turn (dima, o2; clio 17:32)
   - decision: asked reads 🥚, the phoenix before it hatches (dima's emoji battle, o13, 19:14); the cancel reads ↩️ (o13's follow, 19:26)
-  - proof: tests/board-chips.test.ts::a second press before the note went out takes the ask back, unseen / a press after the note went out cancels, and a third asks again / a press while the session compacts changes nothing
+  - proof: tests/deck-chips.test.ts::a second press before the note went out takes the ask back, unseen / a press after the note went out cancels, and a third asks again / a press while the session compacts changes nothing
 - ✅ a second wind compacts only when the session says nothing is pending
   - given a session asked for a second wind, wrote its handoff and calls the orbit op `second-wind`
   - when the call carries no `pending`, or a `pending` naming work, then it is refused in one line saying what is required or pending, and nothing compacts; a named pending's line says the compact waits and the work does not: do every step that run doesn't need (FRM-505)
@@ -510,7 +515,7 @@
   - proof: tests/wind-knobs.test.ts::the op refuses with no pending field / refuses a pending that names work / an agent or a watch started after pending: none makes the wind refuse / both notes carry dima's words / a watch the last turn left running refuses the op at the call, naming it, and no wind is kept / a watch stopped in the same turn lets the second call through, and the wind fires at its end / another task stopped leaves the watch holding the op / a refused wind keeps the handoff it named (+ a background command does not hold it, a watch the turn's Stop lists holds it, a named pending's line)
 - ✅ a session hears its second wind coming at the 🎛️ notice line, and the mod asks for it at the wind line (55 % and 65 % until he sets them; FRM-505, W1, W2, W1947, W1948)
   - makes: a `fill:<session id>` key in the store, the crossings this session has heard
-  - given a session's context crosses the notice line, read at its next prompt from the fill the board shows, or at its next tool step from the live fill, then it reads one line, once per crossing: start nothing new, a new wish goes into the handoff; nothing in hand, take the wind now; work in hand, finish it to the nearest point where nothing stands half done, commit, write the handoff, then wind, never mid-build or mid-step (dima, 2026-11-25, 2026-12-25); a text dima wrote in settings stands
+  - given a session's context crosses the notice line, read at its next prompt from the fill the deck shows, or at its next tool step from the live fill, then it reads one line, once per crossing: start nothing new, a new wish goes into the handoff; nothing in hand, take the wind now; work in hand, finish it to the nearest point where nothing stands half done, commit, write the handoff, then wind, never mid-build or mid-step (dima, 2026-11-25, 2026-12-25); a text dima wrote in settings stands
   - and a fill 10 under the line, or a compact, re-arms it, so a fill going back and forth over it draws one line
   - given a later turn past the wind line, then the mod writes the session's own 🐦‍🔥 ask, only where no wind key stands, and its note says the mod asked, a must that lets the step on hand finish
   - and one step crossing both lines gives the line first and the ask a turn later; a session first seen past the wind line gets one line, then one ask
@@ -577,7 +582,7 @@
   - decision: a held message keyed by registry name stays under the old key when the thread is renamed, and a ping held before the upgrade is not read by a resume under a new session id; accepted (clio, 2026-11-13: rare, and the 10-min «held, waiting» line tells its sender)
   - given a codie whose ctx meter reads 55 % or more, when its own coordinator (main, a wing or 🪼 tilde, by `coordinatorOf`) sends it a message, then the codie reads a second wind note naming the sender and its fill instead of the message, and its 🐦‍🔥 reads ✍️
   - and a next message while one is held starts no turn; every held message joins the first turn after the compact, once, in the order sent
-  - given dima takes the wind back, or `🐦‍🔥 second wind` is switched off mid-hold, then the held messages join the codie's next turn, or start one at once while it idles, from whichever band or board he pressed (FRM-768), and a message after that arrives as sent; a wind refused for work started after `pending: none` keeps them held until the compact
+  - given dima takes the wind back, or `🐦‍🔥 second wind` is switched off mid-hold, then the held messages join the codie's next turn, or start one at once while it idles, from whichever band or deck he pressed (FRM-768), and a message after that arrives as sent; a wind refused for work started after `pending: none` keeps them held until the compact
   - given a wind dima already took back, then a message arrives as sent and the take-back stands
   - and a message held for a wind or a compact writes `held` to the delivery ledger, and `delivered` once a turn has it, so x refuses a merge past it (FRM-768; proof: tests/wind-held.test.ts::a message held for a wind is held in the ledger, and delivered once it joins a turn; tests/quiet-books.test.ts::an ask held while clio compacts is held in the ledger, never passed)
   - given a codie under 55 %, a sender that is not its coordinator (a sixth sense, another lane's clio or tilde), clio's pause and resume words, or `🐦‍🔥 second wind` switched off, then the message arrives as sent
@@ -596,7 +601,7 @@
   - and in clio's thread quiet comms judge first (FRM-583): a ping they hold waits for her next prompt or the idle append, never a turn of its own, and no idle append lands while a compact runs; held pings that ride a turn a compact's message started join it in the order sent, as «🤫 held by quiet comms, delivered now — <sender>: <text>»
   - and a reload re-arms the release, and a release the engine refuses tries again every 30 s, up to 5 times, so an idle thread with no next prompt still reads it
   - and every hold, the compact's, the wind's and quiet comms', keeps one held store under one lock, one entry per message id; the old stores are read at the land
-  - given a compact's held message no turn takes inside 10 min (a `--bg` thread whose turn never comes, a release refused past its retries), then its sender hears once «held, waiting: <thread> has taken no turn since its compact; your message joins its next turn», and the thread's 🔭 line reads «waiting: held messages for this thread's next turn, since HH:MM» on its band and every board until its next reply; a turn inside the 10 min tells no one, a turn the compact ran inside and still running tells no one until it ends, and a reload re-arms the deadline without telling twice (FRM-583 exit 4)
+  - given a compact's held message no turn takes inside 10 min (a `--bg` thread whose turn never comes, a release refused past its retries), then its sender hears once «held, waiting: <thread> has taken no turn since its compact; your message joins its next turn», and the thread's 🔭 line reads «waiting: held messages for this thread's next turn, since HH:MM» on its band and every deck until its next reply; a turn inside the 10 min tells no one, a turn the compact ran inside and still running tells no one until it ends, and a reload re-arms the deadline without telling twice (FRM-583 exit 4)
   - proof: tests/wind-compact.test.ts::a compact-held message no turn takes in 10 min tells its sender «held, waiting» once, and the thread shows waiting; a compact-held message a turn takes inside the deadline tells no one it waits; a reload re-arms the deadline of a compact-held message
   - and every held message goes in named by its kind from the one kinds list, after its sender: «— <sender> (<kind>): <text>», in quiet comms' note too; a push kind switched off keeps its kind (FRM-583 exit 1)
   - proof: tests/wind-compact.test.ts::the kinds list names each kind once …; a message reads as its kind from the list: … (10 hostile bodies, each its kind); a compact names each held message by its kind from the list; a wind's held message names its kind from the list; quiet comms name each held ping by its kind, a push kind switched off kept as its kind
@@ -607,21 +612,21 @@
   - proof: tests/wind-compact.test.ts::a manual compact holds a message sent while it runs …; a auto compact holds …; a coordinator's push to a codie under 55 % mid-compact is held too; a session at 🌀 holds every message until the compact, in the order sent; clio's own thread at 🌀 holds a member's [done]; a refused wind holds nothing: nothing compacts; a compact mid-turn hands its held message to the idle session within 10 s of the turn's end, once (+ second wind off); an idle /compact hands its held message over within 10 s of its end, once; two messages and a push held through one compact go in once, in order, and each sender hears held, then delivered; a prompt inside the settle window takes the held message, and no release follows; second wind off, a 🌀 row left behind holds nothing; a release the engine refuses keeps the held message for the next one; a sender told its r5 hold outlived 10 min hears no «after its compact» when no compact ran
 - ✅ `🐦‍🔥 second wind` switched off in 🎛️ settings is off for the model too
   - given it is off, then no row draws the button or the line, no turn carries a second wind note, `op second-wind` is refused in one line naming the switch, and a named handoff never compacts
-  - proof: tests/board-chips.test.ts::🐦‍🔥 second wind switched off draws no button and no line; tests/wind.test.ts::🐦‍🔥 second wind switched off never compacts, even with a handoff named; tests/switches.test.ts op refused
+  - proof: tests/deck-chips.test.ts::🐦‍🔥 second wind switched off draws no button and no line; tests/wind.test.ts::🐦‍🔥 second wind switched off never compacts, even with a handoff named; tests/switches.test.ts op refused
 
-## /board — 🪐 orbit
+## /deck — 🪐 orbit
 
-- ✅ the board survives a mac reboot (dima's ✨ wisps, 10-13 16:26, 16:44)
+- ✅ the deck survives a mac reboot (dima's ✨ wisps, 10-13 16:26, 16:44)
   - makes: one `kept:<session id>` key in x-mod-stash's `$.store`: the orbit (asks, phases), the folded cards and the held member pings, written on each orbit save, each poll and at a quit; none while all are empty; dropped a week after its last write
-  - given open asks, phases, a folded card or held pings, when the session is resumed in a new process — a reboot, a crash, a quit and `claude -r` — then the board draws them again and the ids count on; a /clear starts the next conversation empty
-  - decision: one path for every `$.state` part the board draws, since `$.state` starts empty in a new process; the rest of `$.state` is redrawn by the next poll or measure
+  - given open asks, phases, a folded card or held pings, when the session is resumed in a new process — a reboot, a crash, a quit and `claude -r` — then the deck draws them again and the ids count on; a /clear starts the next conversation empty
+  - decision: one path for every `$.state` part the deck draws, since `$.state` starts empty in a new process; the rest of `$.state` is redrawn by the next poll or measure
   - proof: tests/orbit.test.ts::open asks come back when the session is resumed in a new process (+ phases, folded card, a kept record with an old field, held member pings, week-old drop, ids keep counting, /clear empty)
 
 - ✅ an ask carries one link dima opens in a click (brief 8)
   - given clio adds an ask with `link` — an https url, a page this mac serves (`http://localhost:…`, `http://127.0.0.1:…`: design-loupe; dima, 2026-12-10: «i expected link to design loupe would be a clickable link»), an `obsidian://open` url (a writing `new` or `overwrite` url is refused), or a file path from `/` or `~/`, spaces allowed in the path (an iCloud vault path, FRM-426)
   - then its row draws `🔗 <host>` as a link to the url, or `🔗 <file name>` (an obsidian url: its note, a local page: its host), a press opening it through `open`; any other link (an outside `http://`, `file://`, a bare word) is refused and no ask lands
   - given a `follow` with `link`, then the ask's link is the new one, checked by the same rule; left out it stays, empty takes it off (FRM-729:W32)
-  - given a markdown link in an ask's words, `[words](url)` or `[words](<url>)`, then the board draws the words as a link to the page; a note's or a file's stands beside its words, since the surface's link takes a page alone (FRM-729:W32)
+  - given a markdown link in an ask's words, `[words](url)` or `[words](<url>)`, then the deck draws the words as a link to the page; a note's or a file's stands beside its words, since the surface's link takes a page alone (FRM-729:W32)
   - proof: tests/orbit.test.ts::an ask's https link draws as a link to that url / an ask's file link opens through open / file link may hold spaces / obsidian:// link / an obsidian:// link that writes (new, overwrite) is refused / an http url, a file:// url and a bare word are still refused / a page this mac serves is a link
 - ⬜ a picture named with no folder is refused (FRM-729:W24, W25: «1138-leap-0-asks.png» reached dima as a bare word)
   - given an add or a follow whose title, body, pick or link names a picture (`.png .jpg .jpeg .gif .webp`) by its file name alone, and no file of that name sits beside the session's root, then the op is refused: «orbit add: «<name>» names a picture with no folder, so it attaches nowhere; give its full path»
@@ -633,12 +638,12 @@
   - and an add with no `why`, a blank one or a one-word one is refused whole; every ask's misses come in one refusal, each naming the ask, the field and the fix, so one retry lands
   - and `from` is `{ who, lane and ticket, or topic }`, `who` one of crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, dima's rule, plain cc, starry, or a card by its name (researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, uxhunter); a codie or a sixth sense says which one; a starter off the list is refused with the list
   - and a `from` that names the poster is refused: its role from its thread record, a wing by its number, a codie or a sixth sense by its ticket, on its record or in its thread's name, its lane word when it has none; a topic from one of those two or a plain cc always means another session; a session with no record is never refused on it
-  - then the board draws «🎙️ speak: » between the id and the text, and one muted line under the pick naming only who started it: «🔧 mods | FRM-662», «🐦‍⬛ crow», «🎨 designer: <topic>», never the why, and none with no `from` (dima's o4, 26 Nov); the glide subcard draws the same; an ask from before this draws neither
+  - then the deck draws «🎙️ speak: » between the id and the text, and one muted line under the pick naming only who started it: «🔧 mods | FRM-662», «🐦‍⬛ crow», «🎨 designer: <topic>», never the why, and none with no `from` (dima's o4, 26 Nov); the glide subcard draws the same; an ask from before this draws neither
   - and a `follow` keeps each field it leaves out, checks and replaces each it carries, `from: null` clears the starter
   - decision: the list gone, unreadable or empty → any one word lands with no emoji and the answer says so: a lost file never locks every ask
   - decision: the tool's text prints the list's words as read at the session's start; the check reads the file live
   - 📌 a session on the old text is refused once and lands its retry with the new fields, no restart (probed live, cc 2.1.331, 24 Nov)
-  - proof: tests/orbit.test.ts::an ask names an area off the list file as it stands… / with the area list gone any one word lands… / an ask with no why… / a starter off the list… / a starter that is the poster is refused… / the poster is read from the session's own thread record / an ask's origin rides its store item… / a «changed:» resolve beside an add refused for its area…; tests/board-orbit.test.ts::an ask draws its area before its text…; tests/lane-board.test.ts::unfolded, a subcard draws the member's asks as a view…; tests/orbit-tool.test.ts::orbit's text names the required area and why…
+  - proof: tests/orbit.test.ts::an ask names an area off the list file as it stands… / with the area list gone any one word lands… / an ask with no why… / a starter off the list… / a starter that is the poster is refused… / the poster is read from the session's own thread record / an ask's origin rides its store item… / a «changed:» resolve beside an add refused for its area…; tests/deck-orbit.test.ts::an ask draws its area before its text…; tests/lane-deck.test.ts::unfolded, a subcard draws the member's asks as a view…; tests/orbit-tool.test.ts::orbit's text names the required area and why…
 - ✅ an ask's kind: a look ask and a test ask, apart from a plain one (FRM-645)
   - makes: `kind` (`look` or `test`) on the ask and on its item under `asks:<sid>`, which rides whole to `herdr-state/<sid>.json`
   - given an `add` whose ask carries `kind: look` or `kind: test`, then it is stored with that kind and its text opens «look: » or «test: » once, with no emoji, so herdr pins it with no change of its own; the 90-char cap counts the lead
@@ -646,16 +651,16 @@
   - and a kind that is neither (a list, a number and `true` too), a lead that is the other kind's, or a lead with nothing after it refuses the whole add in that ask's one line
   - and a `follow` keeps the kind, its new text led; a new text led by the other word changes it
   - proof: tests/orbit.test.ts::an ask «…» with kind … is kept by its lead or refused (15 rows); ::a kind rides the store item, and a follow keeps it or takes the new lead
-- ✅ look and test asks sit on top of the board's orbit, led by their emoji (FRM-645)
-  - given asks of every kind, when the board draws, then look asks come first, then test asks, then the rest, each in the order they came, in orbit alone; a typed one is led by its kind's emoji there and in a glide subcard
+- ✅ look and test asks sit on top of the deck's orbit, led by their emoji (FRM-645)
+  - given asks of every kind, when the deck draws, then look asks come first, then test asks, then the rest, each in the order they came, in orbit alone; a typed one is led by its kind's emoji there and in a glide subcard
   - and the drawn line leaves the text's own «look: » or «test: » out while the emoji shows; the stored text keeps it, so herdr's pin still reads it
-  - and an emoji is his: `stash.orbit.look.emoji`, `stash.orbit.test.emoji` in herdr's settings, read at each poll of an open board; blank or unreadable is 👀 and 🧪
+  - and an emoji is his: `stash.orbit.look.emoji`, `stash.orbit.test.emoji` in herdr's settings, read at each poll of an open deck; blank or unreadable is 👀 and 🧪
   - and a typed ask answered this turn leads with ✅ until the turn ends, a plain one with 👀 as before, so one 👀 never means two things
-  - proof: tests/board-orbit.test.ts::look asks draw first, then test asks, then the rest… ; ::a look ask answered this turn leads with ✅, never 👀; ::an ask answered this turn leads its line with 👀…; a live frame, 24 Nov (`~/.local/state/looks/FRM-645/`)
-- ✅ a look or a test is on his boards only while it is ready (FRM-645)
-  - given a look or test ask, when its poster's `follow` carries a `why` opening with «fixing», then it leaves the board's orbit, its check-all, the no-board fence, the board's counts, the glide subcard and the `asks` of `herdr-state/<sid>.json`; the orbit keeps it, and the poster's next `follow` without that word shows it with its id
+  - proof: tests/deck-orbit.test.ts::look asks draw first, then test asks, then the rest… ; ::a look ask answered this turn leads with ✅, never 👀; ::an ask answered this turn leads its line with 👀…; a live frame, 24 Nov (`~/.local/state/looks/FRM-645/`)
+- ✅ a look or a test is on his decks only while it is ready (FRM-645)
+  - given a look or test ask, when its poster's `follow` carries a `why` opening with «fixing», then it leaves the deck's orbit, its check-all, the no-deck fence, the deck's counts, the glide subcard and the `asks` of `herdr-state/<sid>.json`; the orbit keeps it, and the poster's next `follow` without that word shows it with its id
   - and the «fixing …» why is never kept: the ask's own why is drawn again
-  - given he marks it 🔁, on the board or in herdr, then it stays, his steer with it and the 🔁 his to take back, till the poster's turn takes the mark; that take hides it, past the turn, until the poster's `follow`
+  - given he marks it 🔁, on the deck or in herdr, then it stays, his steer with it and the 🔁 his to take back, till the poster's turn takes the mark; that take hides it, past the turn, until the poster's `follow`
   - and a mark and its steer reach the poster before any orbit op of its own lands: its very next orbit call carries them, and a `follow` or a `resolve` before the model's next request that names the marked ask changes nothing, its answer saying so, the same message's other calls included; a subagent's call, the keep-hot ping's and a second wind's hear nothing, so the mark waits, and an op of theirs that names it is refused the same
   - and a prompt that never went (another hook dropped it) gives the marks it took back, the ask shown, for the next prompt or tool call
   - and a «fixing» follow is no new round: beside a «changed:» resolve it refuses that resolve
@@ -664,7 +669,7 @@
   - given one hidden for 60 min with no `follow`, then it stays hidden and its coordinator (the poster's, by its thread record; main clio's own ask wakes her once idle) gets one `[escalate]` line naming the ask and its ticket (its text's, its starter's, or the poster's record's), told once it went; a «fixing» follow landing while that line goes is owed its own
   - and a hidden ask still holds the fleet's counter, so no thread mints its id
   - decision: the poster's own word, not a codie's round line: that goes out when the fix is ready (clio, 24 Nov, on his 23 Nov 20:41 words)
-  - proof: tests/orbit-presses.test.ts::a look ask its poster is fixing leaves the board and the published asks… ; ::a plain ask never hides… ; ::his 🔁 hides a test ask once a turn takes it… ; ::herdr's 🔁 hides a look ask once a turn takes it (a dropped prompt beside it); ::his mid-turn 🔁 and its steer reach the poster in its very next orbit call… ; ::a mark pressed in herdr and not polled yet is no subagent's nor a second wind's to take… ; ::a look ask hidden 60 min with no follow is told…; tests/orbit-tool.test.ts::orbit's text says a fixing follow hides a look or a test; ::a «changed:» resolve beside a «fixing» follow is refused; tests/herdr-state.test.ts::a hidden ask leaves the file's asks and stays named in hiddenAsks…; tests/replyfix.test.ts::the Stop passes with no ask of his to see… — not asserted: main clio's own stranded ask, the kept counter
+  - proof: tests/orbit-presses.test.ts::a look ask its poster is fixing leaves the deck and the published asks… ; ::a plain ask never hides… ; ::his 🔁 hides a test ask once a turn takes it… ; ::herdr's 🔁 hides a look ask once a turn takes it (a dropped prompt beside it); ::his mid-turn 🔁 and its steer reach the poster in its very next orbit call… ; ::a mark pressed in herdr and not polled yet is no subagent's nor a second wind's to take… ; ::a look ask hidden 60 min with no follow is told…; tests/orbit-tool.test.ts::orbit's text says a fixing follow hides a look or a test; ::a «changed:» resolve beside a «fixing» follow is refused; tests/herdr-state.test.ts::a hidden ask leaves the file's asks and stays named in hiddenAsks…; tests/replyfix.test.ts::the Stop passes with no ask of his to see… — not asserted: main clio's own stranded ask, the kept counter
 - ✅ how a look and a test ask are written is his to steer (FRM-645)
   - given a text in `stash.orbit.look.how` or `stash.orbit.test.how` of `~/.claude/shelf/herdr-settings/settings.json` (herdr writes the file, this mod only reads it), when a session's next prompt goes, then it carries one line, «a look ask: <his>; a test ask: <his>», once; a changed row tells it again, as do a compaction, a `/clear` and a resume
   - given a row blank, the file missing or not parsing, then the built-in words
@@ -685,29 +690,29 @@
   - when a session loads orbit
   - then its description fits in 4096 with ten areas and names every op — add, resolve, follow, plan, second-wind, glide — with its rule; glide stays whole
   - and a call with an op it no longer has (`assume`, cut by FRM-708) is denied, naming the ops left and «a guess goes into an ask's body»; an orbit or a 🎛️ store still holding the cut list or its switch loads, and the next write drops them
-  - proof: tests/orbit-steps.test.ts::an op the tool no longer has is denied with the ops left; tests/board-orbit.test.ts::a kept orbit with the cut assumed list loads and writes back without it; tests/orbit-tool.test.ts::op assume through the tool gets the deny with the ops left; tests/settings.test.ts::a stored assumed switch loads and writes back without it
+  - proof: tests/orbit-steps.test.ts::an op the tool no longer has is denied with the ops left; tests/deck-orbit.test.ts::a kept orbit with the cut assumed list loads and writes back without it; tests/orbit-tool.test.ts::op assume through the tool gets the deny with the ops left; tests/settings.test.ts::a stored assumed switch loads and writes back without it
   - and it holds every how-to rule of an ask, which left `rules/fleet-mods.md` § orbit for it (FRM-640): when an ask goes up, who a member asks, what a pick names, how a reply names an ask, a guard-refused command; with the mod off no orbit rule is left in memory beyond the reply shape
   - and it says what an ask shows dima (FRM-677, FRM-645): an ask's `kind` and that both are pinned; an ask for his hands has a link that opens the place itself, at most 3 steps in its body and more in a steps file whose every place is a link (dima's o23); a code span is words with no button, and a fenced block holds only what he himself must paste, the one thing that draws a copy button, after every door of the agent's own (dima, 19 Dec); a running lane's glide card stays until every plan line is ticked, a parked lane's through the halt; the hidden note never holds what he must read or pick; a title is the topic, a body the fact that decides (FRM-695); a list for him is bullets or numbers in the body, a longer one in a file; crew names and the words that decide are bold, the pick is the action (dima, 25 Nov 15:22: «orbit asks should not be poems»); a file or a page goes in `link`, named in words in the body; an ask reads plain, with no plan number and no unexplained label; a `--bg` session sets no phases
   - decision: words in the tool's text, no refusal and no hint at add (his o3 tick, 22 Nov)
   - and the tool loads up front (`isDeferred: false`), never behind ToolSearch
-  - 📌 a session already running keeps the description it loaded until it restarts; a `--bg` session draws no board, and its asks reach dima through its coordinator and the glide subcard
+  - 📌 a session already running keeps the description it loaded until it restarts; a `--bg` session draws no deck, and its asks reach dima through its coordinator and the glide subcard
   - proof: tests/orbit-tool.test.ts::orbit's text says … (15 rows); tests/orbit.test.ts::orbit's description fits the 4096 chars cc shows the model, every op named; orbit registers loaded up front, never behind ToolSearch
-the session's asks to dima, ticked instead of copy-pasted; one orbit per session, in the board's lower half. it replaced the reply-parsed, cross-thread asks list in the row (dima, 2026-10-10: «the current stash asks implementation doesn't work for me»).
-- makes: one `asks:<session>` key in x-mod-stash's `$.store` holding the session's open asks, so every board's `🪐 n` counts them; orbit itself lives in the session's `$.state`
+the session's asks to dima, ticked instead of copy-pasted; one orbit per session, in the deck's lower half. it replaced the reply-parsed, cross-thread asks list in the row (dima, 2026-10-10: «the current stash asks implementation doesn't work for me»).
+- makes: one `asks:<session>` key in x-mod-stash's `$.store` holding the session's open asks, so every deck's `🪐 n` counts them; orbit itself lives in the session's `$.state`
 - proven live 2026-10-10 in a `pnpm mods:live` terminal session: a real model added two asks and a plan through the tool, both drew in `/board`; a tick then a bare «go on» reached the model, which resolved it; a tick made during a running turn was answered in that same turn and left at its end; a tick that landed after a turn ended rode the next prompt
 - 📌 the desktop Code tab's look (the pane's lower half, the steer `Input`) is dima's eye
 
 - ✅ x-herdr-orbit's presses are read as marks (FRM-544 slice 1)
-  - and an ask has one press time, set by his last press on either board, one that took his mark back too, and gone with a new round or the turn that answered it, so a press in herdr read after a later one on the board changes nothing; a tick pressed again in herdr takes the older tick record's place, and over one the running turn took it is heard only with a steer that turn has not heard (FRM-768; proof: tests/orbit-presses.test.ts::an ask he ticks twice in herdr keeps one tick record, the newer press; ::a second tick … over one the turn took is heard: …, 3 rows); its steer has a time of its own, so a late read of herdr's presses leaves the newest press and the newest steer, whichever board each came from; a steer he changes over a queued push, in either board's box, is the one its thread hears; proof: tests/tick-pick.test.ts::a late read of herdr's presses keeps his order: … (14 rows); ::a tick on the board, …, then two from herdr: the thread hears the newest steer; ::a steer changed in the board's own box over a queued prompt is heard; ::a herdr press read after his later one on the board changes nothing (FRM-768)
+  - and an ask has one press time, set by his last press on either deck, one that took his mark back too, and gone with a new round or the turn that answered it, so a press in herdr read after a later one on the deck changes nothing; a tick pressed again in herdr takes the older tick record's place, and over one the running turn took it is heard only with a steer that turn has not heard (FRM-768; proof: tests/orbit-presses.test.ts::an ask he ticks twice in herdr keeps one tick record, the newer press; ::a second tick … over one the turn took is heard: …, 3 rows); its steer has a time of its own, so a late read of herdr's presses leaves the newest press and the newest steer, whichever deck each came from; a steer he changes over a queued push, in either deck's box, is the one its thread hears; proof: tests/tick-pick.test.ts::a late read of herdr's presses keeps his order: … (14 rows); ::a tick on the deck, …, then two from herdr: the thread hears the newest steer; ::a steer changed in the deck's own box over a queued prompt is heard; ::a herdr press read after his later one on the deck changes nothing (FRM-768)
   - decision: no ask is marked gated in the store any more: every ask ticks the same way, and x-mod-guard still reads a tick as it did (dima's o2 on 26 Nov: «Delete that functionality from Orbit.»)
   - given x-herdr-orbit's presses in `~/.claude/shelf/orbit-ticks/<sid>.jsonl`, which this mod reads as marks, x-mod-guard now reads as his tick too, with no rule keeping a thread's write out of that folder since FRM-581 (reversing FRM-552's decision 4 on his word)
-  - and a new x-herdr-orbit press replaces the ask's mark, the newest press winning (within one read too), so his ↩️ then 🛎 ticks; a ↩️ that replaces an accepted mark takes its tick record with it, so x-mod-guard honours no tick the board no longer shows (sixth sense round 1 on FRM-544: the first press once won, which locked him out)
-  - decision: the newest press wins over a thread-board mark made before it, reversing «the first press wins, a desktop one included» (his 16:26 rule «my ticks should have a priority over everything»)
-  - and a herdr ↩️ after a herdr 🛎 a turn already took drops that tick record too, though the turn's end cleared the mark: the deck's tick is a toggle, so a 🛎 he takes back opens nothing for the rest of its 2 h
+  - and a new x-herdr-orbit press replaces the ask's mark, the newest press winning (within one read too), so his ↩️ then 🛎 ticks; a ↩️ that replaces an accepted mark takes its tick record with it, so x-mod-guard honours no tick the deck no longer shows (sixth sense round 1 on FRM-544: the first press once won, which locked him out)
+  - decision: the newest press wins over a thread-deck mark made before it, reversing «the first press wins, a desktop one included» (his 16:26 rule «my ticks should have a priority over everything»)
+  - and a herdr ↩️ after a herdr 🛎 a turn already took drops that tick record too, though the turn's end cleared the mark: the tick in herdr's deck is a toggle, so a 🛎 he takes back opens nothing for the rest of its 2 h
   - and his untick on x-herdr-orbit (an `untick` press newer than the tick) takes the ask's mark, its steer and its tick record back, so the next turn carries no mark and a later tick marks it again (FRM-574 rider, PK-363:W934); x-mod-guard reads an untick as taking the press back too
   - given a turn took his mark and still runs, when he presses another answer on it in herdr, then that is his newer word: an untick drops the tick record at once and no later turn hears the tick, a 🔁 drops it and is heard at the next step, a tick after either records anew; the same answer again changes nothing; proof: tests/tick-pick.test.ts::a tick the running turn took, then … in herdr: the guard's record follows (5 rows); ::of two ticks a turn took, the one taken back in herdr drops its record alone; ::a tick taken back in herdr after its ask was resolved drops its record (FRM-768)
   - proof: tests/orbit.test.ts::exit 12: a herdr untick after a read tick leaves the next turn no mark, and a tick after it marks again; of a herdr tick and his untick read together, the untick wins
-  - proof: tests/orbit.test.ts::a herdr replay after a desktop tick takes it back, its tick record with it; of two herdr presses on one ask read together, the newest wins; a herdr 🛎 after his ↩️ on the thread board ticks the ask; a herdr ↩️ after a herdr tick a turn took drops its tick record
+  - proof: tests/orbit.test.ts::a herdr replay after a desktop tick takes it back, its tick record with it; of two herdr presses on one ask read together, the newest wins; a herdr 🛎 after his ↩️ on the thread deck ticks the ask; a herdr ↩️ after a herdr tick a turn took drops its tick record
 
 - ✅ orbit lists this session's open asks, oldest first
   - given clio ends a turn with something for dima to decide
@@ -724,7 +729,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - when dima reads orbit
   - then every line says what is asked and clio's pick in one line, with no «above» or «this» pointing at a reply
 - ✅ an ask is a title, a body and a pick (FRM-695)
-  - given an add with `title` (the topic, ≤7 words, ≤45 chars, a leading `[tag]` of one short word and the kind's lead counted in neither) and `body` (≤200 chars, its line breaks and `**bold**` kept), when it lands, then its item under `asks:<sid>` and in `herdr-state/<sid>.json` carries `title`, `body` and `pick` apart, for herdr to draw as rows (FRM-616)
+  - given an add with `title` (the topic, ≤7 words asked and 8 taken, ≤45 chars, a leading `[tag]` of one short word and the kind's lead counted in neither) and `body` (≤200 chars asked and 220 taken, its line breaks and `**bold**` kept), when it lands, then its item under `asks:<sid>` and in `herdr-state/<sid>.json` carries `title`, `body` and `pick` apart, for herdr to draw as rows (FRM-616)
   - and its `text` is built from the two, a blank line between, with the kind's lead: herdr's card, a press and x-mod-guard read the whole question, so a body-only `follow` is a new question to all of them
   - given a title or body that is missing, blank or over its cap, a title with a backtick (herdr cuts a long title, and a span there would open unseen), or a `text` beside a body with no title, on an add or a follow, then it is refused whole in one line naming the ask, each miss with its number and the shape; one bad ask refuses its whole add, and a refused follow leaves its ask as it was
   - given a follow with one of the two, then the other is kept, as its kind is; a title led «look: » or «test: », past its emoji too, takes that kind and loses the lead
@@ -735,49 +740,50 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - decision: refused, never a warning (the ticket's done test); `text` is kept in the schema and unrequired, since the engine drops an argument its schema does not name
   - proof: tests/orbit-tool.test.ts::a titled ask publishes title, body and pick apart…; ::an ask with … is refused whole in one line, as a follow is (12 rows); ::an ask with … lands (5 rows); ::the old text call lands as before…; ::a titled ask draws on one line…; ::orbit's schema names every argument its ops read; tests/orbit-steps.test.ts::a follow with … keeps or drops the rest (3 rows); ::a title led by its kind…; tests/herdr-state.test.ts::a session's state file holds its asks…; tests/orbit-presses.test.ts::✅ names every ask it left unticked; tests/replyfix.test.ts::an orbit add opening «Q2» passes… — not asserted: the wrap_up red, a closed ask and 🔊 on one line
 - ✅ a long line is refused at the door
-  - given a session sends a phase line or an old-form `text` over 90 characters
+  - given a session sends a phase line or an old-form `text` over 99 characters
   - when the orbit tool takes it
   - then the tool refuses it in one line naming the text and its length, and orbit keeps what it had
+  - and the tool asks for ≤90, ≤200 for a body and ≤7 words for a title, and refuses past 99, 220 and 8: a session can't count its letters, and most of 344 refusals in two weeks missed by a few (FRM-729, dima's tick 28 Dec; proof: tests/orbit-tool.test.ts::a phase line over 99 chars is refused)
   - decision: ≤90 chars, subject first, a detail he need not read in the hidden note, as the refusal says (dima's o60, 22:13; FRM-677)
 - ✅ a ticket id in an ask or a phase is a link
   - given an ask, its pick or a phase line names `FRM-N` or `BYT-N`
-  - when dima looks at the board
+  - when dima looks at the deck
   - then the id opens its linear page, as a session row's ticket does (dima's o62, 22:13)
   - decision: https links only, no ↗ app buttons beside them — a mod Link refuses `linear://`, and a button can't sit inside a line of text (dima, 22:34); app links are not wanted: his Hyper+G opens a selected id in the app (dima, 2026-10-12 21:32)
 - ✅ every steer field clears once its text has gone out (dima's o57, 17:39)
   - given dima typed a steer on an ask or a glide step
   - when it goes out — the turn its tick joined ends, or the lane step's tick joined clio's prompt
   - then its field is empty for the next steer, and a second tick never sends the old text again
-  - decision: one name, «steer», for every text field dima types into on the board; an ask's hidden note stays a «note», it is the session's (dima's o57)
+  - decision: one name, «steer», for every text field dima types into on the deck; an ask's hidden note stays a «note», it is the session's (dima's o57)
   - decision: a text kept under the old name, «note», reads as its steer after the reload: orbit's state, a glide mark, a lane's draft
-  - proof: tests/orbit-steps.test.ts::a steer the turn carried clears at the turn's end; tests/lane-board.test.ts::a taken steer clears from the box once clio took it
+  - proof: tests/orbit-steps.test.ts::a steer the turn carried clears at the turn's end; tests/lane-deck.test.ts::a taken steer clears from the box once clio took it
 - ✅ a typed steer survives every redraw (FRM-492)
   - given an ask's steer box with a landed save
-  - when dima types 60+ characters without a pause while another session, the poll or a reload redraws the board
+  - when dima types 60+ characters without a pause while another session, the poll or a reload redraws the deck
   - then every character he typed stays in the box: through a redraw it draws the text it mounted with until a write that replaces the steer; a remount draws the stored steer (FRM-531)
-  - and a turn's clear, a follow or a send-back on that ask empties the box, remounting it when it already drew empty; a board opened again draws the steer it saved
-  - and a glide or lane member steer box keeps what it mounted with across a reload too, and a steer typed but not yet saved when the mod reloads is saved at the next press, prompt or tool call, unless a newer steer came in meanwhile; a save that fails is tried again at the next one, three times at most; the third refusal keeps the text and tries no more, and the board offers it back beside its box as `↩️ kept «…»`, which a press saves (dima's o123); a second give-up on the same box stacks, newest first (`+n`); a kept steer whose box is not on the board shows on its own dim line at the board's top, with a ✕ that drops it
+  - and a turn's clear, a follow or a send-back on that ask empties the box, remounting it when it already drew empty; a deck opened again draws the steer it saved
+  - and a glide or lane member steer box keeps what it mounted with across a reload too, and a steer typed but not yet saved when the mod reloads is saved at the next press, prompt or tool call, unless a newer steer came in meanwhile; a save that fails is tried again at the next one, three times at most; the third refusal keeps the text and tries no more, and the deck offers it back beside its box as `↩️ kept «…»`, which a press saves (dima's o123); a second give-up on the same box stacks, newest first (`+n`); a kept steer whose box is not on the deck shows on its own dim line at the deck's top, with a ✕ that drops it
   - decision: the box's mounted text and remount count live on the ask in `$.state`; typing saves only the steer, and every other write that changes the steer moves them — no typing history to cap (it kept 50 texts, and a longer burst read the last save as an outside write and drew it back); the other steer boxes keep the history, trimmed at each landed save instead of capped
   - decision: a flush waits for every steer save it ran, and mark and steer writes run one at a time, and a box's save counts as typing for its own ask alone — two boxes saved together once put the first one's steer back to none while it still showed
   - decision: a typed save counts itself on the ask, so a write made from a read older than his last typed save keeps what he typed; a new process draws a fresh pane, so what the old box mounted with is dropped
-  - decision: render may not write `$.state`, so each keystroke, timed save and unmount keeps every text box's draft, remount count and unsaved text in one `fields` key no drawing reads (no redraw); a reload's start lays it back, and a flush saves a dropped text by its box's key, since the save closures went with the old module; each kept text records the stored steer it was typed over, and the replay lands only while the steer is still that one, so a newer steer from another board wins; the board takes the kept boxes back before it draws, as a reload can draw it before its start
-  - decision: a board read as closed while a box was typed into in the last 3 s stays open, and a pane read that fails clears nothing — a failed read once cleared every draft on a board still on screen
-  - proof: tests/orbit.test.ts::a long burst after a saved steer never redraws the field to the old save; ::after a reload the steer box draws what it mounted with, not the steer typed since; ::a poll that reads the board closed while a steer is typed keeps the field as drawn; ::a follow-up clears dima's steer on the old question; tests/fields.test.ts::a burst of more than 50 keystrokes after a landed save keeps drawing what the field showed; ::a write from a read older than his last typed save keeps his steer and what the box mounted with; ::a typed save from an older read never rolls back the box's remount; ::a backspace back to a landed text keeps the save still in flight as his own; tests/orbit.test.ts::a steer box resumed in a new process draws the kept steer; ::a failed panes read after a quiet pause keeps the box as drawn; ::two steer boxes flushed together keep both steers; ::two steer boxes saved by their timers in one step keep both steers; ::a prompt right after typing a steer on a ticked ask joins it with that steer (a guard: the harness settles each act, so the race it covers never opens there); ::a glide steer box keeps what it mounted with across a reload; ::a steer typed but not saved yet is kept in $.state until its save lands; ::a steer whose save a reload dropped is saved at the next flush; ::a send-back that joined a turn empties the steer box once the turn ends; ::a board opened again draws the steer it saved while closed; ::a save a reload dropped never writes over a newer steer from another board; ::a save a reload dropped that fails is tried again at the next flush; ::a board drawn before a reloaded start keeps each box under its kept key; ::a save a reload dropped lands over the steer it was typed over; ::a save a reload dropped yields to a steer other than the one it was typed over; ::a save a reload dropped that keeps failing is kept after three flushes and tried no more; ::a kept steer the board offers back is saved by a press, and the offer leaves; ::a kept steer offered beside an ask's box saves its steer, and the box draws it; ::a kept steer pressed after its ask locked stays offered, never dropped; ::a second give-up on one box stacks: the newest is offered first, then the one before; ::a kept steer whose box is gone shows on its own line, and its ✕ drops it; ::a save kept with no base, by a module before the base was kept, lands as it did there
+  - decision: render may not write `$.state`, so each keystroke, timed save and unmount keeps every text box's draft, remount count and unsaved text in one `fields` key no drawing reads (no redraw); a reload's start lays it back, and a flush saves a dropped text by its box's key, since the save closures went with the old module; each kept text records the stored steer it was typed over, and the replay lands only while the steer is still that one, so a newer steer from another deck wins; the deck takes the kept boxes back before it draws, as a reload can draw it before its start
+  - decision: a deck read as closed while a box was typed into in the last 3 s stays open, and a pane read that fails clears nothing — a failed read once cleared every draft on a deck still on screen
+  - proof: tests/orbit.test.ts::a long burst after a saved steer never redraws the field to the old save; ::after a reload the steer box draws what it mounted with, not the steer typed since; ::a poll that reads the deck closed while a steer is typed keeps the field as drawn; ::a follow-up clears dima's steer on the old question; tests/fields.test.ts::a burst of more than 50 keystrokes after a landed save keeps drawing what the field showed; ::a write from a read older than his last typed save keeps his steer and what the box mounted with; ::a typed save from an older read never rolls back the box's remount; ::a backspace back to a landed text keeps the save still in flight as his own; tests/orbit.test.ts::a steer box resumed in a new process draws the kept steer; ::a failed panes read after a quiet pause keeps the box as drawn; ::two steer boxes flushed together keep both steers; ::two steer boxes saved by their timers in one step keep both steers; ::a prompt right after typing a steer on a ticked ask joins it with that steer (a guard: the harness settles each act, so the race it covers never opens there); ::a glide steer box keeps what it mounted with across a reload; ::a steer typed but not saved yet is kept in $.state until its save lands; ::a steer whose save a reload dropped is saved at the next flush; ::a send-back that joined a turn empties the steer box once the turn ends; ::a deck opened again draws the steer it saved while closed; ::a save a reload dropped never writes over a newer steer from another deck; ::a save a reload dropped that fails is tried again at the next flush; ::a deck drawn before a reloaded start keeps each box under its kept key; ::a save a reload dropped lands over the steer it was typed over; ::a save a reload dropped yields to a steer other than the one it was typed over; ::a save a reload dropped that keeps failing is kept after three flushes and tried no more; ::a kept steer the deck offers back is saved by a press, and the offer leaves; ::a kept steer offered beside an ask's box saves its steer, and the box draws it; ::a kept steer pressed after its ask locked stays offered, never dropped; ::a second give-up on one box stacks: the newest is offered first, then the one before; ::a kept steer whose box is gone shows on its own line, and its ✕ drops it; ::a save kept with no base, by a module before the base was kept, lands as it did there
 - ✅ a typed steer survives a thread switch on the desktop (FRM-531)
   - given text typed into a steer box on the desktop and not sent, on an ask, a glide step or a lane member's ask
   - when he switches to another thread and returns, however soon after the last keystroke
   - then every word is in the box, and a send from it lands once; the box shows the stored steer, so a send never carries text it does not show
   - and an emptied box stays empty; a turn's clear or a follow while he was away empties it, with nothing offered back
-  - and another board's steer written while he was away wins the box, his text offered beside it as `↩️ kept`; a text this board's own session carried, before he left or while he was away, is offered never; a take in another session's process reads here as another board's write, so its text can still be offered
+  - and another deck's steer written while he was away wins the box, his text offered beside it as `↩️ kept`; a text this deck's own session carried, before he left or while he was away, is offered never; a take in another session's process reads here as another deck's write, so its text can still be offered
   - and a save the store refused keeps drawing across the switch and is tried again at the next chance; the third refusal offers it as `↩️ kept`, as FRM-492 set; one that meets a newer steer yields to it and is offered the same way
-  - decision: a switch reaches a mod as `session.detach` then `session.attach` on the desktop client, the board drawing fresh 2–20 ms later and again 76–131 ms after that (probed 2026-11-07); module, a render's `$` and a pending timer all survive, so the words were always stored and only the drawing lost them: the detach flushes and drops what each box mounted with, the closed-board path's move, since the first draw can overtake an attach hook; the attach reads waiting marks and makes the offer; a phone's attach or detach leaves the desktop's view alone
+  - decision: a switch reaches a mod as `session.detach` then `session.attach` on the desktop client, the deck drawing fresh 2–20 ms later and again 76–131 ms after that (probed 2026-11-07); module, a render's `$` and a pending timer all survive, so the words were always stored and only the drawing lost them: the detach flushes and drops what each box mounted with, the closed-deck path's move, since the first draw can overtake an attach hook; the attach reads waiting marks and makes the offer; a phone's attach or detach leaves the desktop's view alone
   - decision: a save counts as landed only when the store holds its text, read back through one `storedSteer`, or it stays unsaved for the next flush; what the store held as he left stays in the `fields` key, so a reload while he is away still offers it
-  - proof: tests/fields-switch.test.ts::a switch keeps every typed character (2 box kinds, 5 timings, 3 texts); ::a glide save the store refused … draws on across two switches; ::an ask's save $.state refused … draws on across two switches; ::more words after a return … replace the kept text; ::a send right after a return … carries what the box shows; ::a box he emptied … stays empty after a switch; ::a turn's clear while he was away; ::a follow while he was away; ::another board's steer while he was away wins …; ::a steer another board wrote while he was here offers nothing; ::a steer another board wrote, still a mark at his return inside the poll; ::a refused text that yields to a newer steer; ::a reloaded module takes back what he left; ::a mobile client coming and going — not asserted: the desktop's real redraw, dima's want line
+  - proof: tests/fields-switch.test.ts::a switch keeps every typed character (2 box kinds, 5 timings, 3 texts); ::a glide save the store refused … draws on across two switches; ::an ask's save $.state refused … draws on across two switches; ::more words after a return … replace the kept text; ::a send right after a return … carries what the box shows; ::a box he emptied … stays empty after a switch; ::a turn's clear while he was away; ::a follow while he was away; ::another deck's steer while he was away wins …; ::a steer another deck wrote while he was here offers nothing; ::a steer another deck wrote, still a mark at his return inside the poll; ::a refused text that yields to a newer steer; ::a reloaded module takes back what he left; ::a mobile client coming and going — not asserted: the desktop's real redraw, dima's want line
 - ✅ a steer box keeps its view where he left it, and fills its row
   - given dima typed a long steer into a box on an ask
-  - when the board redraws and typing has gone quiet
+  - when the deck redraws and typing has gone quiet
   - then the box still shows the end he typed, never jumping to the start
-  - and a card folded and opened again, or a board closed and opened again, draws the stored text
+  - and a card folded and opened again, or a deck closed and opened again, draws the stored text
   - and the box takes the row's width left after its buttons, one wide line (dima, 2026-10-29: «the focus jumps … text boxes are too short»; his pick over two lines, 15:45: «try wide»)
   - proof: tests/fields.test.ts::a text field keeps drawing what it showed once typing goes quiet; tests/orbit.test.ts::a card folded and opened again draws the saved steer — not asserted: the box's width, dima's eye
 - ✅ a glide card follows a lane plan file of any length
@@ -796,7 +802,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - decision: a field never redraws because of its own typing — it holds the value it showed while typed into and 3 s after, then shows the stored text; a change from outside (a follow clearing the steer) shows at once, a note field remounting when the clear matches what it showed (dima, 16:15 and 16:22: «a caret drifts and breaks the words»; drawing the latest typed text still drifted)
   - decision: a steer is kept as typed, trailing spaces included, and trimmed only where the model reads it — a trimmed save was drawn back once typing went quiet, and the field lost what the trim cut (dima's ✨ wisp, 10-13 15:42); a steer of only spaces is none
   - decision: a steer saves once typing pauses for 1.5 s, so no redraw lands mid-typing and scrolls the field back to its start; a press, a prompt or a tool call saves a waiting steer first (dima's video, 16:40)
-  - decision: the board's 4 s poll holds its redraw while a field was typed into in the last 3 s — after the save delay it was the one redraw left that snapped the field back (dima's o8, 16:54)
+  - decision: the deck's 4 s poll holds its redraw while a field was typed into in the last 3 s — after the save delay it was the one redraw left that snapped the field back (dima's o8, 16:54)
   - decision: the ask on its own line; under it one row: 🛎️ ↩️ 🔊 ▶️ ⏹️, then the steer; a full row of air between asks (dima, 19:52, 20:08, 20:17, 20:19)
   - decision: the steer shares that row because the desktop keeps an `Input` short ([claude-code#101089](https://github.com/anthropics/claude-code/issues/101089)) — a workaround, `mods/workarounds.md`
   - decision: the id leads its ask in bold — `o6: waker v1 …` — one line, not a column of its own; check all is one bare `✅` button (dima, 19:59; a label tried at 16:54, dropped at 17:00); the pick sits on a line of its own, `➡️` then the pick bold, the mock's card shape (dima, 17:00; the «pick» word dropped at 17:08: «➡️ already tells it is a pick»)
@@ -807,7 +813,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given orbit shows an ask and x-speak runs
   - when dima presses its 🔊
   - then speak reads the ask and its pick as the card shows them, no «pick» word (dima, 17:14), through the chain F4 uses, cutting off whatever plays; ⏯ and ⏹ act on any read
-  - and the play button follows speak's state file (`~/.local/share/x-speak/state.json`), never a spawned `status` call (FRM-734): ⏸️ while it reads, ▶️ while it is paused or quiet; a press pauses, resumes, or — speak quiet — reads that row, and draws what its op makes at once; every play button on the board, crow's tip included, reads the same, settled from the file on the board's 4 s poll while it is open (dima, 15:51: «▶️ if paused or not speaking, ⏸️ if speaking»)
+  - and the play button follows speak's state file (`~/.local/share/x-speak/state.json`), never a spawned `status` call (FRM-734): ⏸️ while it reads, ▶️ while it is paused or quiet; a press pauses, resumes, or — speak quiet — reads that row, and draws what its op makes at once; every play button on the deck, crow's tip included, reads the same, settled from the file on the deck's 4 s poll while it is open (dima, 15:51: «▶️ if paused or not speaking, ⏸️ if speaking»)
   - decision: buttons, because a mod's text can't be selected for F4 on the desktop ([claude-code#101090](https://github.com/anthropics/claude-code/issues/101090)) — a workaround, `mods/workarounds.md`
   - 📌 harness-proven that the press sends `read` with the text; the voice itself is dima's ear
   - decision: an ask for something irreversible (trash, push, close, merge) leads its row with ⚠️ and names the exact target; one tick still approves it (dima, 2026-10-10)
@@ -817,7 +823,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - then clio receives his text plus each marked ask with its id and steer, model-only: his prompt shows only what he typed; unmarked asks stay
   - decision: model-only context, never a rewrite of his text — a rewrite once destroyed his typed prompt (the copy-all decision above)
   - and a push from herdr's orbit (a hold, ⌘Enter, ⌘⌥Enter; herdr's `ftr/orbit.md`) writes the same tick line, then sends «💥 o3 ticked» as a prompt of his: that prompt's turn, or the running one's next step, reads the tick and its steer, once (FRM-757)
-  - and a prompt of his queued behind a running turn, a push's line included, carries the marks no step has taken in its own context: read where it lands, in the running turn or in its own, with a tool step or none; until then no other step takes them, they lock once it lands, and they are fresh again when he took the prompt back, so none is read twice (FRM-757); several queued prompts each carry what he marked since the one before, a second press on the same ask included, whether they start one turn together or one each, and a landing spends only its own prompt's, the first queued with exactly those words, and one he took back and sent again, as it was or edited, carries them anew (FRM-757); an empty steer on a press clears the one his last press from herdr brought, and a press from a box he left empty carries none, so a steer typed on this board stands (FRM-757)
+  - and a prompt of his queued behind a running turn, a push's line included, carries the marks no step has taken in its own context: read where it lands, in the running turn or in its own, with a tool step or none; until then no other step takes them, they lock once it lands, and they are fresh again when he took the prompt back, so none is read twice (FRM-757); several queued prompts each carry what he marked since the one before, a second press on the same ask included, whether they start one turn together or one each, and a landing spends only its own prompt's, the first queued with exactly those words, and one he took back and sent again, as it was or edited, carries them anew (FRM-757); an empty steer on a press clears the one his last press from herdr brought, and a press from a box he left empty carries none, so a steer typed on this deck stands (FRM-757)
   - decision: a pitch starts no turn, only his prompt or his push does (dima, 2026-10-10; narrowed by his o2, 16 Dec, FRM-757:W2)
 - ✅ a tick while clio works joins the running turn
   - given clio is mid-turn, whoever started the turn — dima, a peer's message or a background task
@@ -827,7 +833,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - decision: the tick rides the turn's next tool result as model-only context; one that no tool result reaches waits for dima's next prompt, one he queues behind the turn included — a hidden appended message started a turn of its own when it landed after the turn's last read (dima, 20:31), and one appended at `turn.start` misses that turn's first request (probed 21 Dec, cc 2.1.353)
   - given dima ticks an ask once and the turn that took it never resolves it, then the next three turns do not carry the tick again; a re-tick of the still-open ask arrives as a fresh tick (FRM-426, PK-262: a tick was delivered five times)
   - given the turn that took a tick failed or was stopped (an error, an Esc), then the next turn carries it once more, as herdr's joins are handed in again; the turn after carries nothing (FRM-712)
-  - given a press from herdr's board lands on an ask whose steer dima is typing, then his typed steer stays; the press's steer fills only an empty one (PK-149)
+  - given a press from herdr's deck lands on an ask whose steer dima is typing, then his typed steer stays; the press's steer fills only an empty one (PK-149)
   - decision: any running turn takes a tick, not only one dima's prompt started — his o32 waited through 5+ tool calls of a task-notification turn (dima's o10, 2026-10-11 12:20)
   - decision: every orbit write reads the orbit back from `$.state` first — a reload landing at a turn's end ran `turn.complete` before `session.start` and saved an empty orbit (dima, 20:20: «coder wiped the orbit»)
 - ✅ marked asks lock while clio works on them
@@ -845,19 +851,19 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - decision: an answered ask stays in orbit until its turn ends, its line led by 👀 (`👀 o20: …`), so dima sees it go — an icon, not the word «answered», inline so the row keeps its left edge; no «seen» card, since a card needs a box of its own (dima, 20:34, 20:39)
 - ✅ a tick lands at once (FRM-507)
   - given a store from the old build, then the mod ignores `undo-window`, `undo-delay` and `shown["stash.chips"]`
-  - given dima presses 🛎️ tick or 🔁 replay on an ask, on its own board or on herdr's
+  - given dima presses 🛎️ tick or 🔁 replay on an ask, on its own deck or on herdr's
   - then the button reads `✅ tick` (or `✅ replay`) at once, and the next turn, or the running turn at its next tool call, takes it
   - decision: a state changes only the button's icon, never its text (dima, 21:01)
   - proof: tests/orbit.test.ts::a tick reads ✅ tick at once / 🔁 replay reads ✅ replay at once / a running turn takes a tick at its next tool call
-- ✅ a 🛎️ tick on this board is written as dima's word (FRM-427)
+- ✅ a 🛎️ tick on this deck is written as dima's word (FRM-427)
   - makes: the tick record in this mod's `$.state` `ticks`: the ask's id, text, backtick-quoted targets and the time of the press; x-mod-guard reads it
   - decision: a press is one step: a tick's record lands before its mark, an untick clears the mark first, and a record that cannot be written still marks, the guard then refusing (FRM-507)
   - given a turn takes his marks while he presses, by his prompt or a tool call, then the press lands wholly before or after the lock, and a hook reading the orbit from before his press never puts that copy back: the ask stays marked and locked, its record and its mark agreeing (FRM-510)
-  - given his mark lands on an idle thread, from any board, then the mark itself starts no turn (only the line a push from herdr sends after it does, FRM-757): it waits for that thread's own next turn, his prompt or its first tool step (dima, 2026-11-25: «drop that wake, ticks only join the thread's next turn»); proof: tests/lane-board.test.ts::a press from herdr's board starts no turn in an idle member …
+  - given his mark lands on an idle thread, from any deck, then the mark itself starts no turn (only the line a push from herdr sends after it does, FRM-757): it waits for that thread's own next turn, his prompt or its first tool step (dima, 2026-11-25: «drop that wake, ticks only join the thread's next turn»); proof: tests/lane-deck.test.ts::a press from herdr's deck starts no turn in an idle member …
   - given dima presses ✅, then each ask it marks gets its own record, as his 🛎️ on it would; a ⚠️ ask, an ask opening `merge` or `land`, or an ask added after the frame he pressed drew, stays unmarked with no record, its row still reading `🛎️ tick`, a toast names each one it skipped, and ✅ is not drawn while only ⚠️ asks are left to mark (FRM-510)
   - given dima presses 🛎️ on an ask of this session's own orbit, then the record holds it; a second press takes it back; a 🔁 replay writes none
   - given an agent's orbit op carries a `mark` (an add, a follow, a resolve), then no tick is written: only his press writes one
-  - given an ask the agent followed up (new text, same id) and dima presses 🛎️ on it on this board, then the record holds the new text and its quoted command
+  - given an ask the agent followed up (new text, same id) and dima presses 🛎️ on it on this deck, then the record holds the new text and its quoted command
   - and a second press before a turn takes it unsends it: no turn ever takes it
   - and a press that lands after his prompt locked the ask (a frame drawn before the lock) changes nothing and keeps the record
   - proof: tests/orbit.test.ts::a 🛎️ press writes the tick record: the ask's id, text, quoted targets and time; ::a second 🛎️ press takes the tick back; ::a 🔁 replay press writes no tick; ::an agent's own orbit o…; ::a press that lands on an ask his prompt already locked keeps the tick record (S1)
@@ -870,10 +876,10 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - proof: tests/orbit.test.ts::a resolve with words and no ids resolves the asks its words name; ::an empty ids list beside words resolves the asks its words name; ::a words key naming no ask is refused by name; ::a words key naming an ask already resolved is refused, its first word kept; ::ids beside words resolve only the ids, as before
   - proof: tests/orbit.test.ts::a resolved ask reads its closing word on a line of its own under it; ::an ask resolved with a closing word shows dim with it for one more turn, then leaves; ::a closed ask leads with its word's emoji: dropp…
 - ✅ the 🐠 catch shelf is gone (dima, 2026-10-28: «full delete but surgical»)
-  - given any session, then orbit has no `catch` op (a call is refused as an unknown op), the board draws no 🐠 card, ⚙️ settings has no `🐠 catch` row, and no prompt carries catch.md
+  - given any session, then orbit has no `catch` op (a call is refused as an unknown op), the deck draws no 🐠 card, ⚙️ settings has no `🐠 catch` row, and no prompt carries catch.md
   - given an orbit kept with caught pieces, then it loads without them
   - decision: clio's keep-in-mind shelf (FRM-386, PK-96) left at dima's word; its store keys left the store on 2026-11-02
-  - proof: tests/orbit.test.ts::orbit has no catch op: the schema names none, a call is refused as unknown; ::an orbit kept with caught pieces loads without them, and the board draws no 🐠; grep -n '🐠\
+  - proof: tests/orbit.test.ts::orbit has no catch op: the schema names none, a call is refused as unknown; ::an orbit kept with caught pieces loads without them, and the deck draws no 🐠; grep -n '🐠\
 - ✅ a resolve on a ticked ask says what shipped (FRM-427, PK-204)
   - given dima ticked an ask, when a session resolves it with a closing word holding neither «as ticked» nor «changed: <what>», or with none, then the tool refuses the resolve naming both words
   - given the word holds «changed: <what>», then it passes only when the same call carries a follow or an add (`ops`); alone it is refused naming the follow
@@ -896,7 +902,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given a stale lane in a coordinator's thread, then its line is told once, and again only after the lane moved and went stale anew
   - given his tick or steer, his plan mark or a lane steer, then it joins whole, every time, whatever was told before
   - given a compaction, a `/clear` or a resume, then the next prompt tells the state once again: what was told lives in process memory, never in a store, which would outlive all three
-  - given 🪐 orbit switched off, then the no-board line rides every prompt as before, and the board's return tells the state once
+  - given 🪐 orbit switched off, then the no-deck line rides every prompt as before, and the deck's return tells the state once
   - and a state counts as told only once its prompt went on: a prompt another hook dropped leaves it to tell again
   - 📌 a hot reload of the mod restarts the process memory, so the state is told once more after it
   - decision: no sentence rides every prompt: the rules sit in the tool's own text, and a repeated line piled into the history (dima, FRM-640:W1, W2)
@@ -907,7 +913,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - and `{n}` is filled in all three, `{id}` and `{title}` in the lane row, `{tool}` with the orbit tool's name; a name the row does not know stays as typed
   - given the row empty or blank, the file missing or not parsing, then the built-in text, never an empty line
   - and the file is read at each nudge: no restart, no store of this mod's
-  - 📌 the no-board line (🪐 orbit off) and the tool-step phases nudge keep their own built-in words: the plan row reaches only the prompt note
+  - 📌 the no-deck line (🪐 orbit off) and the tool-step phases nudge keep their own built-in words: the plan row reaches only the prompt note
   - decision: the tick's prefix stays code: crow finds his ticks by it
   - 📌 the tool's own description stays code: it loads at session start
   - proof: tests/orbit.test.ts::his text for the stale plan replaces the built-in clause, {n} its age; ::the stale plan reads the built-in text with … (3 rows); ::his text for a tick replaces only the sentence after the fixed prefix; tests/lane.test.ts::his text for a stale lane replaces the built-in line, its placeholders filled
@@ -990,10 +996,11 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
 
 - ✅ x's hang-heal events reach the clio that hears them, behind the watcher's `deliver` switch
   - given `~/.claude/shelf/hang-heal/status.json` reads `deliver: true`, when its events name a clio (`clio-main`, `clio-wing-<n>`), then that clio's next prompt carries each once, a 🩺 line; dima's alarms stand on main clio's orbit, which no resolve clears before his tick (W19); his hints go to main's prompt
-  - given a `parked`, `quiet`, `dialog`, `hang`, `held-ping` or `resume-due` event, or the watcher's stamp 3 min old (main only), and the clio idle, then one turn of hers carries every waiting 🩺 line; a busy one carries them at her next prompt; a status file that does not read keeps the last one read, so no event is lost and its age still tells the watcher down; a dialog answered meanwhile is dropped, and a spent 5h window holds every such turn to its reset
-  - and a `parked` or `quiet` line starts no turn while a pace park stands or the 5h window is spent; its end, or dima's return, which mutes the rung, starts one turn naming only the members the watcher still keeps a key of, none left → no turn; a prompt or another kind's turn meanwhile carries the line as it is (FRM-750)
+  - given a `parked`, `quiet`, `lane-rests`, `dialog`, `hang`, `held-ping` or `resume-due` event, or the watcher's stamp 3 min old (main only), and the clio idle, then one turn of hers carries every waiting 🩺 line; a busy one carries them at her next prompt; a status file that does not read keeps the last one read, so no event is lost and its age still tells the watcher down; a dialog answered meanwhile is dropped, and a spent 5h window holds every such turn to its reset
+  - and a `parked`, `quiet` or `lane-rests` line starts no turn while a pace park stands or the 5h window is spent; its end, or dima's return, which mutes the rung, starts one turn naming only the members the watcher still keeps a key of, a lane while the watcher counts it at rest, none left → no turn; a prompt or another kind's turn meanwhile carries the line as it is (FRM-750)
   - given dima's alarm refused by a switched-off orbit, then it wakes main clio as a 🩺 line instead
   - given `deliver` off, or a first read, then nothing is told: a first read starts at the log's end
+  - makes: `jobSince` and `roundSince` in `herdr-state/<sid>.json`, when the youngest background job still running began (whatever the reply says it waits on; a watch armed again keeps its first start) and when the round out went, so x believes each for 90 minutes and no longer (FRM-792; proof: tests/herdr-state.test.ts::a thread says when its youngest job still running began)
   - proof: tests/hang-heal.test.ts::a dialog alarm for dima stands …; ::with deliver off …; ::an event for the main clio and dima's hint …; ::… for an idle main clio: … turn; ::a pace park holds the idle lines; its window over / dima back, … (8 rows); ::a stuck ping wakes the main clio inside a pace park …; ::a watcher stopped 3 min wakes the main clio once; ::dima's alarm with orbit switched off …
   - and who is stuck, and when a line repeats, is the watcher's alone (`x/FTR.md` § hang-heal): this mod finds nobody itself; a member's `[ask]` or `[done]` to main, tilde or a wing reaches it through the quiet log, each line naming its clio in `to` (FRM-750; proof: tests/quiet-books.test.ts::a member’s [done] to a wing is logged …)
 
@@ -1019,10 +1026,10 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
 ## the asks fence — orbit switched off
 
 - ✅ with 🪐 orbit switched off, the reply carries the asks
-  - given `🪐 orbit asks` switched off in settings, then every prompt carries the no-board reminder in place of the orbit one: «no board reaches dima: …», the asks fence «⏳ waiting on your word:» with every open ask's id and pick, each new ask as one ➡️ line, «🌔 next:» and the plan's next 3 moves as bullets, a stale plan named to set again
+  - given `🪐 orbit asks` switched off in settings, then every prompt carries the no-deck reminder in place of the orbit one: «no deck reaches dima: …», the asks fence «⏳ waiting on your word:» with every open ask's id and pick, each new ask as one ➡️ line, «🌔 next:» and the plan's next 3 moves as bullets, a stale plan named to set again
   - given orbit on, then no prompt carries it
   - given `🌔 phases` switched off too, or a `--bg` session, then the reminder asks for no next moves and names no stale plan
-  - proof: tests/turn-notes.test.ts::🪐 orbit switched off puts the no-board reminder on the prompt; ::with orbit on, no prompt carries the no-board reminder; ::with orbit off the reminder asks for «🌔 next:» and the next 3 moves; ::with orbit off a stale plan is still named
+  - proof: tests/turn-notes.test.ts::🪐 orbit switched off puts the no-deck reminder on the prompt; ::with orbit on, no prompt carries the no-deck reminder; ::with orbit off the reminder asks for «🌔 next:» and the next 3 moves; ::with orbit off a stale plan is still named
 
 ## 🔋 waker — the 5h ladder, told while everyone is parked
 
@@ -1107,18 +1114,20 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given clio's session — the registry names it `🦉 clio`, wherever a Bash `cd` left it — and the switch on
   - decision: the registry name, never the cwd: a `cd` into `~/frame` let every ping through for an hour (clio's wisp, 17:06)
   - when any member, crow, helga or a wing sends a message
-  - then it is not queued and starts no turn, unless it opens with `[ask]` (clio's answer is needed: a dispute, a decision, a plan to greenlight), `[done]` (a job or a chunk is ready; a lane codie's bare `[done]` waits while its chunk has build steps left, a riding line that joins her next turn, FRM-727) or `[escalate]` (a roadblock climbs a rung; `[🪜 escalate]` too), an emoji before the tag included
+  - then it is not queued and starts no turn, unless it opens with `[ask]` (clio's answer is needed: a dispute, a decision, a plan to greenlight), `[hold]` (a stop, FRM-792), `[done]` (a job or a chunk is ready; a lane codie's bare `[done]` waits while its chunk has build steps left, a riding line that joins her next turn, FRM-727) or `[escalate]` (a roadblock climbs a rung; `[🪜 escalate]` too), an emoji before the tag included
   - and an `[ask]` opening a later line pushes too, a list's mark, a heading's or a bold's before it allowed, outside a fence or a quote; so does a decision that is hers in words, «a decision for you», «one ruling is yours», «decisions, yours», outside a code span, a fence, a quote, a `sw done` line and a note of crow's, with no «no», «not» or the like just before it in its clause (why `decision`), and crow's `[escalate]` right after her head; a turn-end report pushes by its head's tag and «for dima» alone; the rest of crow's notes wait
   - decision: 15 needed messages of 19–23 Nov were held for a missing or mid-line tag; 8 of them push by these words, the other 8 stay behind the door line (dima's ticks, 23 and 24 Nov, FRM-686)
   - and any other tag mid-line, a tag in another case, `[blocked]`, `final` and `round N` are held; any other session holds nothing
   - given a `[done]` from the codie a running glide card links (by the roster's lane member lookup), when its chunk (the steps around the pointer sharing its ticket) has a step left before its last, the close, then it is held, its quiet log line `held` with tag `done`, and rides, unless it names «final» outside a code span, a path and a «not» or «no» just before it; every other `[done]` pushes: the card's sixth sense's, a wing's, the designer's, starry's, crow's, and a codie's with no card or only the close left (FRM-727)
   - proof: tests/held.test.ts::a lane codie's bare [done] with a build step left is held, and the quiet log keeps its tag; ::a lane codie's bare [done] with only the close left pushes …; ::a [done] naming final pushes …; ::a lane's sixth sense's [done] pushes …; ::a wing's bare [done] pushes …; ::a designer's bare [done] pushes …; ::a «final» in a code span is no final …; tests/quiet.test.ts::a [done] that says not final, or a path with final in it, rides
-  - and two tags ride (FRM-727): `[answer]` (an answer to her question) and `[progress]` (a status line) are kinds of `MESSAGE_KINDS` that land as waits: held, named by their kind when they go in, joining her next turn; only one that needs her (a question, a stop, crow's, a relay of dima's words) is pushed once past 2 min if she stays idle; a riding head with an `[ask]` on a later line is an ask and pushes; the sender of a riding tag reads no door telling it to resend as `[ask]`
+  - and `[hold]` pushes (FRM-792), on a later line under another tag too: a stop, the delivery ledger keeps its tag with its sender's lane and role, and `x lane land-on-main` waits on it until an `[answer]` reaches its sender; it has no switch of its own in 🎛️
+  - proof: tests/quiet.test.ts::the example of «hold» in the table reads as it, and pushes; `x/FTR.md` § a merge waits while a lane's message sits unread
+  - and two tags ride (FRM-727): `[answer]` (an answer to her question) and `[progress]` (a status line) are kinds of `MESSAGE_KINDS` that land as waits: held, named by their kind when they go in, joining her next turn; only one that needs her (a question, a stop, crow's, a relay of dima's words, an act only she can do) is pushed once past 2 min if she stays idle; a riding head with an `[ask]` on a later line is an ask and pushes; the sender of a riding tag reads no door telling it to resend as `[ask]`
   - proof: tests/quiet.test.ts::[answer], [progress] and a middle [done] ride, and push only when they need clio; ::the sender's line names both riding tags, and a riding tag's sender reads no door; ::a riding head with an [ask] on a later line is an ask, and pushes; tests/quiet-gate.test.ts::a riding line reads as held, no door named; tests/held.test.ts::an [answer] and a [progress] are held, and join her next turn named by their kinds; ::an [answer] asking back is pushed past 2 min, the [progress] before it riding along
   - and a message carrying «for dima», «needs dima» or «waiting on dima» as words is pushed; a path holding them, a backticked span, «nothing for dima», «not waiting on dima», «for dima's tick» and a `sw done` line never count; the lines after a `sw done` line do, and his bold, badged 🔭 name reads the same
   - decision: push is the exception on purpose, so spam cannot start: of 91 coordinator turns on 11-03, 65 were member-woken and 42 carried nothing for dima (dima, 2026-11-03)
   - and a held message is kept whole, every line; messages landing together wait their turn, so none is lost
-  - proof: tests/quiet.test.ts::pushes, starts a turn: …; ::held, no turn: …; ::an untagged line from … is held; ::a held message reaches clio whole, every line of it; ::three messages at once are all held; ::a message landing during a prompt drain is held; ::two messages and a prompt at once both arrive once: …; ::six messages and a prompt at once all arrive; tests/board-chips.test.ts::a held message of many lines draws its first line in the row; tests/quiet.test.ts::the crew’s messages push … (frozen bodies in tests/message-rows.ts); ::an [ask] … reads as …; ::by its words, … push: …; tests/quiet-gate.test.ts::pushes with its why, … — not asserted: a desktop send clio's app queues while her turn runs raises no `session.receive`, so the gate never reads it (probe, 11-03)
+  - proof: tests/quiet.test.ts::pushes, starts a turn: …; ::held, no turn: …; ::an untagged line from … is held; ::a held message reaches clio whole, every line of it; ::three messages at once are all held; ::a message landing during a prompt drain is held; ::two messages and a prompt at once both arrive once: …; ::six messages and a prompt at once all arrive; tests/deck-chips.test.ts::a held message of many lines draws its first line in the row; tests/quiet.test.ts::the crew’s messages push … (frozen bodies in tests/message-rows.ts); ::an [ask] … reads as …; ::by its words, … push: …; tests/quiet-gate.test.ts::pushes with its why, … — not asserted: a desktop send clio's app queues while her turn runs raises no `session.receive`, so the gate never reads it (probe, 11-03)
 - ✅ a clio's own commit or push job that ends green rides her next turn
   - given a coordinator or a wing thread, the switch on, no turn running, and a background shell job its last reply's Stop listed, whose command is only `x lane commit` or `x lane push`, `git add`, `git commit` or `git push` and a `cd`, chained by `&&`, redirects allowed (a `;`, a pipe, a `&` or a subshell may hide the commit's exit code, so such a line wakes her)
   - when its end notice arrives `completed`, its summary reading `(exit code 0)`, then it is not queued and starts no turn: it is held as kind `job`, from «your background job», its summary its text, and goes in with the held pings at her next prompt or the idle append
@@ -1196,7 +1205,8 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - proof: tests/quiet.test.ts::held pings ride the next prompt as one hidden block, once; ::held pings older than 10 min while idle become one hidden row, no turn
   - when none comes for the wait while she is idle — 10 min by default, set in the 🎛️ `🤫 quiet comms` card, 1–60 — then one hidden row is appended, no turn, so no Stop hook and no crow; she reads it at her next prompt, a stuck member pushes with `[escalate]`, unless its kind is off; a line held later gets its own row, no sooner than the wait
   - proof: tests/quiet.test.ts::a flush appends once, no turn; ::a refused idle append keeps its lines for the next prompt; ::a line held after a flush gets its own, no sooner than the wait; ::8 idle hours with one held line every 30 min: 16 appends, 0 turns
-  - given a held line that needs her (a question, crow's, a member's stop, a relay of dima's words), its kind on, when its 2 min pass while she is idle, then the whole held list starts her turn once, through the mod's own prompt, in place of the hidden row; the line due logs `flushed`, `why: late`, as starting her turn, the rest a plain `flushed`; a refused push is not tried again, the hidden row takes the list after the quiet wait; a line that needs her short of its wait stays out of the hidden row and pushes at its own (FRM-727)
+  - given a held line that needs her (a question, crow's, a member's stop, a relay of dima's words, an act only she can do), its kind on, when its 2 min pass while she is idle, then the whole held list starts her turn once, through the mod's own prompt, in place of the hidden row; the line due logs `flushed`, `why: late`, as starting her turn, the rest a plain `flushed`; a refused push is not tried again, the hidden row takes the list after the quiet wait, unless the sender's whole lane is parked: the net below then pushes it once more; a line that needs her short of its wait stays out of the hidden row and pushes at its own (FRM-727)
+  - and an act only she can do is read by its words, outside code and quotes, whatever the tag: «please …», «for you:», «two things for you», a seal, an edit, a close, a merge or her word («for your reseal», «waits for your go», «needs an edit from you», «ready to close», «yours to close», «reseal FRM-1, …»); a line that only names such words or tells the act done, a «no» before them in their part of the clause, or a condition that puts it off («yours to close once he ticked», «if CI goes red, please …») starts none; an act in other words, «yours to weigh», «held for your word», waits as before; it only ever makes a line earlier (FRM-727:W7: 11 of the 19 late lines of 21 to 28 Dec; proof: tests/quiet.test.ts::a line that needs clio rides 2 min whatever its tag: …; ::an untagged line that needs nobody never pushes: …; `quiet-push-replay.ts --before`)
   - and every other held line — a [progress], a middle [done], an [answer] asking nothing, a riding escalate — never pushes: it joins her next turn, or the hidden row past the quiet wait; a [progress] no longer pushes at 30 min (FRM-727 round 2: 10 of 13 late flushes carried nothing she needed)
   - proof: tests/held.test.ts::a line that needs clio past its 2 min pushes the whole held list once: a turn, no hidden row; ::a middle [done] past its old wait while clio is idle starts no turn: the hidden row takes it; ::an [answer] asking nothing, a parked [done] and a [progress] take the hidden row and never push; ::before its wait a riding line goes nowhere; ::a switched-off kind's line never pushes: it lands in the hidden row; ::a refused late push is not tried again: the hidden row takes it; ::the hidden row never takes a riding line short of its own wait; it pushes at its own; ::a refused late push keeps the push of a riding line not due yet
 - ⬜ a parked lane never waits on a held line (FRM-729:W19–W22: 5 of 8 lane stalls on 15 and 17 Dec, an [answer] or an untagged line held in a parked tilde or clio, flushed only when something else woke it)
@@ -1235,7 +1245,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 - ✅ a stuck held ping turns clio's 🤫 n red
   - given a held ping older than the idle wait + 2 min (12 min by default)
   - then her row's `🤫 n` reads red; younger, it reads plain
-  - proof: tests/board-chips.test.ts::a held ping past the wait + 2 min turns the 🤫 n red; ::a held ping inside the wait + 2 min keeps the 🤫 n plain
+  - proof: tests/deck-chips.test.ts::a held ping past the wait + 2 min turns the 🤫 n red; ::a held ping inside the wait + 2 min keeps the 🤫 n plain
   - decision: the ledger that once counted each member's sends against her quiet log (FRM-662, FRM-706) found no gap in 7 days and was cut (FRM-739); the day's `.sends.jsonl` files of before leave with their day at 30 days
   - and the quiet log's `held` line says `needsHer` when the ping waits on her act, and a refused push writes a `push-failed` line with the ping's `heldAt`: hang-heal alarms on these two alone (FRM-750; proof: tests/held.test.ts::a refused late push keeps the push of a riding line not due yet; ::an [answer] asking back is pushed past 2 min …)
 - ✅ `/quiet-delivery-test` sends clio a test ping with no model
@@ -1245,18 +1255,18 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 
 - ✅ phases: the session's next 7 moves, live
   - given the session has set its phases
-  - when dima looks at the board
+  - when dima looks at the deck
   - then up to 7 lines under `🌔 phases` show what is now, next and then, each readable on its own
   - decision: each line's lead word — `now:`, `next:`, `then:` — prints bold (dima, 20:40)
-- ✅ phases stick to the board's bottom
-  - given the session has set its phases and the board is docked
-  - when dima looks at the board
+- ✅ phases stick to the deck's bottom
+  - given the session has set its phases and the deck is docked
+  - when dima looks at the deck
   - then `🌔 phases` sits at the bottom of the pane, below orbit, with the free space above it
   - decision: a try, dima may revert (dima, 2026-10-11 11:07: «can stick to bot?»)
-  - proof: tests/orbit.test.ts::the phases stick to the bottom of a docked board
+  - proof: tests/orbit.test.ts::the phases stick to the bottom of a docked deck
 - ✅ a phase's moon fills by nearness
   - given the session has set 7 phases
-  - when dima looks at the board
+  - when dima looks at the deck
   - then the lines lead with 🌕 🌔 🌓 🌒 🌑 🌑 🌑 in order; the 🌕 and 🌔 lines print plain, the rest dim; only the `now:` lead word reads green
   - decision: the moon replaces the line number (dima, 20:58)
   - and a `siesta:` line draws 🌤️ in place of its moon: a siesta is a pause, not a step (dima, 2026-10-12 20:37)
@@ -1264,7 +1274,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - decision: the now line's text stays plain, only its lead word stands out, green and bold (dima, 21:08)
 - ✅ the phases guard: a start line and one nudge, never an extra turn
   - given `🌔 phases` switched off in settings, then no start line, no nudge, no plan in the orbit reminder, no phases tick joins a prompt or a tool result, and `op plan` is refused in one line naming the switch
-  - given a `--bg` session, which draws no board, then it carries none of those lines either, nor the no-board reminder's next moves and stale plan, and `op plan` answers «phases are off in --bg» and writes nothing, its `step` included; a foreground session keeps every line, and one whose registry entry does not read counts as foreground (FRM-677)
+  - given a `--bg` session, which draws no deck, then it carries none of those lines either, nor the no-deck reminder's next moves and stale plan, and `op plan` answers «phases are off in --bg» and writes nothing, its `step` included; a foreground session keeps every line, and one whose registry entry does not read counts as foreground (FRM-677)
   - given a session's first prompt
   - then it carries one model-only line: phases are the live plan, set them with orbit's plan op and keep them current
   - given a `/clear` or a resume, then the next conversation's first prompt carries the line again — the process outlives the conversation (o59)
@@ -1275,18 +1285,18 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - decision: phases set in the last 2 turns still hold, so a working turn that did not move them stays quiet (clio's brief 8, 2026-10-12)
   - decision: never a Stop block, never an extra turn (dima's o14, 2026-10-11 11:27)
   - decision: a q&a turn of reads gets no nudge — the 3-turn stale mark covers it; the nudge on every turn drove 235 plan calls in one session (PK-70, dima 00:28: «fewer redundant tool calls, phases still real-time»)
-  - proof: tests/orbit.test.ts::a session's first prompt says phases are its live plan; ::after a /clear the first prompt says phases are its live plan again; ::the third tool call of a working turn with no phases set carries the nudge, o… ; the --bg rows: tests/step-notes.test.ts::a working --bg turn gets no phases nudge (+ over phases it set long ago); tests/turn-notes.test.ts::a --bg session's first prompt names no phases (+ asks told with no word of a plan, old plan never told stale, no-board reminder); tests/orbit-tool.test.ts::a --bg session's plan op answers that phases are off there…; tests/lane-board.test.ts::unfolded, a subcard draws the member's asks as a view… (a --bg member) — not asserted: each tool kind that counts as working not separately asserted
-- ✅ dima reorders, ticks and steers the phases on the board (o84)
+  - proof: tests/orbit.test.ts::a session's first prompt says phases are its live plan; ::after a /clear the first prompt says phases are its live plan again; ::the third tool call of a working turn with no phases set carries the nudge, o… ; the --bg rows: tests/step-notes.test.ts::a working --bg turn gets no phases nudge (+ over phases it set long ago); tests/turn-notes.test.ts::a --bg session's first prompt names no phases (+ asks told with no word of a plan, old plan never told stale, no-deck reminder); tests/orbit-tool.test.ts::a --bg session's plan op answers that phases are off there…; tests/lane-deck.test.ts::unfolded, a subcard draws the member's asks as a view… (a --bg member) — not asserted: each tool kind that counts as working not separately asserted
+- ✅ dima reorders, ticks and steers the phases on the deck (o84)
   - given the session's 🌔 phases card shows its plan
   - then each line ends in `↑` `↓` at its right edge, the same two buttons on every line, so the column never drifts; the first line's ↑ and the last's ↓ do nothing on a press (dima, 21:20–21:24: missing arrows read as confusing, dim text drifted and looked ugly, a disabled button would change size), and one `🛎️ tick` with a `steer` field sits in the card's head row, right of the title and left of 📂, every part centered on that row (dima, 21:26: a row of its own looked off and took a line)
-  - when dima presses an arrow, then the line moves at once on the board; when he ticks, the button reads `✅ tick` at once
+  - when dima presses an arrow, then the line moves at once on the deck; when he ticks, the button reads `✅ tick` at once
   - then the move or the tick, his steer riding with them, joins the session's running turn at its next tool call, or his next prompt: one model-only note with the new order and his steer, once
   - and a steer alone joins nothing; a new plan from the session clears his marks but keeps his steer, so the `steer` field keeps what he typed (PK-149: the cleared steer remounted the field mid-typing, the caret jumped and his text was lost)
-  - proof: tests/orbit.test.ts::every phase line keeps the same two arrow buttons; an end's dead one does nothing; ::a ↑ on a phase moves it up on the board at once; ::the phases tick and steer sit in the card's head row, centered, before…
+  - proof: tests/orbit.test.ts::every phase line keeps the same two arrow buttons; an end's dead one does nothing; ::a ↑ on a phase moves it up on the deck at once; ::the phases tick and steer sit in the card's head row, centered, before…
 - ✅ stale phases are named
   - given the phases were not touched for 3 turns
   - when the next prompt goes
-  - then the board marks them stale and the session's reminder says so in one line
+  - then the deck marks them stale and the session's reminder says so in one line
 
 - ✅ clio's thread sends crow's wake itself (brief 8)
   - given crow's wake script parked a wake for her desktop tab in `~/.local/state/crow/relay.json`
@@ -1296,12 +1306,12 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - 📌 unprobed live: that a desktop-tab crow acts on the socket line — crow's 10-09 probe said a tab let one sit; clio's tab took this codie's socket lines today
   - proof: tests/quiet.test.ts::a parked crow wake goes to her session from clio's poll, and is marked sent; ::a wake that does not go out stays parked for the next poll; ::a wake already sent goes out once
 
-## /board — 🛼 glide (FRM-385)
+## /deck — 🛼 glide (FRM-385)
 
-- ✅ every board draws the fleet's live lanes
+- ✅ every deck draws the fleet's live lanes
   - given 🦉 clio calls orbit op `glide` act `create` with a title and 1–7 steps (5 until 2026-10-12) (plain text, an optional ticket id, a done flag)
-  - then every session's board draws a `🛼 glide: <title>` card right above 🌔 phases, its head naming its mod as sessions, orbit and phases do (dima's board shot, 23:41): every step in order, a done one `✅` and dim but still listed, the current one `➡️` and bold, the rest `⬜`; a ticket id is a link into linear; two live lanes are two cards
-  - and one 🛎️ tick and a steer box sit on the current step's line after its ticket link, tick first; the step's text cuts short before the link, tick or steer give way (dima's shots, 17:41, 17:46) — on any board; the text stays a draft until tick, then joins clio's next prompt from dima, or her running turn at its next tool call, once, model-only and no other session's; the box and the tick clear once it did (the button read «take» until dima's o28); a prompt that drops it gives it back only while the lane still sits on the step it was taken on (FRM-703 slice D; proof: tests/lane-board.test.ts::a taken steer whose lane moved on while its prompt was dropped stays gone)
+  - then every session's deck draws a `🛼 glide: <title>` card right above 🌔 phases, its head naming its mod as sessions, orbit and phases do (dima's deck shot, 23:41): every step in order, a done one `✅` and dim but still listed, the current one `➡️` and bold, the rest `⬜`; a ticket id is a link into linear; two live lanes are two cards
+  - and one 🛎️ tick and a steer box sit on the current step's line after its ticket link, tick first; the step's text cuts short before the link, tick or steer give way (dima's shots, 17:41, 17:46) — on any deck; the text stays a draft until tick, then joins clio's next prompt from dima, or her running turn at its next tool call, once, model-only and no other session's; the box and the tick clear once it did (the button read «take» until dima's o28); a prompt that drops it gives it back only while the lane still sits on the step it was taken on (FRM-703 slice D; proof: tests/lane-deck.test.ts::a taken steer whose lane moved on while its prompt was dropped stays gone)
   - and a tick with an empty steer box sends too: clio's next prompt reads «lane tick from dima on <step>: 🛎️ good to go», once (dima's shot, 10-13 18:01: «tick does not work here»)
   - decision: the steer and its take live in the stash store, one key per lane, so the shelf file keeps one writer, clio's lane op; a write that leaves a lane's current step another one, by its text, drops the steer, in the lanes writer alone for a glide op, a codie's step and a plan poll alike (FRM-400; FRM-703 H9)
   - decision: take only, no replay — a steer has nothing to redo; a peer's prompt never carries it (dima, 20:51)
@@ -1310,8 +1320,8 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - and a plan line leading with its ticket, `FRM-501 quiet reads …`, or behind a `:`, `·`, `—`, `–` or `-`, draws the ticket once, as its link, and the text without the plain id, the 60-char cap counting what is left; an id elsewhere in a step's text and a step with no ticket stay as written; a card in the store reads right at its next poll
   - and each card folds with its own `📂`, and the `🛼 glide` 🎛️ switch hides every glide card
   - given `🛼 glide` switched off, then no stale lane and no taken steer reach clio's prompt or tool result, and `op glide` is refused in one line naming the switch
-  - decision: the glide cards stick to the board's bottom, on top of 🌔 phases, the gap above them (dima's shot, 20:12)
-  - proof: tests/lane-board.test.ts::a card lists every step in order, done ones kept, the current marked; ::any session's board draws the lane clio wrote; ::a ticket step links to linear; tests/lane-steps.test.ts::a plan line leading with its ticket keeps it once, as the link; ::a leading ticket behind a colon reads once; ::the card draws a leading ticket once; ::the 60-char cap counts what is left after the ticket; ::… stays as written; ::a card created from a plan carries the ticket from its first draw; tests/lane-switch.test.ts::the current step's ticket leads its text, the tick a… — not asserted: head naming mod unasserted
+  - decision: the glide cards stick to the deck's bottom, on top of 🌔 phases, the gap above them (dima's shot, 20:12)
+  - proof: tests/lane-deck.test.ts::a card lists every step in order, done ones kept, the current marked; ::any session's deck draws the lane clio wrote; ::a ticket step links to linear; tests/lane-steps.test.ts::a plan line leading with its ticket keeps it once, as the link; ::a leading ticket behind a colon reads once; ::the card draws a leading ticket once; ::the 60-char cap counts what is left after the ticket; ::… stays as written; ::a card created from a plan carries the ticket from its first draw; tests/lane-switch.test.ts::the current step's ticket leads its text, the tick a… — not asserted: head naming mod unasserted
 - ✅ a lane's coordinator writes its card: tilde and a wing the lanes they run, 🦉 clio any — one exception: the pointer's forward move from a linked codie's plan step, still written by that coordinator's stash (FRM-767:W1)
   - given a lane, then one rule says who runs it, for the opener, the op, the plan's and codie's moves and dima's steers alike: the live `coordinator` on its codie's record, which a takeover moves; with no live tilde the clio that dispatched it, main when tilde did; with no record the card's maker; a gone wing's card is main's to move
   - and a codie or a sixth sense on that lane stays refused
@@ -1343,32 +1353,32 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given a card that had a member and whose every step is done, when no live session is linked to it or recorded in its lane for a minute, then it ends by itself (FRM-784:W13)
   - proof: tests/lane-switch.test.ts::a lane plan moves the pair on once its ticket is all done (+6 near misses); ::a held next step moves no record, and a failed move is tried again after a minute; ::a finished glide card ends once its members are gone for a minute (+4 that stay); ::a finished glide card whose codie is back within the minute stays; ::a pair sent back to a done ticket stays there through a note and a new step in the plan, and goes on at the next tick; ::a card that ended with its plan finished comes back once the plan holds an open step; ::a card ended with a step written since the last poll opens none again; not asserted: a tick and a dispatch back within one poll, about 4 s, read as the tick after it
 - ✅ a dispatch opens its lane's card, with no glide call (FRM-602)
-  - given `x lane dispatch <ids> --session <sid> --lane <lane> --apply` wrote a live codie's record with that lane, then at 🦉 clio's next poll the board holds one card: its title «<scope> — <what>» from `x lane show` (the ticket's title past its scope prefix, FRM-649), the plan's first heading only when the record names none, its steps those of `~/.local/state/x/lanes/<lane>/lane-plan.md`, its codie linked; with that file not written yet the card holds one step, «the lane plan» with the dispatched ticket, no «plan file gone» mark, until the file's steps take its place (FRM-783)
+  - given `x lane dispatch <ids> --session <sid> --lane <lane> --apply` wrote a live codie's record with that lane, then at 🦉 clio's next poll the deck holds one card: its title «<scope> — <what>» from `x lane show` (the ticket's title past its scope prefix, FRM-649), the plan's first heading only when the record names none, its steps those of `~/.local/state/x/lanes/<lane>/lane-plan.md`, its codie linked; with that file not written yet the card holds one step, «the lane plan» with the dispatched ticket, no «plan file gone» mark, until the file's steps take its place (FRM-783)
   - and the record is read once per change of the lane's records in x's thread store (a dispatch, a sixth sense recorded later), never each poll, a failed read tried again next poll; that read retitles the open card, so a title clio gave it by hand stands until the records change, and the sixth sense the record names joins beside the codie once it runs (FRM-649, FRM-616:W36–W38)
   - and a second dispatch into the lane keeps that one card and links the newest live codie dispatched into it, whichever coordinator sent it, and that codie's coordinator runs the card, until the codie goes on to another lane (FRM-767), the link steady across polls while the first codie lives on; a lane whose card was ended with a step left opens none again, and one that ended with every step done gets a new card once the plan holds an open step that is not held; the end reads the plan first, so a tick or a step of the same moment counts (FRM-784)
   - and the lane's coordinator opens it: tilde's lane in tilde's session, a wing's in that wing's, its runner set, never in main's while tilde lives; a record with no `dispatchedBy`, as a summon writes, opens nothing; proof: tests/lane-card.test.ts::a lane tilde dispatched opens its card in her session, codie linked, and she edits and ends it
   - and a card the op refuses is told once in the log, never dropped in silence; not asserted: the log line
   - and a live hand card linked to a codie dispatched into the lane, a resummoned one's older self included, is the lane's card, the newest of two, whoever opened it: once the dispatch is newer than the last `create`, `edit` or `step` of hers it takes the dispatch's title (FRM-783), and the plan too when its every step carries a ticket; an older dispatch leaves it a hand card, and opens none beside it (FRM-527:W139); proof: tests/lane-card.test.ts::a dispatch and a hand card her last move older takes the plan and the dispatch's title (+ each act newer, a cleared id, an older codie, another codie, another plan, two, ended, one a wing opened)
   - and a plan card linked to the lane's older codie ends once a live hand card links the newer one, so a resummon's overlap leaves one card; her move that lands while x reads the plan is read before the take, so the card stays hers; proof: tests/lane-card.test.ts::the older codie's card ends once a hand card links the newer one (+ her move landing while x reads the plan)
-  - given a codie whose card is open, when it is dispatched into another lane, then the new lane's card takes the old one's place and the old one ends, kept in the file, so the board holds one open card a coder (FRM-783:W3); its open steps, its plan file and dima's steer on it are told once in the coordinator's next turn; a lane another live codie still runs keeps its card, asked again on the records as the lanes lock holds them, and so does a card made since the dispatch; proof: tests/lane-switch.test.ts::a coder dispatched on another lane (+ takes the old card's place, linked before a /clear too, leaves the old lane to its other codie, leaves a card made since); ::an old card whose lane another codie enters as the lanes lock is taken stays open
+  - given a codie whose card is open, when it is dispatched into another lane, then the new lane's card takes the old one's place and the old one ends, kept in the file, so the deck holds one open card a coder (FRM-783:W3); its open steps, its plan file and dima's steer on it are told once in the coordinator's next turn; a lane another live codie still runs keeps its card, asked again on the records as the lanes lock holds them, and so does a card made since the dispatch; proof: tests/lane-switch.test.ts::a coder dispatched on another lane (+ takes the old card's place, linked before a /clear too, leaves the old lane to its other codie, leaves a card made since); ::an old card whose lane another codie enters as the lanes lock is taken stays open
   - and a codie gone from the registry, a record with no lane, a lane with neither a plan file nor a ticket, or a session that is no clio opens nothing
   - proof: tests/lane-card.test.ts::a live codie dispatched into a lane with a plan opens its card on the next poll, codie linked; ::a dispatch opens no card for a gone codie or a record with no lane, and one with no plan yet opens on the plan as its step; ::a session that is not the coordinator opens no card from a dispatch; ::a second dispatch into the lane keeps one card and links its codie; ::a card clio opened by hand on the plan gets no second one from the dispatch; ::a lane whose card clio ended opens no new card while its codie lives on; ::a lane a wing dispatched opens in that wing's session as its card, never in main's; ::a wing opens the card of a lane it dispatched, its runner set; ::a codie a summon recorded with a lane but no dispatching clio opens no card; ::a dispatched lane's card reads «<scope> — <what>» from x lane show, the heading only when the record has none; ::a lane's next dispatch retitles its open card from the record; ::the sixth sense x lane show names joins the card beside the codie, once it runs
 - ✅ a wing writes the card of a lane it runs (FRM-504)
-  - given a session titled «🦉 clio (side)» or «🦉🪽 clio: wing <N>», with a chair on the board, then `glide` `create` writes a card stamped with its name, and every other act writes that card and any of a lane it runs; a card of another lane is refused, naming it, and it stands; 🦉 clio still writes any card, and its stale nag skips a wing's card, whose turn count is another thread's
+  - given a session titled «🦉 clio (side)» or «🦉🪽 clio: wing <N>», with a chair on the deck, then `glide` `create` writes a card stamped with its name, and every other act writes that card and any of a lane it runs; a card of another lane is refused, naming it, and it stands; 🦉 clio still writes any card, and its stale nag skips a wing's card, whose turn count is another thread's
   - and a codie, a fork or a name that only holds those words stays refused; only this door opens, every other coordinator part stays on 🦉 clio
   - and a second card naming a live card's plan is refused, `~/` and absolute reading as one path
   - and a write works its change out from the file as the lock holds it, never from a read before it: a peer's new card survives with its own id, a card ended there stays ended, and a title a peer wrote on the same card stays beside the poll's move (FRM-703 H9; proof: tests/lanes-shelf.test.ts::two lanes created at once keep both cards, each its own id; tests/lane-steps.test.ts::a title written on the same card while a plan poll reads survives the poll)
-  - proof: tests/lane-steps.test.ts::a card a wing creates while a plan poll reads survives the poll; ::a card ended while a plan poll reads stays ended; ::a card ended while a codie step is read stays ended; ::a second card naming one plan by another spelling is refused; tests/lane.test.ts::a wing writes a card it created; ::a wing is refused on a card it does not run, naming the card; ::stays refused: …; tests/board.test.ts::a numbered wing has a chair on the board
+  - proof: tests/lane-steps.test.ts::a card a wing creates while a plan poll reads survives the poll; ::a card ended while a plan poll reads stays ended; ::a card ended while a codie step is read stays ended; ::a second card naming one plan by another spelling is refused; tests/lane.test.ts::a wing writes a card it created; ::a wing is refused on a card it does not run, naming the card; ::stays refused: …; tests/deck.test.ts::a numbered wing has a chair on the deck
 - ✅ a lane survives a reload, a compaction and a restart, and ends by act `end` or once its members are gone
-  - given a lane, then it lives in `~/.claude/shelf/lanes.json`, every act in its history with the time; a fresh start and each poll of an open board read it back, an ended lane never comes back
+  - given a lane, then it lives in `~/.claude/shelf/lanes.json`, every act in its history with the time; a fresh start and each poll of an open deck read it back, an ended lane never comes back
   - given a lanes file that is there and would not read (torn, empty, no lanes in it, a refused read), then no write touches it and `glide` answers «the lanes file is there but would not read, so nothing was written over it»; only a file that is not there starts empty; every write is a temp file beside it, moved over it (dima's o6, 25 Nov), its read, merge and write under the lock dir `lanes.json.lock` every session takes, the joins' rule (a live writer's waited out up to 2 s, then the write is refused naming the lock; one older than 30 s is a crash's, broken), so a lane another session writes meanwhile stays (FRM-703 H9; proof: tests/lanes-shelf.test.ts::a lane another session writes during this write stays in the file; ::a lanes lock another session never gives back refuses the write, the file untouched); proof: tests/lane.test.ts::a lanes file that would not read, a torn one … (+ an empty one, one with no lanes); ::a lanes file whose reads are refused after 0 … (+ after 1); ::a lanes write that did not land is refused, naming why; tests/lane-steps.test.ts::a move whose write did not land keeps dima's steer and tells no move …; ::two glide steps at once both land; tests/lane.test.ts::the lanes file is written whole … — held by reading: an `exists` the host refuses is read as «there»
   - and a card ended more than a week ago moves to `~/.claude/shelf/lanes-archive.json` (`{ lanes }`, written whole) at the next write of the lanes file, the archive first, so the card is always in one of the two; the newest card stays at any age since the next id counts from it, and an archive that is there but would not read moves nothing (FRM-743; proof: tests/lanes-shelf.test.ts::ended cards past a week move to the archive at the next write, the open ones show as before and the next id is new; ::the newest card stays in the file whatever its age; ::an archive that will not read moves nothing out of the lanes file)
   - and every write of the lanes file, the usage window, the project's `settings.json` compaction point, the operator override and crow's relay lands whole: written aside, then moved over its name, so a write that stops halfway leaves the old file for a reader (FRM-743; proof: tests/lanes-shelf.test.ts::a lanes write that stops halfway leaves the old whole file; tests/meters.test.ts::a usage file write that stops halfway leaves the old whole file; ::a compaction point write that stops halfway leaves the project's settings.json whole; tests/operator-override.test.ts::a 🔓 write that stops halfway leaves the old whole store)
-  - and each card there carries `done`, its ticked steps, derived at every write: x-herdr-orbit's count and bar draw done of all, never the pointer (FRM-656: card l96 read 49/116 with 115 ticked); proof: tests/lane-steps.test.ts::the card the deck draws carries its ticked steps, never the pointer; not asserted: the deck's own draw of it, x-herdr-orbit's tests (the herdr lane's)
-  - when the last step checks, then the finished lane stays on every board, all done, across turn ends, until act `end` takes it off, or its members are gone (the plan's step entry above), and the file records `endedAt`
+  - and each card there carries `done`, its ticked steps, derived at every write: x-herdr-orbit's count and bar draw done of all, never the pointer (FRM-656: card l96 read 49/116 with 115 ticked); proof: tests/lane-steps.test.ts::the card the deck draws carries its ticked steps, never the pointer; not asserted: herdr's own draw of it, x-herdr-orbit's tests (the herdr lane's)
+  - when the last step checks, then the finished lane stays on every deck, all done, across turn ends, until act `end` takes it off, or its members are gone (the plan's step entry above), and the file records `endedAt`
   - decision: no end while a member lives, nor for a card that never had one — dima's o57 over the critic's «gone one turn later» (dima, 18:18); a card whose members are gone ends by itself since his «vellum's glide is done, so why is it still listed?» (FRM-784:W13)
   - decision: global, one file, written by clio, and by tilde or a wing on a lane it runs — dima keeps only her thread open and wants every lane there (grill 2, 2026-10-11)
-  - proof: tests/lane-board.test.ts::a lane reads back whole from the shelf file at a fresh start; ::a finished lane stays, all done, across turn ends until the end call; ::an ended lane never comes back at a fresh start
+  - proof: tests/lane-deck.test.ts::a lane reads back whole from the shelf file at a fresh start; ::a finished lane stays, all done, across turn ends until the end call; ::an ended lane never comes back at a fresh start
 - ✅ a lane that moved nothing for 8 of clio's turns reads stale
   - given the pointer and the done flags unmoved for 8 of clio's turns, then her next prompt carries «lane <id> «…» moved nothing for n of your turns, stale»; a step that moves nothing keeps the count; no other session nags; with no lane, no lane text
   - decision: 8, not phases' 3 — a lane step spans many turns
@@ -1387,11 +1397,11 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - when unfolded, then each ask shows as a view: the bold id and text, the bold `➡️ pick` on its own line and its link when it has one, with no 🛎️ tick, 🔁 replay, 🔊 or steer: the member's ask itself sits on dima's orbit under its thread's name, where he ticks it (FRM-643, FRM-729:W3)
   - and a member renamed after its link, a dispatch's retitle to its next ticket included, keeps its asks on the card: the card reads it by the session id its link was given, followed through its /clears, else by the name it keeps (FRM-617)
   - decision: the lane draws orbit's own ask card with its controls left out, never a smaller copy (FRM-643: one door per ask, dima's o67); the subcards stay folded, the head names the role (dima's o4, o5, o10, 20:46); a compact line per ask under the current step was tried and dropped as cramped (dima, 19:45)
-  - and the board's top draws a strip while a live clio's own orbit asks wait on dima, an ask he marked not counted: `🙋 2 asks wait for you · 🦉 clio 2`, an amber border, a row of air before the sessions card; a press scrolls to this board's orbit for its own clio, else to the sessions card; a member's asks never count there, they show only on its lane card (FRM-643, dima's 12:54 «ok»); at 0 asks or with 🪐 orbit off it is gone
-  - proof: tests/lane-board.test.ts::a codie subcard sits above a sixth sense subcard / the board's top strip counts the clio's own open asks, a marked one not counted, never a member's / a member's asks alone draw no strip / unfolded, a subcard draws the member's asks as a view: line and pick, no tick, replay, sound or steer / a member renamed after its link still shows its asks on the card — not asserted: the strip member's press scrolling the board (the harness raises no ui.scroll)
+  - and the deck's top draws a strip while a live clio's own orbit asks wait on dima, an ask he marked not counted: `🙋 2 asks wait for you · 🦉 clio 2`, an amber border, a row of air before the sessions card; a press scrolls to this deck's orbit for its own clio, else to the sessions card; a member's asks never count there, they show only on its lane card (FRM-643, dima's 12:54 «ok»); at 0 asks or with 🪐 orbit off it is gone
+  - proof: tests/lane-deck.test.ts::a codie subcard sits above a sixth sense subcard / the deck's top strip counts the clio's own open asks, a marked one not counted, never a member's / a member's asks alone draw no strip / unfolded, a subcard draws the member's asks as a view: line and pick, no tick, replay, sound or steer / a member renamed after its link still shows its asks on the card — not asserted: the strip member's press scrolling the deck (the harness raises no ui.scroll)
 - ✅ an ask reads in 3 lines: its line, the `➡️ pick` on its own, then 🛎️ tick, 🔁 replay, 🔊 and the steer
   - decision: the buttons never share the pick's line — exit 4's «one row» misread the 19:31 shot (dima, 20:23)
-  - proof: tests/lane-board.test.ts::an ask's buttons sit on the line under its pick, never beside it
+  - proof: tests/lane-deck.test.ts::an ask's buttons sit on the line under its pick, never beside it
 
 ## ❄️ a cold send — a message to a cold thread comes back (FRM-784)
 
@@ -1412,7 +1422,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 ## the round count — a chunk's cap of 3 rounds with a P0 or P1, kept by the mod (FRM-504)
 
 - ✅ codie's rounds count in one shelf file, so a compact or a reload loses nothing
-  - makes: `~/.claude/shelf/lane-rounds.json`, `{ rounds: { "<lane> | <ticket>[ slice <n>]": { at, clean?, count, severe?, shas, unknown? } }, v: 1 }`, written only by x-mod-stash, whole or not at all, under the lock dir `lane-rounds.json.lock`, the joins' rule (a live writer's waited out up to 2 s, one older than 30 s is a crash's, broken); clio's compact carry and the board read it, and no hook reads the mod's private store for a round
+  - makes: `~/.claude/shelf/lane-rounds.json`, `{ rounds: { "<lane> | <ticket>[ slice <n>]": { at, clean?, count, severe?, shas, unknown? } }, v: 1 }`, written only by x-mod-stash, whole or not at all, under the lock dir `lane-rounds.json.lock`, the joins' rule (a live writer's waited out up to 2 s, one older than 30 s is a crash's, broken); clio's compact carry and the deck read it, and no hook reads the mod's private store for a round
   - given a thread whose record in x's thread store (`~/.claude/shelf/threads.json`, by its session id) names it a codie, its send to anyone but the coordinator, opening `round N`, with the first sha on that line whatever sits between («round 4, final, on <sha>»), (a ticket id, `#n`, `slice NN` or a lettered `slice 6b`, `coder:`, `sixth sense,`, `final` or a tag may lead it), then its sha joins its lane's entry in the file; the count is the larger of the number sent and the last + 1, and `final on <sha>` is round 1; a «round 1» on a new sha opens its key fresh only once its count is past the cap, its old shas kept for a resend (FRM-656: herdr lane 2's leftover count of 8), and under the cap it counts on, so a codie numbering every round 1 still reaches it; a bare «final on <sha>» never opens one fresh; so a codie that sends «round 1» past the cap restarts its count, and a loop of them escalates every 4th round, never each one (clio's pick, sixth sense round 2 on b68d3765)
   - and the chunk is the one the round's first line names: a ticket paired with its slice («FRM-638 slice 5», a lettered «slice 6b» its own chunk, FRM-656) or in the lead, else the first ticket in the brackets right after the sha («round 2 on <sha> (FRM-582, on origin)», FRM-727: herdr lane 3's four chunks under one record read a false «round 4»), else, for a round past 1 or a «final» naming neither ticket nor slice, the lane's key counted last since the codie's dispatch («round 3 on <sha> (on origin)» after FRM-582's round 2, a false «round 6 … 5 unknown» on the record's FRM-654 at 18:06), else x's lane record's ticket, with the line's lone `slice <n>` joining the lane's latest key of that slice only when the line names no ticket; a line naming no slice counts on the slice the lane plan is on (`~/.local/state/x/lanes/<lane>/lane-plan.md`, read when the round lands): the first open, greenlit step of its ticket, by its place in the plan, as `<lane> | <ticket> slice <n>`, its rounds counted from 1 whatever number the line sends, so each step opens a fresh count; a step of another ticket keys nothing, and no plan, a plan with no open step of the ticket or one x cannot read keeps the ticket key (FRM-727 round 2: five round-cap escalates on one key across FRM-591's slices); a ticket the line only mentions («fixes the FRM-617 regression») keys nothing; a next chunk starts at 1; no ticket from either counts nothing and tells the sender to resend (FRM-649: a plan's leftover step read «round 9»; herdr lane 2's slices 4 and 5 counted as one under a trailing record)
   - given a ticket held in two or more slices, then its rounds that named a P0 or P1 are added up over all of them against a cap of 9, and past it such a round tells the coordinator «all its slices»; a round that named neither never raises it, and a key written before `severe` counts none (FRM-729; proof: tests/rounds.test.ts::four slices of three rounds each … (3 rows), tests/rounds-keys.test.ts::a ticket's slices under their own caps …)
@@ -1442,17 +1452,17 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - decision: held out of FRM-504 (clio 20:08): a retitle mid-lane strands what keys on the old name. the glide subcard's asks read the linked id since FRM-617; the held store keys on the session id since FRM-617's round 1, a /clear's held list moved to its new id, so a retitle while a message waits strands nothing. the probe stands: a hook's `sessionTitle` on UserPromptSubmit moves cc's registry name, a `--bg` member's too (2026-11-13)
 - and a `stash.rounds` switch off counts nothing, sends nothing and draws no line; proof: tests/quiet.test.ts::🎛️ rounds switched off: no count, no coordinator line, tests/switches.test.ts
 
-## spawn hints — the board's name flag only
+## spawn hints — the deck's name flag only
 
 - decision: no spawn-time hints — the chore-helper word match and the short general-purpose brief warning are gone, with their `agent.spawn` toast: 0 for 1 on its first real fire, and a toast never reaches the session it corrects (dima, 2026-10-05)
-- ✅ the board marks a background session named off the fleet pattern
+- ✅ the deck marks a background session named off the fleet pattern
   - given a background session with no role in x's thread store (FRM-570 rule 9: the record by session id, never a name pattern), nor clio, a wing or a standing member
-  - when the board lists it
+  - when the deck lists it
   - then its row carries ⚠ beside the name; the pattern lives here, since the pane draws no hover card
   - given a background session named as a standing member alone, badge or not («🐦‍⬛ crow»)
   - then no ⚠ — its fixed name is the pattern (dima, 2026-10-09, FRM-357)
-  - decision: on the board, not at summon — a `--bg` codie starts through Bash, and `agent.spawn` sees only Agent-tool subagents
-  - proof: tests/board.test.ts::the board marks a background session named off the fleet pattern; ::a cold row off the fleet pattern keeps ⚠, never ❄️ — not asserted: standing-member no-⚠ only via helga-sidecar test
+  - decision: on the deck, not at summon — a `--bg` codie starts through Bash, and `agent.spawn` sees only Agent-tool subagents
+  - proof: tests/deck.test.ts::the deck marks a background session named off the fleet pattern; ::a cold row off the fleet pattern keeps ⚠, never ❄️ — not asserted: standing-member no-⚠ only via helga-sidecar test
 
 
 ## 📊 the turn log — one row per turn, for `x fleet stats` (FRM-639)

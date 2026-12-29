@@ -24,7 +24,11 @@ type ledgerLine struct {
 	HeldAt  int64  `json:"heldAt"`
 	Tag     string `json:"tag"`
 	// the receiving session and its registry name: a /clear moves a thread to a new id, and the name joins its files
-	To      string `json:"to"`
+	To string `json:"to"`
+	// the sender's lane, ticket and role as it was sent, the receiver's lane and ticket when the sender runs none: a sender gone since still counts
+	Lane    string `json:"lane"`
+	Ticket  string `json:"ticket"`
+	Role    string `json:"role"`
 	ToName  string `json:"toName"`
 	Verdict string `json:"verdict"`
 	// the session a line joined from another file addressed, set by threadLedger; empty on the reader's own file
@@ -57,10 +61,12 @@ func laneMembers(ticket string, records []thread) *laneSenders {
 			}
 		}
 	}
+	// a lane works on several tickets at once, so a member of it on another ticket is its member too
+	lanes := lanesOf(ticket, records)
 	// the lane's coordinator speaks for the lane too: its record holds no ticket, only its label in the members'
 	coordinators := map[string]bool{}
 	for _, t := range records {
-		if t.Ticket != ticket {
+		if t.Ticket != ticket && !lanes[t.Lane] {
 			continue
 		}
 		add(t)
@@ -300,30 +306,52 @@ func unreadCheck(merger, ticket string, isLanded bool, now time.Time) mergeCheck
 		c.Detail = "the thread store did not read (" + err.Error() + "), so the lane coordinator's unread messages cannot be read"
 		return c
 	}
-	records := append(stored.Threads, threads...)
+	return unreadIn(ledgerDir(), statsDir(), merger, ticket, isLanded, append(stored.Threads, threads...), threads, now)
+}
+
+// unreadIn asks it of the records given, `threads` the live ones of them
+func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, threads []thread, now time.Time) mergeCheck {
+	c := mergeCheck{Name: "unread"}
+	landing := ticket
+	ticket, records = laneOnRecord(ticket, merger, records)
 	reads, gone := unreadSessions(merger, ticket, records, threads)
 	if gone != "" {
 		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
 		return c
 	}
-	var said, left []string
-	members := laneMembers(ticket, records)
+	judge := newHoldJudge(landing, ticket, reads, records, threads)
+	var said, left, passed []string
+	members, start := laneMembers(ticket, records), laneStart(ticket, records)
 	for _, u := range reads {
 		sid := u.sid
-		waiting, err := unreadOf(ledgerDir(), statsDir(), u, members, now)
+		waiting, err := unreadOf(ledger, events, u, members, now)
 		if err != nil {
 			c.Detail = err.Error() + ", so unread messages cannot be read"
 			return c
 		}
 		for _, l := range waiting {
-			who := cmp.Or(l.Tag, "a message") + " from " + cmp.Or(l.From, l.FromSid, "an unnamed sender")
 			// a lane whose members moved on has none to name: a message held for a stopped session can never be read
 			if isLanded && ticket != "" && members == nil && u.reader == sid && l.receiver != "" && l.receiver != sid && !u.live[l.receiver] {
-				left = append(left, fmt.Sprintf("%s at %s to %s", who, time.UnixMilli(l.At).Format("2006-01-02 15:04"), l.receiver[:min(8, len(l.receiver))]))
+				left = append(left, l.said("2006-01-02 15:04")+" to "+l.receiver[:min(8, len(l.receiver))])
 				continue
 			}
-			said = append(said, fmt.Sprintf("%s at %s to %s", who, time.UnixMilli(l.At).Format("15:04"), sid[:min(8, len(sid))]))
+			switch {
+			// a hold too: an answer on its way when the hold came in was no answer to it
+			case l.holdsBack(start):
+				said = append(said, l.said("15:04")+" to "+sid[:min(8, len(sid))])
+			default:
+				passed = append(passed, l.said("2006-01-02 15:04"))
+			}
 		}
+	}
+	holds, err := judge.standing(ledger, events, now)
+	if err != nil {
+		c.Detail = err.Error() + ", so a hold on this lane cannot be read"
+		return c
+	}
+	if len(holds) > 0 {
+		c.Detail = holdsSaid(holds)
+		return c
 	}
 	if len(said) > 0 {
 		c.Detail = "unread: " + strings.Join(said, "; ") + ": end a turn in that session to read it, then run this again"
@@ -332,6 +360,9 @@ func unreadCheck(merger, ticket string, isLanded bool, now time.Time) mergeCheck
 	c.OK, c.Detail = true, "no unread message"
 	if len(left) > 0 {
 		c.Detail += "; left for a stopped session: " + strings.Join(left, "; ")
+	}
+	if len(passed) > 0 {
+		c.Detail += " that holds it back; still unread: " + strings.Join(passed, "; ")
 	}
 	return c
 }

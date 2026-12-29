@@ -1,4 +1,4 @@
-// 👀 crow's tips for dima, kept where herdr's bar and cc's board read them: the newest three of a day, plain words
+// 👀 crow's tips for dima, kept where herdr's bar and cc's deck read them: the newest three of a day, plain words
 // (FRM-809). `bun tips.ts` writes them once from her notes
 
 import {

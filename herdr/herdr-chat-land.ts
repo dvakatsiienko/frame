@@ -13,13 +13,33 @@ const DRAW_LOOK_MS = 100;
  * why the chat can't land now, in words that fit the ask, or null
  * @param fleet `herdr-state/fleet.json`, where 💨 stands: by his own press he is away, by the Mac's clock he may not be
  * @param assertions what `pmset -g assertions` prints: an open microphone holds `audio-in`, as Wispr's does while he talks
+ * @param programOf the program a pid runs, as `ps` names it
  */
-export function holdReason({ assertions, fleet, load }: Seen) {
+export function holdReason({ assertions, fleet, load, programOf }: Seen) {
   if (isAwayByHand(fleet)) return null;
-  if (/^\s*Resources:.*\baudio-in\b/m.test(assertions ?? ''))
-    return 'you are dictating';
+  if (isMicrophoneHeld(assertions ?? '', programOf)) return 'you are dictating';
 
   return load > BUSY_LOAD ? `the Mac is busy (load ${ Math.round(load) })` : null;
+}
+
+/**
+ * a holder of `audio-in` that nothing here can name counts as his voice. one is known not to be: macOS's screen recorder,
+ * which taps the Mac's own sound while he watches it from another screen (29 Dec, his iPad)
+ */
+function isMicrophoneHeld(assertions: string, programOf: Seen[ 'programOf' ]) {
+  return assertions
+    .split(/^(?=\s*pid \d+\()/m)
+    .filter((held) => /^\s*Resources:.*\baudio-in\b/m.test(held))
+    .some((held) => {
+      const pid = /^\s*Created for PID: (\d+)\./m.exec(held)?.[ 1 ];
+
+      return !(
+        held.includes('named: "com.apple.audio.AudioTap-') &&
+        /^\s*Resources: audio-in [\dA-F-]{36}\s*$/m.test(held) &&
+        pid &&
+        programOf(pid) === '/usr/libexec/replayd'
+      );
+    });
 }
 
 function isAwayByHand(fleet: string | null) {
@@ -73,7 +93,12 @@ export async function seeChatDraw(world: Clock & ChatWindow) {
   return (await isDrawnSince(again)) ? 'reloaded' : 'bare';
 }
 
-type Seen = { assertions: string | null; fleet: string | null; load: number };
+type Seen = {
+  assertions: string | null;
+  fleet:      string | null;
+  load:       number;
+  programOf:  (pid: string) => string | null;
+};
 type Clock = { now: () => number; sleep: (ms: number) => Promise<unknown> };
 type ChatWindow = {
   /** when the chat last drew a thread whole after a start, by its own stamp */

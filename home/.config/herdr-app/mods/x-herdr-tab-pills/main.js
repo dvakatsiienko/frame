@@ -4,9 +4,11 @@
 // `colors` block sets `chrome`, `selected` and `input` for the tray, the shown pill and its edge), a × that asks before
 // it ends something, no window buttons, no palette button, no + (it lives in x-herdr-chat-header).
 
+import { readdir } from 'fs/promises';
 import { h_flex, TextView } from 'gpui-base';
 import { div, image, svg, View } from 'gpui-kit';
 import {
+  appHome,
   closeOverlay,
   focused,
   hc,
@@ -22,7 +24,7 @@ import {
   theme,
 } from 'herdr';
 
-import { banner, lineTrout } from './banner.js';
+import { banner, hasBlender, lineTrout } from './banner.js';
 import { askDialog } from './close-ask.js';
 import {
   closePressAfter,
@@ -41,7 +43,13 @@ import { groundFollow } from './ground.js';
 import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
 import { leadEmoji } from './lead-emoji.js';
-import { cornerStrip, keyHint, stateColor, stateStrip } from './parts.js';
+import {
+  cornerStrip,
+  isUnlit,
+  keyHint,
+  stateColor,
+  stateStrip,
+} from './parts.js';
 import { Picker } from './picker.js';
 import {
   ASK_CONTEXT,
@@ -63,6 +71,7 @@ import { SETTINGS_DIR, SETTINGS_FILE } from './shelf-paths.js';
 import { tabDrops } from './tab-drops.js';
 import { tabItems } from './tab-menu.js';
 import {
+  bannerIn,
   CARD_WIDTHS,
   tabEmojiIn,
   tabLookIn,
@@ -90,11 +99,11 @@ function folder(cwd) {
       : cwd;
 }
 
-// The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says working, blocked or done.
-/** @param {Theme} t @param {PaneInfo | undefined} p @param {string} state */
+// The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says its thread's state.
+/** @param {Theme} t @param {PaneInfo | undefined} p @param {string | null} state */
 function tile(t, p, state) {
   const g = p?.program;
-  const dot = state === 'idle' ? null : stateColor(t, state);
+  const dot = isUnlit(t, state) ? null : stateColor(t, state);
 
   return div()
     .relative()
@@ -262,7 +271,9 @@ export default class TabPills extends View {
     const pill = (c, i) => {
       const p = leadPane(all, c.id);
       const state = tabState(
-        p ? [{ address: p.terminal, status: p.status }] : [],
+        all
+          .filter((x) => x.tab === c.id)
+          .map((x) => ({ address: x.terminal, status: x.status })),
         shared(THREADS_KEY),
         /** @type {Record<string, number> | null} */ (shared(PIDS_KEY)),
         Date.now(),
@@ -521,7 +532,7 @@ export default class TabPills extends View {
             .cursor_pointer()
             // this mod's own overlay (mod.json) is the picker
             .on_click(() => run('mod.open', { name: 'x-herdr-tab-pills' }))
-            .child(banner(t)),
+            .child(banner(t, this.isBlender)),
         )
         .when(isTabsHidden, (el) => el.child(this.focusedThread(t)))
         .when(!isTabsHidden, (el) =>
@@ -676,6 +687,8 @@ export default class TabPills extends View {
     this.tabEmoji = 'drawn';
     /** @type {import('./tab-status.js').TabSize} */
     this.tabSize = 'hug';
+    // his «logo» row says Blender and both its pictures are there
+    this.isBlender = true;
     onFolderChange(cx, `${ home() }/${ SETTINGS_DIR }`, async (cx) => {
       const text = await readTextFile(`${ home() }/${ SETTINGS_FILE }`).catch(
         () => /** @type {string | null} */ (null),
@@ -684,16 +697,23 @@ export default class TabPills extends View {
       const look = tabLookIn(text);
       const emoji = tabEmojiIn(text);
       const size = tabSizeIn(text);
+      const isBlender =
+        bannerIn(text) === 'blender' &&
+        hasBlender(
+          await readdir(`${ appHome() }/mods/x-herdr-tab-pills`).catch(() => []),
+        );
       if (
         status !== this.tabStatus ||
         look !== this.tabLook ||
         emoji !== this.tabEmoji ||
-        size !== this.tabSize
+        size !== this.tabSize ||
+        isBlender !== this.isBlender
       ) {
         this.tabStatus = status;
         this.tabLook = look;
         this.tabEmoji = emoji;
         this.tabSize = size;
+        this.isBlender = isBlender;
         cx.notify();
       }
     });

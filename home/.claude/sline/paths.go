@@ -30,17 +30,11 @@ func settingsPath() string { return claudeHome("settings.json") }
 // sessionsDir maps session ids to the names peers address.
 func sessionsDir() string { return claudeHome("sessions") }
 
-// focusPath is per session id, so parallel sessions never fight over one file.
-func focusPath(sessionID string) string { return claudeHome("focus", sessionID+".json") }
-
 // handoffsDir is the CST store every handoff frontend shares.
 func handoffsDir() string { return claudeHome("shelf", "handoffs") }
 
 // outputStylesDir holds every style file — the peers of whichever one is active.
 func outputStylesDir() string { return claudeHome("output-styles") }
-
-// statusCachePath is written by shelf/hooks/sline-status-fetch.sh and only ever read here.
-func statusCachePath() string { return claudeHome("focus", "status-cache.json") }
 
 // outputStylePath resolves a style to its markdown source. Callers pass the bare
 // style name as rendered ("ELI5"); "output-" is this repo's filing prefix on

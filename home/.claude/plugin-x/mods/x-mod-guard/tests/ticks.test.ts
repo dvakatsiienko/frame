@@ -263,7 +263,7 @@ for (const [ how, pressedAt, presses, runs ] of [
     1,
   ],
   [ 'another ask taken back', NOW - 9, [[ 'o2', 'untick', -5 ]], 1 ],
-  [ 'ticked on the board after an untick', NOW, [[ 'o1', 'untick', -5 ]], 1 ],
+  [ 'ticked on the deck after an untick', NOW, [[ 'o1', 'untick', -5 ]], 1 ],
   [ 'taken back after its turn ended', undefined, [[ 'o1', 'untick', 0 ]], 0 ],
   [ 'an untick from before the tick', undefined, [[ 'o1', 'untick', -5 ]], 1 ],
 ] as const)

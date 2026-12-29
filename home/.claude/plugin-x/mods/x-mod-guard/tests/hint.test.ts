@@ -62,6 +62,88 @@ test('a chain already in the background gets no hint', async ($, on) => {
   expect(chainHint(r.context)).toHaveLength(0);
 });
 
+const waitHint = (context: readonly string[] | undefined) =>
+  (context ?? []).filter((l) => l.includes('holds the session on another job'));
+
+for (const typed of [
+  "sed -n 425,500p a.mjs; until ! pgrep -f 'kit.sh canvas 5401' >/dev/null; do sleep 3; done; tail -22 b8a3ewdj0.output",
+  'while [ "$(wc -l < $S/kit88/sum.txt)" -lt 60 ] && [ $SECONDS -lt 100 ]; do sleep 5; done; wc -l < $S/kit88/sum.txt',
+  'while kill -0 4242 2>/dev/null; do sleep 2; done',
+  'until [[ -s out.txt && $SECONDS -gt 5 ]]; do sleep 1; done',
+  'while [[ $SECONDS -lt 100 && ! -s out.txt ]]; do sleep 5; done',
+  'until (( $(wc -l < out.txt) >= 60 )); do sleep 5; done',
+  'end=9; while (( $(date +%s) < end )); do if grep -q finished o.txt; then break; fi; sleep 5; done',
+  'while true; do s=$(gh run view 12 --json status -q .status); [ "$s" = completed ] && break; sleep 20; done',
+  'bash -c "until test -f out.txt; do sleep 1; done"',
+  "until [ -f o ]; do sleep 1; done; git commit -m 'fix (for x) & y'",
+  'for i in $(seq 30); do grep -q x o && exit 0; sleep 5; done',
+  "until sed -n '$p' out.txt | grep -q end; do sleep 5; done",
+  'for i in $(seq 1 55); do grep -q "exited with code" $O && break; sleep 5; done',
+  '(bun work.ts > o.txt; echo end >> o.txt) & until grep -q end o.txt; do sleep 2; done',
+  'while :; do s=$(gh run view 1 --jq .status); case "$s" in completed*) echo ok; break ;; esac; sleep 30; done',
+  'until false; do case $(cat o) in (a|b) exit ;; *) sleep 5 ;; esac; done',
+  'until x gh pr 5 | grep -q MERGED; do sleep 30; done',
+] as const)
+  test(`a foreground loop that waits on another job runs with one hint: ${ typed }`, async ($, on) => {
+    const w = world(on);
+    const first = await bash($, typed);
+    const second = await bash($, typed);
+    expect([
+      w.ran,
+      waitHint(first.context).length,
+      waitHint(second.context).length,
+    ]).toEqual([[ typed, typed ], 1, 0 ]);
+  });
+
+for (const typed of [
+  'sleep 5; tail -3 out.txt',
+  'until curl -sf -o /dev/null localhost:3020; do sleep 0.3; done',
+  'while [ -s queue.txt ]; do bun work.ts; sleep 1; done',
+  'while kill -0 42; do date >> seen.txt; sleep 1; done',
+  'while pgrep x; do kill 42; sleep 1; done',
+  "while grep -q a a.txt; do sed -i '' 1d a.txt; sleep 1; done",
+  'for f in a.txt b.txt; do cat $f; sleep 1; done',
+  'for i in $(seq 5); do bun work.ts $i && break; cat out.txt; sleep 2; done',
+  'while [ $SECONDS -lt 9 ]; do sleep 1; done',
+  'until [ -f out.txt ]; do sleep 1; done & bun work.ts',
+  '(until [ -f out.txt ]; do sleep 1; done; echo ok) &',
+  '(until [ -f o ]; do sleep 1; done) > log 2>&1 &',
+  '{ until [ -f o ]; do sleep 1; done; echo ok; } &',
+  "nohup bash -c 'until [ -f o ]; do sleep 1; done; bun next.ts' > log 2>&1 &",
+  'until [ -f o ]; do sleep 1; done && bun next.ts "$(cat o)" &',
+  '(until [ -f o ]; do sleep 1; done; echo ok) | tee log &',
+  "{ bash -c 'until [ -f o ]; do sleep 1; done'; echo ok; } &",
+  'while (( $(bun work.ts) < 9 )); do cat o; sleep 1; done',
+  'while grep -q a a.txt; do sed -i.bak 1d a.txt; sleep 1; done',
+  'while grep -q a q; do gh api repos/o/r/issues/1/comments -fbody=hi; sleep 5; done',
+  'while [ -s queue ]; do until [ -f ready ]; do sleep 1; done; bun work.ts; done &',
+  'while true; do cat o; sleep 1; while [ -f b ]; do cat b; done; bun work.ts; done',
+  'while :; do s=$(cat o); case $s in done*) break ;; *) bun work.ts ;; esac; sleep 1; done',
+  "cat > w.sh <<'E'\nuntil [ -f out.txt ]; do sleep 1; done\nE",
+  'echo "until [ -f out.txt ]; do sleep 1; done"',
+  'zsh w.sh # until it is there, sleep',
+  'until [ -f out.txt ]; do sleep 1; done # fg-ok: two seconds at most',
+] as const)
+  test(`no wait hint: ${ typed }`, async ($, on) => {
+    world(on);
+    const r = await bash($, typed);
+    expect(waitHint(r.context)).toHaveLength(0);
+  });
+
+for (const [ who, call ] of [
+  [ 'in the background', { run_in_background: true, tool: 'Bash' }],
+  [ 'in a Monitor', { description: 'd', timeout_ms: 1000, tool: 'Monitor' }],
+  [ 'of a subagent card', { agentId: 'a1', tool: 'Bash' }],
+] as const)
+  test(`a waiting loop ${ who } gets no hint`, async ($, on) => {
+    world(on);
+    const r = await $.tool.call({
+      ...call,
+      command: 'until [ -f out.txt ]; do sleep 1; done',
+    });
+    expect(waitHint(r.context)).toHaveLength(0);
+  });
+
 const pipeHint = (context: readonly string[] | undefined) =>
   (context ?? []).filter((l) => l.includes('lose their exit'));
 

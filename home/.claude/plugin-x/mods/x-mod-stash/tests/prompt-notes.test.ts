@@ -4,7 +4,7 @@ import { processAnswer } from './fake-host.ts';
 import { lines, nextPrompt, orbitNote, partOff } from './orbit-helpers.ts';
 import {
   add,
-  board,
+  deck,
   endTurn,
   joined,
   orbit,
@@ -17,7 +17,7 @@ import { expect, test } from './shared-boot.ts';
 test('a ticked ask joins the next prompt as model-only context', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o2' });
   await say($, 'go on');
@@ -29,7 +29,7 @@ test('a ticked ask joins the next prompt as model-only context', async ($, on) =
 test('an unmarked ask joins no prompt', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o2' });
   await say($, 'go on');
@@ -39,7 +39,7 @@ test('an unmarked ask joins no prompt', async ($, on) => {
 test("a rejected ask joins with dima's steer and clio's hidden steer", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:rejected:o1' });
   await ui.input({ key: 'orbit:steer:o1', text: 'wait for ci' });
@@ -56,7 +56,7 @@ const tickReads = (contexts: string[][]) =>
 test('a tick the turn never answered reaches the model once, not on the next prompts', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -72,7 +72,7 @@ test('a tick the turn never answered reaches the model once, not on the next pro
 test('a re-tick of the still-open ask arrives as a fresh tick', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -87,7 +87,7 @@ test('a re-tick of the still-open ask arrives as a fresh tick', async ($, on) =>
 test('his tick joins a prompt whole when nothing else of the orbit changed', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'go');
   await nextPrompt($);
@@ -167,7 +167,7 @@ test('with x down a prompt carries no ticket line', async ($, on) => {
 test("dima's own prompt carries a fresh tick", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -177,7 +177,7 @@ test("dima's own prompt carries a fresh tick", async ($, on) => {
 test("a phases tick and its steer ride dima's next prompt", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.press({ key: 'plan:tick' });
   await ui.input({
@@ -194,7 +194,7 @@ test("a phases tick and its steer ride dima's next prompt", async ($, on) => {
 test('a phases steer alone never joins a turn', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.input({ key: 'plan:steer', kind: 'submit', text: 'just a note' });
   await w.clock.advance(5_000);
@@ -205,7 +205,7 @@ test('a phases steer alone never joins a turn', async ($, on) => {
 test("with 🌔 phases switched off, dima's phases tick joins no prompt", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.press({ key: 'plan:tick' });
   await w.clock.advance(5_000);

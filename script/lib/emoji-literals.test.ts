@@ -19,10 +19,12 @@ const HELD: Store = JSON.parse(EMOJI_STORE);
 const GUARDED = Object.values(HELD);
 
 const NAME = 'a thread’s registry name, an address minted outside the mods';
-const PING = 'his handpicked keep-hot reply set';
+const PING = 'what a keep-hot reply opens with, his words';
 // a glyph typed on purpose: its file, how many times, why
 const ALLOWED: Allowed[] = [
   [ `${ CC }/quiet-delivery-test.ts`, '🦉', 1, NAME ],
+  [ `${ CC }/quiet-push-replay.ts`, '🔎', 1, NAME ],
+  [ `${ CC }/quiet-push-replay.ts`, '🔧', 2, NAME ],
   [ `${ CC }/set.ts`, '🦉', 1, NAME ],
   [ `${ CC }/x-mod-guard/hooks/register.ts`, '🔧', 1, NAME ],
   [ `${ CC }/x-mod-guard/hooks/register.ts`, '🔎', 1, NAME ],
@@ -37,12 +39,7 @@ const ALLOWED: Allowed[] = [
   [ `${ HERDR }/_shared/joined.js`, '🙋‍♂️', 1, NAME ],
   [ `${ HERDR }/x-herdr-chat/message-list-world.ts`, '🦉', 1, NAME ],
   [ `${ HERDR }/x-herdr-chat/opening-view.js`, '🦉', 1, NAME ],
-  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '🐬', 1, PING ],
-  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '🐆', 1, PING ],
-  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '🪶', 1, PING ],
-  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '🐦‍🔥', 1, PING ],
-  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '💨', 1, PING ],
-  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '🦅', 1, PING ],
+  [ `${ CC }/x-mod-stash/hooks/keep-warm.ts`, '🔥', 1, PING ],
   [
     `${ HERDR }/x-herdr-playground/group-pictures.js`,
     '🛎️',

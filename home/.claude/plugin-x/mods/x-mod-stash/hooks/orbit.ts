@@ -11,7 +11,12 @@ import { emoji } from './emoji-names.ts';
 import { askFields, NO_FIELDS, RETIRED_TEXT } from './orbit-ask-fields.ts';
 import { hiddenAtTake, isFixing, pastOpening } from './orbit-ask-kind.ts';
 import { askOrigin, type OriginRead } from './orbit-ask-origin.ts';
-import { oneLine, onOneLine, ORBIT_TEXT_MAX } from './util.ts';
+import {
+  oneLine,
+  onOneLine,
+  ORBIT_TEXT_MAX,
+  ORBIT_TEXT_REFUSED_PAST,
+} from './util.ts';
 
 export const ORBIT_TOOL = 'mcp__x-mod-stash__orbit';
 export const PLAN_MAX = 7;
@@ -31,7 +36,7 @@ export function linkLabel(target: string) {
     return target.slice('http://'.length).split(/[/?#]/)[ 0 ] ?? target;
   if (target.startsWith('obsidian://')) {
     const file = target.match(/[?&]file=([^&]+)/)?.[ 1 ];
-    // a stray % in the url must not throw into the board's draw
+    // a stray % in the url must not throw into the deck's draw
     let decoded = file;
     try {
       decoded = file ? decodeURIComponent(file) : undefined;
@@ -120,7 +125,7 @@ export const allAsksTicks = (
     ...(wakes?.length ? { wakes } : {}),
   }));
 
-// herdr's board writes one press per line of `~/.claude/shelf/orbit-ticks/<sid>.jsonl`, each `at` above the line before:
+// herdr's deck writes one press per line of `~/.claude/shelf/orbit-ticks/<sid>.jsonl`, each `at` above the line before:
 // the presses past `after`, the newest per ask, as marks (a steer typed there replaces the ask's own), each with the ask
 // text he pressed on, since a follow keeps the id; a line that is no press is skipped. the
 // newest wins, as at x-mod-guard: his ↩️ then 🛎 is a tick (sixth sense round 1 on FRM-544, his 16:26 no-lockout rule); his
@@ -181,7 +186,7 @@ export function herdrTicks(text: string, after: number) {
 
   return { last, marks };
 }
-// a press marks only the question he read: its text, and its pick when the deck wrote one, as the ask has them now; a
+// a press marks only the question he read: its text, and its pick when herdr's deck wrote one, as the ask has them now; a
 // follow that swaps either puts a new round under the same id (FRM-661, wisphunter on 6e0349e9)
 export const isPressOn = (
   h: { pick?: string; text?: string } | undefined,
@@ -543,7 +548,7 @@ export const tickLines = (asks: OrbitAsk[]) =>
 
 const named = (x: string) => `«${ [ ...x ].slice(0, 40).join('') }»`;
 const overCapText = (x: string) =>
-  [ ...x ].length > ORBIT_TEXT_MAX
+  [ ...x ].length > ORBIT_TEXT_REFUSED_PAST
     ? `«${ [ ...x ].slice(0, 40).join('') }…» is ${ [ ...x ].length } chars; keep it ≤${ ORBIT_TEXT_MAX }, subject first, detail he need not read in hiddenNote`
     : undefined;
 // the first text over the cap, named with its length, so the session can shorten that one
@@ -776,7 +781,7 @@ export function orbitOp(
               }
             : undefined,
         },
-        // the board shows the 🎛️ phase lines (7 by default); a shorter plan leaves dima guessing past it (dima's o74)
+        // the deck shows the 🎛️ phase lines (7 by default); a shorter plan leaves dima guessing past it (dima's o74)
         result: lines.length
           ? `plan set, ${ lines.length } line${ lines.length === 1 ? '' : 's' }${ lines.length < planMax ? ` — plan has ${ lines.length } of ${ planMax }, fill to ${ planMax }` : '' }`
           : 'plan cleared',
@@ -801,7 +806,7 @@ export function moved<T>(list: readonly T[], i: number, by: -1 | 1): T[] {
 
 // dima's hand on the phases card — a reorder or a tick, his steer riding with them — that a turn has not taken yet
 // herdr's phases header presses the whole plan under `id: 'plan'` (FRM-618 rider 4d): a tick marks it with its steer, an
-// untick takes both back, as the board's own plan tick does
+// untick takes both back, as the deck's own plan tick does
 export function planMarked(
   plan: StashPlan | undefined,
   press: RemoteMark | undefined,

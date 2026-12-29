@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { next, pressLabel, type PressRecord, pressState } from './press.js';
 import './emoji-fixture.ts';
 
-// FRM-648 step 113: an ask's press is one record, moved only by named events; the board draws from it alone
+// FRM-648 step 113: an ask's press is one record, moved only by named events; the deck draws from it alone
 const read = (
   over: Partial<{
     pending:  'tick' | 'replay' | 'untick' | null;

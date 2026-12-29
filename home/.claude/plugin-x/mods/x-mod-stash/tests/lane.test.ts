@@ -107,7 +107,7 @@ test('a session the registry does not name 🦉 clio is refused', async ($, on) 
   const w = world(on, { name: '☕️ 🔧 codie' });
   await start($);
   expect([ (await create($)).deny, w.files[ FILE ] ]).toEqual([
-    'orbit glide: only 🦉 clio, 🪼 tilde and a wing write the lanes; every board shows them',
+    'orbit glide: only 🦉 clio, 🪼 tilde and a wing write the lanes; every deck shows them',
     undefined,
   ]);
 });
@@ -366,7 +366,7 @@ test("a wing's card never nags clio, its turn count being another thread's", asy
 });
 
 test('a session whose name only ends in clio is not the lane owner', async ($, on) => {
-  world(on, { name: '⚡ 🔧 codie: board for clio' });
+  world(on, { name: '⚡ 🔧 codie: deck for clio' });
   await start($);
   expect(
     await denied($, { act: 'create', items: ITEMS, title: 'mods x' }),

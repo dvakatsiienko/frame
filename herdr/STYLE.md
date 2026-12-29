@@ -28,13 +28,13 @@ the live look since 8 Dec; panel heads, meters and buttons come from `panel-head
 ## colours
 
 - from `theme()` only, never a hex in a mod
-- the status colours are the theme's `working`, `blocked`, `done`, `idle`, the same in every panel
+- the status colours are the theme's `working`, `blocked` and `idle_strip`, a calm moonlight yellow for a parked thread, honey gold in light (his pick by eye, about 2.3:1 on white, over an olive that read 3:1: «too brownish/swampy»), seen to finish or not, the same in every panel; `done` stays for what is no thread's strip (FRM-808)
 - the palette is aperture's, crisp and neutral: white for the chat, the white glass `chrome` for the side columns and the tab bar, ink for text, badges and the accent (the contract's «accent = ink»), orange only for a thread that needs him (`blocked`); a held or focused box takes `start_edge` (ink in light, a softer grey in dark), a picked row `row_picked`, a small chip `chip_ground`, a bar's top light `bar_top_light`, all in both themes (FRM-753 G); the light half lives in `themes/itrout-light.json`; pastel tints and salmon were tried and turned down
 
 ## shapes
 
 - corners: 4 on a row and a pill, 6 on a card or window
-- a row's or a tab card's state is a strip at its left edge, 4 px in its state colour, 2 px grey while idle; `working` breathes (`stateStrip` in `_shared/parts.js`)
+- a row's or a tab card's state is a strip at its left edge, 4 px in its state colour, moonlight while parked, 2 px grey with no thread, and on the chat's ledge while its thread waits or is blocked, whose words tell it; `working` alone breathes (`stateStrip` in `_shared/parts.js`)
 - a count is an ink badge: dark fill, light text, bold, two digits
 - a hairline is 1 px `border`; sections split by a hairline, never a box
 

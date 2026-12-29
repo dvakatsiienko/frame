@@ -25,7 +25,7 @@ type mergeDecision struct {
 	Merged   string       `json:"merged,omitempty"`
 	Sign     string       `json:"sign,omitempty"`
 	Brake    string       `json:"brake,omitempty"`
-	// set while operator-override prs is on: every check below the hold goes unread; the brake warns
+	// set while operator-override prs is on: every check below the hold but a risky path's security pass goes unread; the brake warns
 	Override *overrideUsed `json:"override,omitempty"`
 	// --override-off's scopes, and whether it clears only a shift's
 	Cleared   []string `json:"cleared,omitempty"`
@@ -102,15 +102,11 @@ func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err err
 			if stop := holdStop(d.Repo, below, read.held, read.holdErr); stop != "" && !d.dimaOK {
 				return "", holdRefusal(d.PR, stop+" — a stack merges all of its layers at once")
 			}
+			readLayer := layerWait
 			if d.Override != nil {
-				var layer pullHead
-				if _, err := ghFetch(asDima, api+"/pulls/"+below, &layer); err != nil {
-					return "", err
-				}
-				d.heads[below] = layer.Head.Sha
-				continue
+				readLayer = layerSecurityWait
 			}
-			wait, err := layerWait(d.Repo, api, trunk, below, d)
+			wait, err := readLayer(d.Repo, api, trunk, below, d)
 			if err != nil {
 				return "", err
 			}
@@ -119,7 +115,7 @@ func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err err
 			}
 		}
 		if d.Override != nil {
-			return "under the override, no layer's checks read", nil
+			return "under the override, a layer's security pass alone read", nil
 		}
 		if len(read.layers.below) == 0 {
 			return "the bottom layer, onto " + trunk, nil
@@ -129,6 +125,27 @@ func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err err
 		return "", err
 	}
 	return trunk, nil
+}
+
+// all the override leaves of a layer's gate: the security pass its own risky paths ask
+func layerSecurityWait(repo, api, _, n string, d *mergeDecision) (string, error) {
+	var pr pullHead
+	paths, err := headAndPaths(api, n, &pr)
+	if err != nil {
+		return "", err
+	}
+	d.heads[n] = pr.Head.Sha
+	risky, _ := riskyOf(paths)
+	for _, path := range risky {
+		d.Risky = append(d.Risky, "#"+n+" "+path)
+	}
+	if !tierOf(paths).asks("security") {
+		return "", nil
+	}
+	if security := securityCheck(repo, n, pr.Head.Sha, pr.Base.Ref, pr.Head.Ref); !security.OK {
+		return "#" + n + " (" + pr.Head.Ref + ") — security: " + security.Detail, nil
+	}
+	return "", nil
 }
 
 // why a layer under the merged pr holds the merge, as the same gate reads it; "" when it passes

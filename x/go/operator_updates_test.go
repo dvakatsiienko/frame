@@ -193,7 +193,7 @@ func TestTwentyUpdatesAtOnce(t *testing.T) {
 func TestALandingAndItsCloseAreOneUpdate(t *testing.T) {
 	t.Parallel()
 	w, lane := newUpdatesWorld(t), newLandWorld(t, `[]`)
-	lane.env = append(append(lane.ciOnMain(t, `"status":"completed","conclusion":"failure"`), w.env...), "CLAUDE_CODE_SESSION_ID=lander")
+	lane.env = append(append(lane.ciOnMain(t, `"status":"completed","conclusion":"failure"`), w.env...), "CLAUDE_CODE_SESSION_ID=lander", "X_DELIVERY_LEDGER="+ledgerOf(t, "lander"))
 	if got := lane.land(t, "--apply", "--wait-ci", "--tell", "the search works", "--needs-him"); got.code != 1 || !strings.Contains(got.stdout, "ci is red") {
 		t.Fatalf("exit %d, want ci's red after the landing\n%s", got.code, got.stdout)
 	}
@@ -266,7 +266,7 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 	if err := os.Mkdir(w.list(), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	lane.env = append(append(lane.env, w.env...), "CLAUDE_CODE_SESSION_ID=lander")
+	lane.env = append(append(lane.env, w.env...), "CLAUDE_CODE_SESSION_ID=lander", "X_DELIVERY_LEDGER="+ledgerOf(t, "lander"))
 	if got := lane.land(t, "--apply", "--tell", "told into the void"); got.code != 0 || !strings.Contains(got.stderr, "warning: it stands") {
 		t.Fatalf("exit %d, want the landing whole and a warning\n%s%s", got.code, got.stdout, got.stderr)
 	}

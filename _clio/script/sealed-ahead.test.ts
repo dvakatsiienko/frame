@@ -1205,6 +1205,52 @@ describe('readLaneAhead, the sign of a slot', () => {
   });
 });
 
+describe('readLaneAhead, a lane plan that holds the queue', () => {
+  test.each([
+    [
+      'two more tickets fill both slots',
+      [
+        '- [x] 1 · FRM-1',
+        '- [ ] 2 · FRM-1',
+        '- [ ] 3 · FRM-2',
+        '- [ ] 4 · FRM-3',
+      ],
+      '🟢 frame — 1 in its lane plan · 2 in its lane plan',
+    ],
+    [
+      'one more fills one slot',
+      [ '- [ ] 2 · FRM-1', '- [ ] 3 · FRM-2' ],
+      '🔴 frame — 1 in its lane plan · 2 none queued',
+    ],
+    [
+      'a step skipped before the last tick is no queue',
+      [
+        '- [ ] 1 · FRM-8',
+        '- [ ] 2 · FRM-9',
+        '- [x] 3 · FRM-1',
+        '- [ ] 4 · FRM-1',
+      ],
+      '🔴 frame — 1 none queued · 2 none queued',
+    ],
+  ])('%s', (_, steps, line) => {
+    const home = homeWith([
+      { area: 'frame', lane: 'round-1', role: 'codie', sessionId: 's1' },
+    ]);
+    mkdirSync(join(home, '.claude/sessions'), { recursive: true });
+    writeFileSync(
+      join(home, '.claude/sessions/1.json'),
+      JSON.stringify({ pid: process.pid, sessionId: 's1' }),
+    );
+    const dir = join(home, '.local/state/x/lanes/round-1');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'lane-plan.md'), steps.join('\n'));
+    const out = sealedAhead(
+      readLaneAhead(home, [ 'frame' ], world(home, { tickets: {} })),
+    );
+    expect(out.lines[ 0 ]).toContain(line);
+  });
+});
+
 describe('readLaneAhead, a read that fails', () => {
   test('names the lane and exits 2, and the lanes that read stay on the page', () => {
     const home = homeWith();

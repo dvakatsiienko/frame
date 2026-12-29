@@ -159,7 +159,8 @@ for (const s of picked) {
   try {
     const { entries, found } = await readers[ s.shape ](s);
     const head = entries[ 0 ];
-    if (head && found) newest = { ...newest, [ s.name ]: head.date || head.id };
+    if (head && found)
+      newest = { ...newest, [ s.name ]: `${ head.id } ${ head.date }`.trim() };
     console.log(
       `\n## ${ s.name } — ${ entries.length } new since \`${ s.marker }\`${ found ? '' : ' ⚠️ marker not found, showing everything' }`,
     );

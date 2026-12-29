@@ -25,7 +25,7 @@ import {
   shownPanelIn,
 } from './header-model.js';
 import { hinted } from './hint.js';
-import { keyHint, needsYouPill } from './parts.js';
+import { keyHint, needsYouPill, stateColor } from './parts.js';
 import { createPopupToggle } from './popup-toggle.js';
 import { sans, SIZE } from './ui-type.js';
 
@@ -39,7 +39,7 @@ const popupToggles = {};
 const LEFT_KINDS = [ 'new-tab', 'files', 'changes' ];
 
 /** @typedef {import('gpui-kit').Color} Color */
-/** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'input' | 'muted' | 'selected' | 'solid' | 'solid_foreground' | 'surface', Color>} Theme */
+/** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'foreground' | 'hover' | 'input' | 'muted' | 'selected' | 'solid' | 'solid_foreground' | 'surface', Color>} Theme */
 /** @typedef {import('./header-model.js').PaneLike & { tab: string, program?: import('herdr').Program }} Pane */
 /** @typedef {import('./header-model.js').Control} Control */
 /** @typedef {import('./header-model.js').PressKind} PressKind */
@@ -194,11 +194,11 @@ function isTabLead(pane) {
   return (tab.find((x) => x.zoomed) ?? tab[ 0 ])?.pane === pane.pane;
 }
 
-/** blocked asks for him, done is a dot until he looks @param {Theme} t @param {'blocked' | 'done' | null} status */
+/** blocked asks for him, done is a dot until he looks, in its tab's moonlight (FRM-808) @param {Theme} t @param {'blocked' | 'done' | null} status */
 function statusMark(t, status) {
   if (status === 'blocked') return needsYouPill(t);
 
-  return div().size(7).flex_none().rounded(4).bg(t.done);
+  return div().size(7).flex_none().rounded(4).bg(stateColor(t, 'done'));
 }
 
 /**

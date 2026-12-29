@@ -28,7 +28,7 @@ every job tries Cua first and logs its round in `~/frame/docs/test-drive/cua-dri
 - pass your own `--session <name>` on every call: a shared store evicts refs
 - every call answers in ~15 ms; a whole window's tree is ~17 KB, so read the tree before any screenshot
 - a reply's `delivered_unverified` means sent, never done: read the result back (a fresh `find`, or a capture)
-- a message into Duet's chat goes by a script, never by hand; the old door is `scripts/duet-send.sh`: it reads the text back before Send and the empty field after, exit 0 only when both held
+- a message into Duet's chat goes by `scripts/duet-send-cua.py`, never by hand: it reads the text back before Send and the empty field after, exit 0 only when both held
 
 ## the traps
 

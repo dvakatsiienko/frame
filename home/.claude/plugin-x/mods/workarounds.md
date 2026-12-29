@@ -14,7 +14,7 @@ the workaround in place, the undo. checked against the changelog through 2.1.314
 
 ## orbit's text: selectable, for F4
 
-- want: select an ask's text in the board and press F4, as anywhere else (dima, 2026-10-10)
+- want: select an ask's text in the deck and press F4, as anywhere else (dima, 2026-10-10)
 - issue: [claude-code#101090](https://github.com/anthropics/claude-code/issues/101090) — text a mod draws can't be
   selected on the desktop; `$.ui.selection()` reads only transcript rows
 - workaround: each ask carries 🔊 ⏯ ⏹, which send `read` / `pause` / `stop` to x-speak's control socket
@@ -22,9 +22,9 @@ the workaround in place, the undo. checked against the changelog through 2.1.314
 - undo when fixed: drop the three buttons and the `speak` call; keep the socket's `read` op only if another reader
   uses it
 
-## hover cards in the board
+## hover cards in the deck
 
-- want: a board row's count names itself on hover, «1 open ask for you» (dima, 2026-10-10)
+- want: a deck row's count names itself on hover, «1 open ask for you» (dima, 2026-10-10)
 - issue: no upstream issue — a hover card in a `Pane` is an absolute box that wraps in a narrow row and draws over
   its neighbours (two rounds, FRM-306); the recipe holds on the one-row band only
 - workaround: none
@@ -32,25 +32,25 @@ the workaround in place, the undo. checked against the changelog through 2.1.314
 
 ## mods on the phone and in remote control
 
-- want: the band and the board where dima is — the phone, a `--remote-control` view (dima, 2026-10-10)
+- want: the band and the deck where dima is — the phone, a `--remote-control` view (dima, 2026-10-10)
 - issue: [claude-code#99217](https://github.com/anthropics/claude-code/issues/99217) — mods draw only on the host
   surface; a remote-control view and the phone draw nothing
-- workaround: none, his asks wait on the board
+- workaround: none, his asks wait on the deck
 - undo when fixed: nothing
 
-## no flicker when the board redraws
+## no flicker when the deck redraws
 
-- want: the breathing bars' svg in the band stays still while the board is open (dima, 2026-10-09)
+- want: the breathing bars' svg in the band stays still while the deck is open (dima, 2026-10-09)
 - issue: [claude-code#100797](https://github.com/anthropics/claude-code/issues/100797) — on the desktop a pane
-  redraw rebuilds every svg on the screen, so the bars' embers restart about every 30 s while the board is open
-- workaround: none; the board redraws only on its poll and on a press
+  redraw rebuilds every svg on the screen, so the bars' embers restart about every 30 s while the deck is open
+- workaround: none; the deck redraws only on its poll and on a press
 - undo when fixed: nothing to undo; drop the decision line in `x-mod-stash/FTR.md` that names the blink
 
-## the board in the desktop's empty space
+## the deck in the desktop's empty space
 
-- want: the board uses the free bottom half of the left sidebar and the chat column's side margins (dima, 2026-10-13, three shots)
+- want: the deck uses the free bottom half of the left sidebar and the chat column's side margins (dima, 2026-10-13, three shots)
 - issue: [claude-code#101759](https://github.com/anthropics/claude-code/issues/101759) (closed as not planned 25 Dec, by the inactivity bot) — a mod draws only in `AbovePrompt`, a `Pane` and the engine's rows (2.1.296); related [#101525](https://github.com/anthropics/claude-code/issues/101525), several panes at once
-- workaround: none drawn; the board stays one `Pane` with folds, and dima refines its layout himself (o155: no split for now)
+- workaround: none drawn; the deck stays one `Pane` with folds, and dima refines its layout himself (o155: no split for now)
 - undo when a sidebar or margin site ships: move the asks list there first
 
 ## a sync clock read

@@ -1,12 +1,12 @@
 import type { On } from 'claude-code';
 
-import { KEEP_HOT_EMOJI, PING } from '../hooks/keep-warm.ts';
+import { isPingText, LAST_PING, PING } from '../hooks/keep-warm.ts';
 import { processAnswer } from './fake-host.ts';
 import { bgWorld, oldPlan, partOff } from './orbit-helpers.ts';
 import {
   add,
   asksShown,
-  board,
+  deck,
   endTurn,
   joined,
   nextRequest,
@@ -22,7 +22,7 @@ import { THREADS_FILE, threadsFile } from './threads.ts';
 test("a peer's prompt carries no mark, but its turn takes the tick at its next tool call", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await w.clock.advance(5_000);
@@ -38,26 +38,20 @@ test("a peer's prompt carries no mark, but its turn takes the tick at its next t
   ]);
 });
 
-// FRM-752: a parked thread answers with an emoji of a fixed 27, his handpicked set first, never a dot
-test('the keep-hot ping asks for one emoji of 27, his handpicked set first', () => {
-  const handpicked =
-    '🐋 🐬 🐠 🫍 🦈 🐆 🪶 🐉 🐦‍🔥 🪸 🌼 🌻 🌞 🌘 🌗 🌔 🪐 💫 💨 🛼 🫟 🎑 🌠 🌌 🧞‍♂️ 🦅';
-  const listed = PING.slice(PING.lastIndexOf(':') + 1).trim();
-  const set = [
-    ...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(listed),
-  ]
-    .map((g) => g.segment)
-    .filter((g) => g.trim());
-  expect(PING).toMatch(/answer with one emoji from this set, nothing else/);
-  expect(set).toEqual([ ...KEEP_HOT_EMOJI ]);
-  expect(new Set(set).size).toBe(27);
-  expect(set.slice(0, 26).join(' ')).toBe(handpicked);
+test('a ping sent by the build before a reload is still known as one, the catch-up is not', () => {
+  expect(
+    [
+      LAST_PING,
+      'x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: 🐋 🐬',
+      'x-mod-stash keep-hot: dima left these for this idle thread, and its keep-hot ping carries them in',
+    ].map(isPingText),
+  ).toEqual([ true, true, false ]);
 });
 
 test('a keep-hot ping turn never takes a tick', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await $.prompt.submit({
@@ -73,7 +67,7 @@ test('a keep-hot ping due while his tick waits carries it in as a real turn (FRM
   const w = world(on);
   w.store.set('hot-minutes', 2);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await endTurn($);
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -90,7 +84,7 @@ test('a catch-up carries his tick once: the next ping in a row is the plain one'
   }));
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await endTurn($);
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -106,7 +100,7 @@ test('dima away: a ticked ask waits, the ping carries its pick in and the tick r
   const w = world(on);
   w.store.set('hot-minutes', 2);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'the bird file', 'write pelican to bird.txt' ]);
   await endTurn($);
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -122,7 +116,7 @@ test('a catch-up the engine drops gives his tick back to his next prompt', async
   const w = world(on);
   w.store.set('hot-minutes', 2);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await endTurn($);
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -144,7 +138,7 @@ test('a ping turn a reload kept in state still takes no tick', async ($, on) => 
       : next(e),
   );
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   keptTurn = { afk: false, isBusy: true, isPinged: true, isUserTurn: false };
@@ -155,7 +149,7 @@ test('a ping turn a reload kept in state still takes no tick', async ($, on) => 
 test('a tick while the turn runs reaches that turn, and its resolve takes it out at turn end', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -280,7 +274,7 @@ test('phases set in the last 2 turns hold: working turns stay quiet till the thi
 test('a tick taken back by a second press never reaches the turn', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -292,7 +286,7 @@ test('a tick taken back by a second press never reaches the turn', async ($, on)
 test('a running turn takes a tick at its next tool call', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -303,7 +297,7 @@ test('a running turn takes a tick at its next tool call', async ($, on) => {
 test('a reorder joins the running turn at once, the new order listed', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b' ], op: 'plan' });
   await say($, 'go');
   await ui.press({ key: 'plan:0:down' });
@@ -325,7 +319,7 @@ test('a reorder joins the running turn at once, the new order listed', async ($,
 test('a press on a dead end arrow sends the turn no reorder', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b' ], op: 'plan' });
   await say($, 'go');
   await ui.press({ key: 'plan:0:up' });
@@ -347,7 +341,7 @@ test('with 🌔 phases switched off, a working turn gets no nudge', async ($, on
 test("with 🌔 phases switched off, dima's phases tick joins no running turn", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await say($, 'go');
   await ui.press({ key: 'plan:tick' });

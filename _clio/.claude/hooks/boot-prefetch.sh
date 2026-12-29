@@ -197,7 +197,7 @@ if [ "$vulns" = 0 ] && ! printf '%s\n' "$vuln" | grep -q '^No vulnerabilities fo
 elif [ "$vulns" = 0 ]; then echo "x/go: no reachable vulns"; else echo "x/go: $vulns reachable vulns — fixed in: $(printf '%s\n' "$vuln" | sed -n 's/.*Fixed in: //p' | sort -u | tr '\n' ' ')"; fi
 else
 # a compact waits on this hook: the network rows took 12 of its 18.6 s (FRM-483), and the running watches hold what they'd say
-echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, the wish audit (each write is checked already), init ctx; the whole digest: boot-prefetch.sh --"
+echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, linear queues, the wish audit (each write is checked already), init ctx; the whole digest: boot-prefetch.sh --"
 fi
 
 echo "-- usage (x-mod-stash writes rate_limits to shelf/cc-usage-window.json on every session.measure, terminal and desktop) --"
@@ -218,6 +218,18 @@ jq -r --argjson now "$(date +%s)" '
   | "🧰 spare usage this week: offer him one procedure off clio:system-checkup § optimize, with its price"' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null
 
 "$HOME/frame/script/credit-run.sh" status || fail "credit-run.sh status did not run"
+
+# git skips its own cleanup in silence while a dead lock stands: frame grew from 70 MB to 1.2 GB between 6 Oct and 29 Dec
+echo "-- git weight (a dead cleanup lock, or over 300 MB of loose files) --"
+heavy=0
+for store in "$HOME/frame/.git" "$HOME"/projects/*/.git; do
+  [ -d "$store/objects" ] || continue
+  name=$(basename "$(dirname "$store")")
+  [ -z "$(find "$store/objects/maintenance.lock" "$store/gc.pid" -mmin +1440 2>/dev/null)" ] || { heavy=1; fail "git cleanup is stuck in $name: a dead lock in $store: no git runs there → trash the lock, then maintenance run --task=gc"; }
+  loose=$(git -C "$(dirname "$store")" count-objects -v 2>/dev/null | awk '$1=="size:"{print int($2/1024)}')
+  [ "${loose:-0}" -le 300 ] || { heavy=1; fail "git in $name holds $loose MB of loose files: git -C $(dirname "$store") maintenance run --task=gc"; }
+done
+[ "$heavy" = 1 ] || echo "every repo is light"
 
 echo "-- repos vs origin (behind-only on a clean main → pulled here; anything else → the reason it was not) --"
 for repo in "$HOME/frame" "$HOME/projects/bytes"; do
@@ -259,20 +271,9 @@ wait "$ci_pid"; ci_exit=$?
 cat "$EARLY/ci"
 [ "$ci_exit" = 0 ] || fail "watch-ci --boot exited $ci_exit: $(grep . "$EARLY/ci-err" | tail -1 || echo 'no stderr')"
 
-echo "-- n8n tables (blueprints trial: 🔴 ci watch rows unseen) --"
-# the ci watch polls frame + bytes main every 5 min under pm2 (x-n8n); its rows replace a watch the boot has to re-arm
-if n8n_out=$(timeout 30 ~/frame/script/op-run.sh bash -c '
-  set -eo pipefail
-  get() { curl -sf -H "X-N8N-API-KEY: $N8N_API_KEY" "http://${N8N_HOST:-localhost:5678}/api/v1/data-tables/$1/rows"; }
-  get vZqYjgJqtQTWc9s9 | jq -r ".data[] | select(.seen != true) | \"🔴 \(.repo) · \(.workflow) · \(.failed_at) · \(.url)\""
-' 2>&1); then
-  printf '%s\n' "${n8n_out:-no unseen ci reds}"
-else
-  fail "n8n tables unreadable (x-n8n down? pm2 ls): $(printf '%s' "$n8n_out" | tail -1)"
-fi
 fi
 
-# a project-scope plugin starts no monitors (code.claude.com/docs/en/plugins/loading, «Background monitors do not load»), so the boot arms both every time; n8n's ci rows above are the record, watch-ci is the wake, until an n8n → mod bridge lands
+# a project-scope plugin starts no monitors (code.claude.com/docs/en/plugins/loading, «Background monitors do not load»), so the boot arms both every time
 watches=$(ps -ax -o command | grep -c '[w]atch-pr.sh --watch\|[w]atch-ci.sh --watch' || true)
 echo "watches: $watches of 2 running — the boot arms the missing ones (watch-once.sh), as every boot does"
 # the fleet Chrome starts only on a read's need (fleet-chrome:start), never here: a start at every boot and compact left its window on dima's screen

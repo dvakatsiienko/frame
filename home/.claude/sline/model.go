@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -20,15 +19,10 @@ var modelEmojis = []string{
 	"🥋", "🔮", "🧸", "🪵", "🪂", "⛈️", "⚡️", "🌈", "🎹", "🕯️", "💡",
 }
 
-// SlineState persists across renders in sline-state.json: emoji rotation plus a
-// pnpm version cache (pnpm --version is a ~200ms node script — too slow to run
-// every render now that refreshInterval re-renders each minute).
+// SlineState persists the emoji rotation across renders in sline-state.json.
 type SlineState struct {
-	CurrentIndex   int    `json:"current_index"`
-	LastUpdateTime int64  `json:"last_update_time"`
-	PnpmPath       string `json:"pnpm_path,omitempty"`
-	PnpmVersion    string `json:"pnpm_version,omitempty"`
-	PnpmCheckedAt  int64  `json:"pnpm_checked_at,omitempty"`
+	CurrentIndex   int   `json:"current_index"`
+	LastUpdateTime int64 `json:"last_update_time"`
 }
 
 func loadState() SlineState {
@@ -230,36 +224,4 @@ func outputStyleBadge(claudeContext *ClaudeContext) string {
 	// (the effort dial's background is one cell wide, and 🪶 occupies two — it
 	// would tint only the left half of the glyph).
 	return hyperlink(editorURL(outputStylesDir()), "🪶") + " " + label
-}
-
-// =============================================================================
-// TOOL VERSIONS
-// =============================================================================
-
-func getNodeVersion() string {
-	if version := runCommand("node", "--version"); version != "" {
-		return version
-	}
-	return "none"
-}
-
-// getPnpmVersion caches by resolved binary path with a 12h TTL. fnm gives each
-// shell its own multishell path, so a path change invalidates the cache naturally.
-func getPnpmVersion(state *SlineState) (string, bool) {
-	path, err := exec.LookPath("pnpm")
-	if err != nil {
-		return "none", false
-	}
-	now := time.Now().Unix()
-	if state.PnpmPath == path && state.PnpmVersion != "" && now-state.PnpmCheckedAt < 12*3600 {
-		return state.PnpmVersion, false
-	}
-	version := runCommand("pnpm", "--version")
-	if version == "" {
-		return "none", false
-	}
-	state.PnpmPath = path
-	state.PnpmVersion = "v" + version
-	state.PnpmCheckedAt = now
-	return state.PnpmVersion, true
 }

@@ -74,6 +74,8 @@ type HeldMessage = {
   deliveryTest?: string;
   // quiet comms' riding line its wait already pushed once
   isPushed?:     true;
+  // the parked lane's net pushed it too, past the quiet wait
+  isNetPushed?:  true;
 };
 export type HeldStore = { isCompacted?: true; messages: HeldMessage[] };
 // older: the held keys read and cleared at the next save, the name's (the store before) and the id a /clear left
@@ -123,6 +125,7 @@ export const quietPingOf = (m: HeldMessage): QuietPing => ({
   ...(m.tag ? { tag: m.tag } : {}),
   ...(m.deliveryTest ? { deliveryTest: m.deliveryTest } : {}),
   ...(m.isPushed ? { isPushed: true as const } : {}),
+  ...(m.isNetPushed ? { isNetPushed: true as const } : {}),
 });
 // the one store, read with the two it replaced: a message either of them holds is read once, by its id
 export async function heldStore(
@@ -594,7 +597,7 @@ async function tellWaiting($: EngineInterface, view: ViewDoors) {
 
   for (const to of new Set(due.flatMap((m) => (m.reply ? [ m.reply ] : []))))
     await $.session.send({ text: line, to }).catch(() => undefined);
-  // the 🔭 line the band and every board read, until the next reply writes its own
+  // the 🔭 line the band and every deck read, until the next reply writes its own
   const { waits: _, ...reply } = ((await $.store
     .get(REPLY + sid)
     .catch(() => undefined)) as Reply | undefined) ?? { at: now };

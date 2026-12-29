@@ -36,7 +36,7 @@ func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
 			}
 		}
 	}()
-	if read, err = readMergeTier(r, form, override != nil); err != nil {
+	if read, err = readMergeTier(r, form); err != nil {
 		return nil, err
 	}
 	if err := readMergePr(r, form, override != nil, &read); err != nil {
@@ -68,7 +68,7 @@ func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
 	d.Checks = append(d.Checks, unread)
 
 	if d.Override != nil && brake == "" {
-		d.Decision = "merge"
+		d.Decision, d.Wait = decide("", "", checks.security)
 	} else {
 		d.Decision, d.Wait = decide(brake, selfWait, checks.inWaitOrder()...)
 	}
@@ -169,26 +169,23 @@ func mergeAutoForm(r *Run, args []string, flags Flags) (mergeForm, error) {
 
 // what the tier and pr steps read, for the steps after
 type mergeRead struct {
-	pr       pullHead
-	paths    []string
-	pathsErr error
-	tier     prTier
-	layers   *prLayers
-	held     []string
-	holdErr  error
+	pr      pullHead
+	paths   []string
+	tier    prTier
+	layers  *prLayers
+	held    []string
+	holdErr error
 }
 
 // the pr is read first and its paths after, so they are its head's or a later push's, never an older one's; a push past
-// the read leaves the merge pinned to the read head, which github refuses
-func readMergeTier(r *Run, form mergeForm, isOverridden bool) (read mergeRead, err error) {
+// the read leaves the merge pinned to the read head, which github refuses. paths that do not read stop the merge under the
+// override too: nobody knows then whether it is risky
+func readMergeTier(r *Run, form mergeForm) (read mergeRead, err error) {
 	api := githubBase() + "/repos/" + form.repo
 	err = r.Step("tier", "reading the checks the changed paths ask", func() (string, error) {
-		if read.paths, read.pathsErr = headAndPaths(api, form.pr, &read.pr); read.pathsErr != nil {
-			if isOverridden {
-				// the tier only names; a read that failed stops nothing under the override
-				return "the paths did not read: " + read.pathsErr.Error(), nil
-			}
-			return "", read.pathsErr
+		var err error
+		if read.paths, err = headAndPaths(api, form.pr, &read.pr); err != nil {
+			return "", err
 		}
 		read.tier = tierOf(read.paths)
 		return read.tier.shown(), nil
@@ -198,14 +195,7 @@ func readMergeTier(r *Run, form mergeForm, isOverridden bool) (read mergeRead, e
 
 func readMergePr(r *Run, form mergeForm, isOverridden bool, read *mergeRead) error {
 	n := form.pr
-	api := githubBase() + "/repos/" + form.repo
 	return r.Step("pr", "reading the pr head", func() (string, error) {
-		// read in the tier step, unless that read failed under the override
-		if read.pr.Head.Sha == "" {
-			if _, err := ghFetch(asDima, api+"/pulls/"+n, &read.pr); err != nil {
-				return "", err
-			}
-		}
 		state := read.pr.State
 		if read.pr.Merged {
 			state = "merged"
@@ -237,20 +227,12 @@ func readMergePr(r *Run, form mergeForm, isOverridden bool, read *mergeRead) err
 func riskyStep(r *Run, d *mergeDecision, read mergeRead) (selfWait string, err error) {
 	err = r.Step("risky", "matching the changed paths on the risky list", func() (string, error) {
 		own, ownSelf := riskyOf(read.paths)
-		err := read.pathsErr
-		if d.Override != nil {
-			// the list only names; a read that failed stops nothing under the override
-			if err != nil {
-				return "the risky list did not read: " + err.Error(), nil
-			}
-			d.Risky = append(own, d.Risky...)
-			return d.Override.named(), nil
-		}
-		if err != nil {
-			return "", err
-		}
 		// a stack's lower layers named theirs in the layers step; the card shows every layer's
 		d.Risky = append(own, d.Risky...)
+		if d.Override != nil {
+			return d.Override.named(), nil
+		}
+		var err error
 		if selfWait, err = d.selfWait(read.pr, ownSelf); err != nil {
 			return "", err
 		}

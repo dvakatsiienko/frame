@@ -50,6 +50,11 @@
   - given the same call in the background, or ending in `# fg-ok: <why>`, then no hint
   - decision: a hint, never a refusal — a one-file doc commit may well stay foreground
   - proof: tests/hint.test.ts::a foreground chain runs with one hint naming run_in_background (x3 forms); no chain hint: …; a chain already in the background gets no hint
+- ⬜ a foreground `while`, `until` or counted `for … && break` (or `exit`) that only sleeps and looks at another job gets one hint naming `run_in_background` and `Monitor`, once a session (FRM-804)
+  - given a loop whose every command looks (a file read, `ps`, `pgrep`, `kill -0`, a `gh` or `x gh pr` read), a `case` on it included, or does nothing, then the hint; given work of its own in it, an unknown command, a single `sleep`, the background, any `&` after the loop on its line, a `Monitor`, a subagent card or `# fg-ok: <why>`, then none
+  - given a loop inside a script file run by its path, then none: the file is not read
+  - decision: a hint, never a refusal
+  - proof: tests/hint.test.ts::a foreground loop that waits on another job runs with one hint: … (17 rows); no wait hint: … (27 rows); a waiting loop … gets no hint (x3)
 - ✅ `x lane commit` or `x lane push` piped into `tail` or `head`, straight or past another pipe, gets one hint: the exit and the error are lost, so run it alone into a file (FRM-729:W29)
   - given the hint, then the call carries no background hint beside it; a line that reads its pipe's exit (`pipefail`, `pipestatus`), a run sent to a file, `--help`, and `tail` on any other command carry none
   - proof: tests/hint.test.ts::a lane call cut short gets the pipe hint alone … (8 rows); no pipe hint: … (6 rows)
@@ -141,8 +146,8 @@
   - 📌 the «names git» refusals the 10-08 retros counted come from cc's own worktree isolation («a worktree-isolated session's git operations must target its own worktree»), which no mod reaches (FRM-356)
   - proof: tests/words.test.ts::a command that only names git runs: …
 - ✅ dima's tick on an orbit ask opens one floor command once (FRM-427)
-  - given dima ticked an ask whose pick, or text, quotes the whole floor command in one backtick span, as the agent typed it or as the rewrite left it (the text's count only when the pick quotes no command, a bare word there being a name, and a span never crosses a line, so one an ask's body turns down never opens: his o9 tick, 25 Nov), spacing aside, any length, on the seat board or on x-herdr-orbit (a press counts only while this seat's orbit holds that ask with his accepted mark, and with the pick the press carries), within 2 h of his press, a record x-mod-stash made of it included
-  - and the tick covers the pick as it stood at his press: a `follow` that swaps it later moves nothing onto the new command; a press row with no pick, an older deck's, opens what the text quotes (FRM-661: a text caps at 90 chars, so a 130-char cleanup could never be ticked)
+  - given dima ticked an ask whose pick, or text, quotes the whole floor command in one backtick span, as the agent typed it or as the rewrite left it (the text's count only when the pick quotes no command, a bare word there being a name, and a span never crosses a line, so one an ask's body turns down never opens: his o9 tick, 25 Nov), spacing aside, any length, on the seat deck or on x-herdr-orbit (a press counts only while this seat's orbit holds that ask with his accepted mark, and with the pick the press carries), within 2 h of his press, a record x-mod-stash made of it included
+  - and the tick covers the pick as it stood at his press: a `follow` that swaps it later moves nothing onto the new command; a press row with no pick, an older herdr deck's, opens what the text quotes (FRM-661: a text caps at 90 chars, so a 130-char cleanup could never be ticked)
   - then the command runs, the escape kept with the ask's id; a second run is refused, a tick quoting another command opens nothing, and plain rm never opens
   - and the tick is spent as it is found, one call at a time, so of two calls waiting on it at once exactly one runs
   - and a run that fails, or a later refusal, hands the tick back for the retry
@@ -231,7 +236,7 @@
   - and a herdr close whose target the guard cannot read (none, one behind a `$`, a json it cannot parse) stays refused under the switch, its orbit door named, in a Bash call and in a skill's shell command alike; his tick quoting the whole command runs it once; a close with a readable target warns and runs as before (FRM-729 E: herdr picks the target of an unread close, and a bare one killed main and wing 1)
   - proof: tests/override.test.ts::on, an unreadable herdr close stays refused, its door named: …; ::on, his tick quoting the unreadable close runs it once: …; ::on, a readable herdr close runs with a warn as before
   - and the switch is read before any rule, so a rule that throws or hangs never locks him out
-  - given `operator-override prs` typed, then x lands every pr through land-on-main; the floor still refuses
+  - given `operator-override prs` typed, then x lands every pr through land-on-main, a risky one once its security pass is recorded; the floor still refuses
   - decision: the store's path comes from `id -P`, the system's user record, never `HOME`, read once a process, never a spawn per call (FRM-703 H10; proof: tests/override.test.ts::three calls cost at most one user record read)
   - 📌 every seat runs as one macos user, so a seat's own write to the store would turn it on: the log is what shows it
   - proof: tests/override.test.ts

@@ -26,3 +26,32 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 - found: no big leak, the eight cost about 1.5 h a week together (estimate); a zsh pattern with no match 367 times, a board text a few letters too long 344 times
 - went to: `home/.zshenv`, done 16:47; the board's limits and the screenshot folder, FRM-729
 - proven: —
+
+## 2026-12-29 · five hunts side by side (13:28 to 13:47)
+- did: what still annoys him, why bugs come back, unused features, bugs in the herdr mods, which tickets are worth it; about 1.1 million tokens
+- found: a sent note lost with its thread (25 Dec, 2 notes); a guard in x of about 700 lines nobody needed since November, 14 fixes in a day; members known by three changing names, about 29 real bugs in 15 days; hours left asked on 7 days; n8n's ci watch blind since its 100th row
+- went to: the frame coder's list, asked 13:46; the unused features come as their own report
+- proven: —
+
+## 2026-12-29 · cli-drift-check (12:24 to 12:42)
+- found: a build check without a pr number missing, about 480 hand looks a week; two verbs and two scripts to delete
+- went to: the CLI ticket, on his ticks of 13:29
+- proven: —
+
+## 2026-12-29 · hunt-fleet-weak-spot (13:59 to 14:27)
+- did: five reads over 24 Nov to 29 Dec, crow's check, about 630k tokens; the page: `.scratch/hunts-29-dec/spots-page.md`
+- found: 40 extras of clio's in four «keep all» ticks; six finished pieces waiting on his look; vellum's tick redone twice; our tools +50 % in five weeks; 57 % of pieces sent back at the first review
+- went to: five fixes, all ticked, on trial until 12 Jan: `craft-pm`, `additions.md`, `craft-fleet-flow` stages 8 and 9, `habit-overnight-stay`, `shape-lane-dispatch` § 2, `shape-idea`, `crew-codie` § 3, `x/AGENTS.md`, FRM-812 slice 5
+- proven: — (12 Jan: no «keep all» ask, ≤5 looks, asks over an hour under 12, 0 rebuilds of a written wish, clean first reads 60 %)
+
+## 2026-12-29 · bug hunt over scripts, hooks and mods (13:59 to 14:04)
+- did: three readers over code no hunt had read, about 700k tokens
+- found: 24, in `.scratch/hunts-29-dec/bugs-*.md`; three fixed at once in `watch-ci.sh` (8223ecaa)
+- went to: his list, not told yet
+- proven: —
+
+## 2026-12-29 · model picks, counting only, with the 5.6 refresh (15:25 to 15:45)
+- did: our week of 22–29 Dec from the transcripts, weighed by one person's subscription measurement ([dev.to](https://dev.to/zzunkie/what-burns-your-claude-code-limit-measuring-each-token-type-separately-2efg)); the outside data is `model-cards.md`
+- found: coders 42 %, review cards 16 %, clio 12 %, sixth sense 10 %; a cheaper model saves 5 % of a week at most, all of it in reviews. members reset at ~490k tokens, 314 times; a reset costs about 0.045 of a weekly point (partly estimated), a step ~4.6k of growth, so the cheapest reset point is ~470k: ours is right, an earlier one costs more
+- went to: a replay of 10 reviews and a read of clio's new rules, both asked in orbit
+- proven: —

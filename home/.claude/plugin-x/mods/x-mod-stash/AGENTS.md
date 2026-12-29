@@ -1,6 +1,6 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod; `FTR.md` lists each feature.
+dima's deck, band and orbit in one cc mod; features: `FTR.md`.
 
 ## the rules a move or a change keeps
 
@@ -23,11 +23,11 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 
 ### the draws — one draw over the view each
 - `band.tsx` — the row above the prompt
-- `board.tsx` — the fleet board pane, `/board`, its cards in order
-- `board-glide.tsx` — the glide cards
-- `board-kit.tsx` — the kit every card draws with
-- `board-orbit.tsx` — the orbit card
-- `board-phases.tsx` — the phases card
+- `deck.tsx` — the pane, `/deck`, its cards in order
+- `deck-glide.tsx` — the glide cards
+- `deck-kit.tsx` — the kit every card draws with
+- `deck-orbit.tsx` — the orbit card
+- `deck-phases.tsx` — the phases card
 - `settings-pane.tsx` — the 🎛️ pane's rows and hover cards
 
 ### the view
@@ -58,17 +58,18 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `quiet-send.ts` — a SendMessage to clio: its answer, its sender's line
 - `reply-fix.ts` — a reply's 🔭 waits, the wrap_up stop, its fixes
 - `round-wait.ts` — 🔎 a codie's round its sixth sense has
-- `rows.ts` — the board's session rows (`members`), each clio's waiting asks
+- `rows.ts` — the session rows (`members`), each clio's waiting asks
 - `seat.ts` — the main seat moved by `x thread rename --role`
 - `turn-notes.ts` — a prompt's orbit notes, told once a change
 - `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners
-- `board-state.ts` — the board's folds
+- `deck-state.ts` — its folds
 - `boot.ts` — clio's `boot:` key
 - `delivery-books.ts` — the delivery ledger
 - `emoji.ts` — reads the emoji store
 - `held.ts` — `held:<sid>`, every message held for later
+- `job-starts.ts` — when each background job began
 - `joins.ts` — dima's herdr rows joined into a turn
 - `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
@@ -80,30 +81,31 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `pids.ts` — live pids, one held `sh`
 - `quiet-books.ts` — `quiet-log/<day>.jsonl`
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
-- `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
+- `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openDeck`
 - `rounds.ts` — the round count and `lane-rounds.json`
-- `session-identity.ts` — who this session is, its thread record
+- `session-identity.ts` — its id and thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
 - `shelf-lock.ts` — a shared file's lock dir
 - `settings-store.ts` — every 🎛️ switch and number, herdr's rows
 - `speak.ts` — x-speak's play state
-- `store-keys.ts` — the keys more than one layer writes, each saying why
+- `store-keys.ts` — keys shared by layers, each saying why
 - `tick-reads.ts` — one read a tick
 - `turn-log.ts` — turn log rows (`shelf/events`)
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
-- `usage.ts` — the 5h usage mirror, the context fill, the word count
+- `usage.ts` — 5h usage mirror, context fill, word count
 - `wind-store.ts` — `second-wind.json`
 - `wind.ts` — `wind:`, its one writer
 - `you-should-know.ts` — cc's «you should know» notes, for herdr
 
 ### the pure rules — no `$`
+- `deck-old-names.ts` — old saved names
 - `emoji-names.ts` — an emoji by name
 - `fields-rules.ts` — ✍️ a steer box's target and draw
 - `his-messages.ts` — dima's messages a reaction may land on
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
-- `look.ts` — the board's one palette
+- `look.ts` — the one palette
 - `orbit-ask-fields.ts` — an ask's title, body and text
-- `orbit-ask-kind.ts` — an ask's kind: look or test
+- `orbit-ask-kind.ts` — look or test
 - `orbit-ask-origin.ts` — its area, why and starter
 - `orbit.ts` — orbit's rules over one session's orbit
 - `parse.ts` — a reply's text rules

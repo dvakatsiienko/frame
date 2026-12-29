@@ -28,7 +28,7 @@ import { keepShelfIfMoved } from './session-record.ts';
 import { errorText } from './util.ts';
 
 const FIELD_SAVE_MS = 1500;
-// a replay the store refuses this many flushes in a row is tried no more: its text is kept by its box's key and the board
+// a replay the store refuses this many flushes in a row is tried no more: its text is kept by its box's key and the deck
 // offers it back beside the box, never dropped (dima's o123)
 const REPLAY_TRIES = 3;
 // where a box's unsaved text is: typed and waiting on a pause, in its save, or held, typed and not in the store (a reload
@@ -54,10 +54,10 @@ type SteerBox = {
   // before its own last save: a keystroke drawn from a render older than that save still reads it
   base?:        string;
   before?:      string;
-  // replays the store refused in a row, and his texts the board offers back once they ran out
+  // replays the store refused in a row, and his texts the deck offers back once they ran out
   tries?:       number;
   kept?:        string[];
-  // what the store held of his typing as the view left: another board's steer that replaces it while he is away offers it back
+  // what the store held of his typing as the view left: another deck's steer that replaces it while he is away offers it back
   left?:        string;
   // an ask's own box's last keystroke
   typedAt?:     number;
@@ -91,7 +91,7 @@ function keep(key: string, text: string) {
   const box = boxOf(key);
   box.kept = [ ...(box.kept ?? []), text ];
 }
-// his texts the board offers back, by box
+// his texts the deck offers back, by box
 export const keptSteers = () =>
   Object.fromEntries(
     [ ...boxes ].flatMap(([ key, box ]) =>
@@ -143,7 +143,7 @@ export async function flushFields($: EngineInterface, view: ViewDoors) {
         box.tries = tries;
         failed.add(key);
         if (tries >= REPLAY_TRIES) {
-          // a second give-up on the same box stacks: the board offers the newest, then the one before
+          // a second give-up on the same box stacks: the deck offers the newest, then the one before
           keep(key, text);
           box.tries = undefined;
           box.remountText = undefined;
@@ -151,7 +151,7 @@ export async function flushFields($: EngineInterface, view: ViewDoors) {
           isOffered = true;
         }
         $.ui.log(
-          `x-mod-stash: a kept steer was not saved (try ${ tries } of ${ REPLAY_TRIES }${ tries >= REPLAY_TRIES ? ', kept for the board to offer back' : '' }): ${ errorText(err) }`,
+          `x-mod-stash: a kept steer was not saved (try ${ tries } of ${ REPLAY_TRIES }${ tries >= REPLAY_TRIES ? ', kept for the deck to offer back' : '' }): ${ errorText(err) }`,
         );
       });
   if (!due.length && !lost.length) return;
@@ -183,7 +183,7 @@ export async function flushFields($: EngineInterface, view: ViewDoors) {
     box.save = undefined;
   }
   keepFields($);
-  // publish only redraws an open board: on a closed one it would flush again and spend the other replays' tries
+  // publish only redraws an open deck: on a closed one it would flush again and spend the other replays' tries
   if (isOffered && (await isOpen($))) await view.publish();
 }
 const FIELDS = { key: 'fields', plugin: 'x-mod-stash' } as const;
@@ -320,7 +320,7 @@ async function settleHeld($: EngineInterface, key: string) {
     });
   });
 }
-// a dropped view's boxes mount again with the stored steer, or a text the store refused; a fold, a closed board and a
+// a dropped view's boxes mount again with the stored steer, or a text the store refused; a fold, a closed deck and a
 // thread switch all come through here
 export async function forgetMountedText($: EngineInterface) {
   await takeFieldsOnce($);
@@ -352,7 +352,7 @@ export function carried($: EngineInterface, keys: string[]) {
   for (const box of left) box.left = undefined;
   if (left.length) keepFields($);
 }
-// a thread switch on the desktop drops the board's view: every word goes to the store as he leaves, however soon after
+// a thread switch on the desktop drops the deck's view: every word goes to the store as he leaves, however soon after
 // the last keystroke, and a remote steer is no longer held off by his typing; the boxes forget what they mounted with
 // here, not at the return, since the return's first draw can overtake the attach hook (FRM-531 sixth sense)
 export async function leaveBoxes($: EngineInterface, view: ViewDoors) {
@@ -376,9 +376,9 @@ export async function leaveBoxes($: EngineInterface, view: ViewDoors) {
       box.left = box.base;
   keepFields($);
 }
-// a steer another board wrote while he was away wins, and his text is offered
+// a steer another deck wrote while he was away wins, and his text is offered
 export async function returnToBoxes($: EngineInterface, view: ViewDoors) {
-  // a steer another board wrote may still wait as a mark the poll has not read
+  // a steer another deck wrote may still wait as a mark the poll has not read
   await absorbMarks($, isTypedHere);
   let isOffered = false;
   const left = [ ...boxes ].flatMap(([ key, box ]) =>
@@ -446,7 +446,7 @@ export async function writeSteer(
   }
 }
 // the save a box's closure ran, rebuilt from its key: the closure went with the old module. it lands only while the
-// stored steer is still the one the text was typed over or none at all, so a newer steer from another board wins; a text kept with no
+// stored steer is still the one the text was typed over or none at all, so a newer steer from another deck wins; a text kept with no
 // base came from a module before the base was kept, and lands as it did there; true only once the steer was written, so
 // a yield, a target gone or a locked ask reads false; `isTyped` false (an offer pressed back) remounts an ask's box
 async function saveTyped(
@@ -501,7 +501,7 @@ export function field($: EngineInterface, key: string, saved: string) {
 
   return {
     key:  gen ? `${ key }#${ gen }` : key,
-    // the save waits for a pause: each save redraws the board, and a redraw mid-typing scrolled the field back to its
+    // the save waits for a pause: each save redraws the deck, and a redraw mid-typing scrolled the field back to its
     // start (dima's video, 16:40); a press, a prompt or a tool call flushes it first
     type: (text: string, save: () => unknown) => {
       const typedBox = boxOf(key);
@@ -585,7 +585,7 @@ export const isTypedHere = (askId: string) =>
     // clock-ok: compared with the drafts' own Date.now() stamps, so both sides read one clock
     Date.now(),
   );
-// an unmounted box mounts again with the stored steer: a fold or a closed board drops what each box mounted with
+// an unmounted box mounts again with the stored steer: a fold or a closed deck drops what each box mounted with
 async function unmountSteers($: EngineInterface) {
   for (const box of boxes.values()) box.typedAt = undefined;
   keepFields($);

@@ -49,4 +49,4 @@ Ticket: none
 
 ## verdict
 
-- 2026-10-14 · **dropped** (dima, o92): local `agent-browser` covered every check the rounds ran; the key stays in 1Password `browserbase-golden`.
+- 2026-10-14 · **dropped** (dima, o92): local `agent-browser` covered every check the rounds ran; the key left our config on 2026-12-29, its 1Password entry is archived.

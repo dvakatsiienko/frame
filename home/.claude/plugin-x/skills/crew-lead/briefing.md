@@ -42,7 +42,7 @@
 - **a steer to a running member is a message**; the brief file is frozen at summon, an edit to it reaches nobody. to a lane codie, every steer, ask or wisp also lands under its lane plan's `## not greenlit` the same turn, and the message names that line; a one-chunk lane has no lane plan, so the steer lands in the spec's section instead.
 - **a relay to a member names the source it was read from**; a claim about a repo's behaviour opens that repo's `AGENTS.md` first.
 - **a message stating a result goes after the command's output**, never in the same batch.
-- **a member's ask that touches dima's tick goes to his board before the answer**.
+- **a member's ask that touches dima's tick goes to his deck before the answer**.
 - **a timeout is not proof of failure** — `ListAgents` before a re-summon; a blind retry double-runs the work.
 - **a `local_…` id send reports no refusal, so its success never proves a read**: a name send carries the delivery notice.
 

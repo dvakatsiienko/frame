@@ -11,7 +11,7 @@ export function phasesOf(state) {
   return Array.isArray(lines) ? lines.filter((l) => typeof l === 'string') : [];
 }
 
-// the stash board's moons (board-phases.tsx): the nearest step full, a siesta a pause in place of its moon
+// the stash deck's moons (deck-phases.tsx): the nearest step full, a siesta a pause in place of its moon
 const PHASE_MOONS = [ '🌕', '🌔', '🌓', '🌒', '🌑' ];
 const PHASE_LEAD = /^[a-z]{2,10}:/i;
 

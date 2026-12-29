@@ -192,7 +192,9 @@ export function createBand({
         msg:       typeof report === 'object' ? report?.msg : null,
         wait,
       }),
-      mark: parts.mark,
+      mark:  parts.mark,
+      // antenna's row alone tells a wait or a block by its colour: here a thin grey line
+      strip: status === 'waiting' || status === 'blocked' ? null : status,
     };
   }
 
@@ -460,7 +462,7 @@ export function createBand({
    * @param {ReturnType<typeof bandNow>['buttons']} buttons
    * @param {Theme} t
    */
-  function bar({ clock, hasStop, isHung, isWorking, line }, buttons, t) {
+  function bar({ clock, hasStop, isHung, isWorking, line, strip }, buttons, t) {
     words.ground = t.band_ground ?? t.raised;
     words.isMoving = isWorking && !isReduced();
 
@@ -492,13 +494,7 @@ export function createBand({
             .left(0)
             .top(-LEDGE.height)
             .child(
-              cornerStrip(
-                t,
-                isHung ? 'stuck' : isWorking ? 'working' : 'idle',
-                LEDGE.height * 2 - 1,
-                11,
-                { breath: null },
-              ),
+              cornerStrip(t, strip, LEDGE.height * 2 - 1, 11, { breath: null }),
             ),
         )
         .child(
@@ -600,7 +596,7 @@ export function createBand({
    * @param {Context} cx
    */
   function pressBand(btn, cx) {
-    if (btn.key === 'board') {
+    if (btn.key === 'deck') {
       toggleDeck({ layout, run: runCommand, setShared });
       cx.notify();
 

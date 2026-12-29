@@ -54,7 +54,7 @@ offer him these, one line each, he picks, nothing starts by itself:
 
 ## how the work is kept
 
-- sources, the final picture at 1156 × 850 with a see-through ground, and `notes.md` → `~/projects/studio/jobs/cv/takes/covers/<app>/`
+- sources, the final picture at 1156 × 850 with a see-through ground, and `notes.md` → `~/projects/studio/designs/cv/takes/covers/<app>/`
 - boards: the row «covers» on «cv website v2», T41 atelier, T42 speak, T43 X-COM Chat at x 2040. nothing else on that canvas moves
 - commit your own paths in studio after each cover he says yes to; no push
 - his words on a cover go into its `notes.md`, as he said them, with the time

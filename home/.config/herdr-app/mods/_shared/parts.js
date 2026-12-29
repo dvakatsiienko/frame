@@ -375,17 +375,24 @@ export function needsYouPill(t) {
     .child('needs you');
 }
 
-/** a state's colour: «waiting» takes glide's wait blue, «stuck» the theme's red, an unknown state reads as idle
+/** a state's colour on a strip or a dot: «waiting» takes glide's wait blue, «stuck» the theme's red, a parked thread one
+ * moonlight whether he saw it finish or not (FRM-808), its old two colours in a theme with no `idle_strip`
  * @param {Record<string, any>} t @param {string | null | undefined} state */
 export const stateColor = (t, state) =>
   (state === 'waiting'
     ? (t.glide_wait ?? t.done)
     : state === 'stuck'
       ? t.ansi1
-      : t[ state ?? 'idle' ]) ?? t.idle;
+      : ((state === 'idle' || state === 'done' ? t.idle_strip : null) ??
+        t[ state ?? 'idle' ])) ?? t.idle;
+
+/** no thread, or an idle one in a theme with no colour for it: a thin grey line, no dot
+ * @param {Record<string, any>} t @param {string | null | undefined} state */
+export const isUnlit = (t, state) =>
+  !state || (state === 'idle' && !t.idle_strip);
 
 /**
- * a thread's state strip at a row's or card's left edge: 4 px in its state colour, a 2 px grey line when it idles,
+ * a thread's state strip at a row's or card's left edge: 4 px in its state colour, a 2 px grey line with no thread,
  * breathing while it works (STYLE.md § shapes)
  * @param {Record<string, any>} t @param {string | null | undefined} state
  * @param {{ height?: import('gpui-kit').Length, isOnSelected?: boolean }} [size] `isOnSelected`: on the selected wash the
@@ -396,17 +403,17 @@ export function stateStrip(
   state,
   { height = '100%', isOnSelected = false } = {},
 ) {
-  const isIdle = !state || state === 'idle';
+  const isThin = isUnlit(t, state);
 
   return (
     div()
       .flex_none()
-      .w(isIdle ? 2 : 4)
+      .w(isThin ? 2 : 4)
       .h(height)
       // a full-height strip is square, cut only by its row's or card's corners, as T7 draws it
       .when(height !== '100%', (bar) => bar.rounded(2))
       .bg(
-        isIdle
+        isThin
           ? isOnSelected
             ? t.muted
             : `${ t.foreground }4d`
@@ -492,7 +499,7 @@ export function cornerStrip(
   height,
   radius,
   {
-    width = !state || state === 'idle' ? 2 : 4,
+    width = isUnlit(t, state) ? 2 : 4,
     breath = { from: 0.35, period: 2000 },
   } = {},
 ) {

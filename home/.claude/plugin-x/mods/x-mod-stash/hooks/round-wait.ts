@@ -45,6 +45,7 @@ export async function roundSent(
   )?.role;
   if (!sid || !row || role !== 'sixth-sense') return;
   await $.store.set(ROUND_WAIT + sid, {
+    at:   await $.clock.now(),
     name: row.base.name,
     sid:  row.base.sid,
   } satisfies RoundWait);

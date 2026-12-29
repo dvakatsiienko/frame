@@ -13,14 +13,14 @@ import {
 import { tickRead } from './tick-reads.ts';
 import { bare, memberKey, short, STALE_MS, text } from './util.ts';
 
-// the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
-export const BOARD = 'x-cc-deck';
+// the fleet deck: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
+export const DECK = 'x-cc-deck';
 export const SETTINGS_PANE = 'stash-settings';
 
 // the fleet roster as cc's registry and x's thread records show it: who runs, who is a probe, who sits where; reads
 // only, owns no file
 
-// the registry names a short-lived headless run `t-` + hex (`t-70`); the board leaves those out (dima, 2026-10-05)
+// the registry names a short-lived headless run `t-` + hex (`t-70`); the deck leaves those out (dima, 2026-10-05)
 export const HEADLESS = /^t-[0-9a-f]+$/;
 // a session younger than this, counted from the registry's `startedAt`, is a probe: it gets no row until it outlives it
 export const SHORT_MS = 60_000;
@@ -251,15 +251,15 @@ export const isSeated = (role?: string) => Boolean(role);
 export const pinOf = (role?: string) =>
   role === MAIN_ROLE ? 0 : role === ADVISER_ROLE ? 1 : 2;
 
-// undefined when the read fails: a failed read says nothing about the board (FRM-492)
+// undefined when the read fails: a failed read says nothing about the deck (FRM-492)
 export async function isOpen($: EngineInterface) {
   const panes = await $.ui.panes().catch(() => undefined);
 
-  return panes?.some((p) => p.id === BOARD);
+  return panes?.some((p) => p.id === DECK);
 }
 
-export async function openBoard($: EngineInterface) {
-  await $.ui.open({ closeOnEscape: true, id: BOARD, title: '🚦 board' });
+export async function openDeck($: EngineInterface) {
+  await $.ui.open({ closeOnEscape: true, id: DECK, title: '🚦 deck' });
 }
 
 export const bareTo = (to: string) => to.replace(/\s*\[[^\]]*\]$/, '');

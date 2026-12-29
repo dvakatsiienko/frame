@@ -86,7 +86,7 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
       [ 'afk', false, false ],
       [ 'override', false, true ],
       [ 'settings', false, true ],
-      [ 'board', true, true ],
+      [ 'deck', true, true ],
     ]);
   });
 
@@ -191,9 +191,9 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
     });
   });
 
-  test('the board reads off while the deck is hidden', () => {
+  test('the deck reads off while the deck is hidden', () => {
     expect(keys({ ...off, isDeckShown: false })[ 6 ]).toEqual([
-      'board',
+      'deck',
       false,
       true,
     ]);
@@ -430,7 +430,7 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
       bandButtons({ ...base, autoWind: true, hasAutoWind: false }).map(
         (b) => b.key,
       ),
-    ).toEqual([ 'wind', 'hot', 'afk', 'override', 'settings', 'board' ]);
+    ).toEqual([ 'wind', 'hot', 'afk', 'override', 'settings', 'deck' ]);
   });
 
   test('with no thread, or one missing from the store, it stays greyed', () => {

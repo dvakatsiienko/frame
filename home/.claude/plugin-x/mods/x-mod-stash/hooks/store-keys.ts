@@ -4,7 +4,7 @@
 import type { BackgroundTask } from './parse.ts';
 
 // a session's last reply: when it ended, its 🔭 wait; `ended` once the session itself exited
-// waits: every background task's own name when the reply set no 🔭, so the board can list them all
+// waits: every background task's own name when the reply set no 🔭, so the deck can list them all
 export type Reply = {
   at:        number;
   // when a turn that was no keep-hot ping ended, an aborted or failed one too, which fires no Stop
@@ -27,7 +27,7 @@ export const warmSinceOf = (reply: Partial<Reply> | undefined) =>
     : Math.max(reply.at, reply.turnAt ?? 0, reply.pingedAt ?? 0);
 // a codie's round out at its sixth sense, unanswered: written at the send (round-wait.ts), read by session-record.ts below it
 export const ROUND_WAIT = 'round-wait:';
-export type RoundWait = { name: string; sid: string };
+export type RoundWait = { at?: number; name: string; sid: string };
 // how far this session read herdr's ticks file for it: the `at` of the newest press taken, one key per session id
 export const HERDR_READ = 'herdr-read:';
 // how far this session read the band's presses: the `at` of the newest line taken, from its start on; written by

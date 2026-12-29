@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code';
 
 import { homeDir } from './session-identity.ts';
 
-// x-speak from the board: the play state its 🔊 ⏯️ ⏹️ buttons draw, kept in `$.state` speaking, and the one door to its
+// x-speak from the deck: the play state its 🔊 ⏯️ ⏹️ buttons draw, kept in `$.state` speaking, and the one door to its
 // control socket
 
 // speak's play state, the file its daemon rewrites whole at every change of the pair (FRM-734): reading and not paused

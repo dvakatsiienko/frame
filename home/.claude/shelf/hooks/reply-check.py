@@ -19,8 +19,6 @@ INLINE_CODE = re.compile(r"`[^`\n]*`")
 # a crow wake is a Stop-hook side effect, never a block: a 🔭 line naming it read as a hang (dima, 2026-10-10)
 WAIT_ON_CROW = re.compile(r"^\s*🔭.*\bc?crow\b.*$", re.M)  # read-both: ccrow too
 HOME = os.environ.get("REPLY_CHECK_HOME", os.path.expanduser("~"))
-# while dima owes clio an answer, her 🔭 names him (o45; missed twice on 10-12 after it was set)
-WAIT_LINE = re.compile(r"^\s*🔭.*$", re.M)
 # an internal id dima cannot read cold: an orbit ask, a pocket item, a letter-digit label (o54: o56, PK-50, I7); a grill's
 # `Q1` is its own label, printed with its question in the same reply
 INTERNAL_ID = re.compile(r"(?<![\w/.#-])(o\d{1,4}|[Pp][Kk]-\d{1,4}|[A-PR-Z]\d{1,2})(?![\w/-])")
@@ -69,39 +67,6 @@ def unglossed(prose: str) -> list[str]:
         if not GLOSS_AFTER.match(text[m.end():]) and not text[: m.start()].rstrip().endswith("("):
             bare.append(token)
     return bare
-
-
-def session_name(session: str) -> str:
-    folder = os.path.join(HOME, ".claude/sessions")
-    for entry in os.listdir(folder) if os.path.isdir(folder) else []:
-        try:
-            with open(os.path.join(folder, entry)) as f:
-                record = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            continue
-        if record.get("sessionId") == session:
-            return str(record.get("name") or "")
-    return ""
-
-
-def open_asks(session: str) -> int:
-    # the asks x-mod-stash mirrors for its board: dima's unmarked ones, under a day old, from the newest store file
-    entry = store_entry(f"asks:{session}")
-    if time.time() * 1000 - float(entry.get("at") or 0) > 24 * 3600 * 1000:
-        return 0
-    items = entry.get("items")
-    if isinstance(items, list):
-        return sum(1 for item in items if isinstance(item, dict) and not item.get("mark"))
-    return len(entry.get("asks") or [])
-
-
-def store_entry(key: str) -> dict:
-    folder = os.path.join(HOME, ".claude/plugins/store")
-    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith("x-mod-stash_") and f.endswith(".json")] if os.path.isdir(folder) else []
-    if not files:
-        return {}
-    with open(max(files, key=os.path.getmtime)) as f:
-        return (json.load(f) or {}).get(key) or {}
 
 
 # a sentence ends at . ! ? (past a closing ** ) » " ”), never inside inline code or after e.g., i.e., vs., etc.
@@ -238,12 +203,6 @@ def asks_printed_early(calls: list[tuple[str, dict]]) -> list[str]:
     return [str(early[0].get("text") or early[0].get("title") or "")[:40]] if early else []
 
 
-def waits_without_dima(prose: str, session: str) -> bool:
-    if not re.search(r"(^|\s)c?clio$", session_name(session)) or not open_asks(session):  # read-both: cclio before the 10-29 rename
-        return False
-    return not any("dima" in line for line in WAIT_LINE.findall(prose))
-
-
 def last_reply(path: str) -> str:
     texts: list[str] = []
     for entry in newest_entries(path):
@@ -360,7 +319,7 @@ TOP_ASK = re.compile(r"\btop[ -]?(?:7|seven)\b", re.I)
 
 def lost_round(path: str, reply: str) -> list[str]:
     # a round shown mid-turn or sent to orbit must sit whole in the closing message: text between tool calls and the
-    # board may never reach dima (FRM-495:W1622; seven rounds lost this way on 2026-11-09)
+    # deck may never reach dima (FRM-495:W1622; seven rounds lost this way on 2026-11-09)
     turn: list[tuple[str, object]] = []
     for entry in newest_entries(path):
         content = (entry.get("message") or {}).get("content")
@@ -393,7 +352,7 @@ def lost_round(path: str, reply: str) -> list[str]:
 
 
 NOT_DIMA = ("Another Claude session sent", "<task-notification", "<system-reminder", "[SYSTEM NOTIFICATION", "<cross-session-message")
-ON_THE_BOARD = re.compile(r"\bon (?:your|the) board\b", re.I)
+ON_THE_DECK = re.compile(r"\bon (?:your|the) (?:board|deck)\b", re.I)
 NOTE_MIN, SHORT_REPLY = 300, 600
 
 
@@ -426,10 +385,10 @@ def buried_round(path: str, reply: str) -> bool:
 
 
 def note_only(path: str, reply: str) -> bool:
-    # a proposal that lives only in an ask's hidden note: the reply points at the board and says nothing (wing 2, 2026-11-09 19:59)
+    # a proposal that lives only in an ask's hidden note: the reply points at the deck and says nothing (wing 2, 2026-11-09 19:59)
     _, asks = turn_opener(path)
     final = FENCE.sub("", reply)
-    return len(final) < SHORT_REPLY and bool(ON_THE_BOARD.search(final)) and any(len(str(a.get("hiddenNote", ""))) >= NOTE_MIN for a in asks)
+    return len(final) < SHORT_REPLY and bool(ON_THE_DECK.search(final)) and any(len(str(a.get("hiddenNote", ""))) >= NOTE_MIN for a in asks)
 
 
 QUIET_WAKE_MAX = 450
@@ -463,7 +422,7 @@ def is_woken(opener: str) -> bool:
 
 
 WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores, or, with nothing at all for him, 💤 plus one small true fact under 12 words about what this thread is working on now, one dima would enjoy, never a random topic or a question; none → 💤 alone (cc refuses an empty turn); more only for a danger that cannot wait or what he asked to be told, in one line; other news goes on his list by `x operator-updates add`; a commit, push, memory edit or plan line goes to phases."
-NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
+NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|deck|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
 
 def woken_noise(path: str, reply: str) -> bool:
@@ -610,10 +569,6 @@ def main() -> None:
         reply = last_reply(path)
     hits = findings(reply)
     # the format page names dima in a wait line only on a turn he started
-    transcript = event.get("transcript_path") or ""
-    started_by_him = not (os.path.exists(transcript) and is_woken(turn_opener(transcript)[0]))
-    if started_by_him and waits_without_dima(FENCE.sub("", reply), str(event.get("session_id", ""))):
-        hits.append(("wait-without-dima", "🔭"))
     path = event.get("transcript_path")
     if path and os.path.exists(path) and lone_wishkeeper(path):
         hits.append(("lone-wishkeeper", "siesta"))
@@ -639,7 +594,7 @@ def main() -> None:
                 hits.append((woken, reply.strip()[:40]))
         # refused once: on the re-stop the hook lets the turn end whatever the reply holds
         if lost and not event.get("stop_hook_active"):
-            reason = f"a round never reached your closing message ({'; '.join(lost)}): text between tool calls and the board may never reach dima. print the whole round in the closing message, then end the turn"
+            reason = f"a round never reached your closing message ({'; '.join(lost)}): text between tool calls and the deck may never reach dima. print the whole round in the closing message, then end the turn"
             print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
         elif parked and not event.get("stop_hook_active"):
             reason = f"your last message promises more work («{parked[0]}…») and names no wait, so nothing will wake you after this stop. do that work now in this turn, or end on `🔭 waiting on <who>`. this hint comes once"
@@ -668,14 +623,12 @@ def main() -> None:
         reminds.append("an estimate with no member read — ask the member for its count, or label it «my guess»")
     if by_rule("wait-on-crow"):
         reminds.append("a 🔭 line named crow — a wake never holds the session")
-    if by_rule("wait-without-dima"):
-        reminds.append("an open orbit ask and no 🔭 line naming **🙋‍♂️ dima** — only if his answer holds the work, end on `🔭 waiting on **🙋‍♂️ dima**`")
     if by_rule("round-buried"):
         reminds.append("a round closed a turn dima did not start, the next wake may bury it — ask him in one line whether he saw it, reprint it whole only on his no")
     if by_rule("printed-early"):
         reminds.append("an ask said «printed» or «in my reply» before the reply went out, so his tick may land on nothing read — post such an ask after the reply, or drop the word")
     if by_rule("note-only"):
-        reminds.append("the reply pointed at the board while the proposal sat only in an ask's hidden note — print the proposal in the thread")
+        reminds.append("the reply pointed at the deck while the proposal sat only in an ask's hidden note — print the proposal in the thread")
     if by_rule("quiet-wake"):
         reminds.append("a wake that only reports a commit or push prints nothing, now or later")
     if by_rule("plain-verdict"):

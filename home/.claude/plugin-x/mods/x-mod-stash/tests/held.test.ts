@@ -413,10 +413,10 @@ for (const [ why, body, from, files, isPushing ] of [
     ]);
   });
 
-// FRM-748: a [done] whose sender already has an ask on dima's board needs nothing of clio: it rides her next prompt and never
+// FRM-748: a [done] whose sender already has an ask on dima's deck needs nothing of clio: it rides her next prompt and never
 // pushes, late or at once; a «final» one still pushes (the comms run's #73, #76, #86, #137, #139)
 // the ask published a minute before the [done], unless `at` says otherwise
-const onBoard = (
+const onDeck = (
   w: ReturnType<typeof world>,
   mark?: string,
   sid = DESIGNER.sessionId,
@@ -435,9 +435,9 @@ const onBoard = (
     label: 'designer',
   });
 
-test("a [done] whose next step sits on dima's board rides, and its late flush pushes nothing", async ($, on) => {
+test("a [done] whose next step sits on dima's deck rides, and its late flush pushes nothing", async ($, on) => {
   const w = world(on, { peers: [ codiePeer, DESIGNER ] });
-  onBoard(w);
+  onDeck(w);
   await start($);
   await ping($, '[done] FRM-591 round four is on the canvas', DESIGNER.name);
   await w.clock.advance(11 * MIN);
@@ -482,8 +482,8 @@ for (const [ why, body, mark ] of [
 ] as const)
   test(why, async ($, on) => {
     const w = world(on, { peers: [ codiePeer, DESIGNER ] });
-    if (mark === 'old') onBoard(w, undefined, undefined, EVEN - 40 * MIN);
-    else onBoard(w, mark);
+    if (mark === 'old') onDeck(w, undefined, undefined, EVEN - 40 * MIN);
+    else onDeck(w, mark);
     await start($);
     await ping($, body, DESIGNER.name);
     expect(w.queued.length).toBe(1);
@@ -494,7 +494,7 @@ test("a lane's sixth sense's [done] pushes beside an open ask of its own", async
     files: laneAt(1),
     peers: [ codiePeer, SENSE, WING, DESIGNER ],
   });
-  onBoard(w, undefined, SENSE.sessionId);
+  onDeck(w, undefined, SENSE.sessionId);
   await start($);
   await ping($, '[done] FRM-591 is clean', SENSE.name);
   expect(w.queued.length).toBe(1);
@@ -552,6 +552,22 @@ test('every member parked: a held [answer] wakes tilde past the quiet wait', asy
   const atOnce = turnsOf(w);
   await w.clock.advance(11 * MIN);
   expect([ atOnce, turnsOf(w), stored(w) ]).toEqual([ 0, 1, []]);
+});
+
+// FRM-727: the short wait only makes a line earlier, so a push it lost leaves the parked lane's net its own
+test('every member parked: a line whose short push was dropped is pushed again past the quiet wait, once', async ($, on) => {
+  const w = world(on, {
+    dropSubmit: (text) => text.includes(NOTE_HEAD),
+    files:      { ...laneFiles },
+    name:       LANE_TILDE,
+    peers:      [ lanePeer(LANE_CODIE, 901), lanePeer(LANE_SENSE, 902) ],
+  });
+  await start($);
+  await ping($, '[progress] slice B needs your seal', LANE_SENSE);
+  await w.clock.advance(5 * MIN);
+  const short = turnsOf(w);
+  await w.clock.advance(20 * MIN);
+  expect([ short, turnsOf(w), stored(w) ]).toEqual([ 1, 2, []]);
 });
 
 test("a sixth sense's verdict tagged [answer] wakes a parked tilde at once", async ($, on) => {

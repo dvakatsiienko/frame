@@ -25,6 +25,7 @@ export const EMOJI_STORE = JSON.stringify({
   'board-colour':      '🎨',
   busy:                '🐆',
   'cold-cache':        '❄️',
+  'deck-colour':       '🎨',
   'grade-hot':         '🔥',
   'keep-hot':          '🔥',
   'pitcher-catch':     '😋',

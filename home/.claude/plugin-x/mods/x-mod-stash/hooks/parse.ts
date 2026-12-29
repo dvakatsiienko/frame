@@ -284,14 +284,14 @@ export type BackgroundTask = {
   state?:      'done' | 'failed';
 };
 
-// every background task the session still waits on, by its own name or description: the board's row lists them all (dima's o75)
+// every background task the session still waits on, by its own name or description: the deck's row lists them all (dima's o75)
 export function backgroundWaits(
   all: readonly BackgroundTask[] | undefined,
 ): string[] {
-  return (all ?? [])
-    .filter((t) => !isStandingWatch(t) && !t.state)
-    .map((t) => (t.name ?? t.description).trim());
+  return runningJobs(all).map((t) => (t.name ?? t.description).trim());
 }
+export const runningJobs = (all: readonly BackgroundTask[] | undefined) =>
+  (all ?? []).filter((t) => !isStandingWatch(t) && !t.state);
 
 // a fleet subagent is named by its badge and type, the way replies print a member (rules/fleet-identity.md)
 export const BADGED = [

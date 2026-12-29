@@ -3,15 +3,15 @@
   "name": "📭 gh notifications sweep — nightly, sends read and settled threads to Done",
   "description": null,
   "active": true,
-  "activeVersionId": "8498969b-b929-48cc-8279-5fe8e4bb6627",
+  "activeVersionId": "9f477d56-a5ec-4e72-a92f-cfdb9c106ada",
   "isArchived": false,
-  "versionCounter": 9,
+  "versionCounter": 12,
   "sourceWorkflowId": null,
   "triggerCount": 1,
   "nodes": [
     {
       "id": "8385cd45-5622-43fd-9582-a0cda29bf741",
-      "name": "🌙 every night 03:00",
+      "name": "🌙 every night 23:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -23,7 +23,7 @@
           "interval": [
             {
               "field": "days",
-              "triggerAtHour": 3
+              "triggerAtHour": 23
             }
           ]
         }
@@ -164,7 +164,7 @@
         160
       ],
       "parameters": {
-        "jsCode": "return $input.all()\n  .map((item, i) => ({ t: $('📖 already read?').itemMatching(i).json, body: item.json.body, status: item.json.statusCode }))\n  .filter(({ t, body, status }) => status === 200 && (t.kind === 'pr' ? body.state === 'closed' : Array.isArray(body) && body.length === 0))\n  .map(({ t }) => ({ json: { thread: t.thread, repo: t.repo, kind: t.kind, title: t.title, updated_at: t.updated_at, swept_at: t.swept_at } }));"
+        "jsCode": "return $input.all()\n  .map((item, i) => ({ i, t: $('📖 already read?').itemMatching(i).json, body: item.json.body, status: item.json.statusCode }))\n  .filter(({ t, body, status }) => status === 200 && (t.kind === 'pr' ? body.state === 'closed' : Array.isArray(body) && body.length === 0))\n  .map(({ i, t }) => ({ pairedItem: i, json: { thread: t.thread, repo: t.repo, kind: t.kind, title: t.title, updated_at: t.updated_at, swept_at: t.swept_at } }));"
       }
     },
     {
@@ -302,12 +302,12 @@
         0
       ],
       "parameters": {
-        "jsCode": "const sent = $('✔️ mark done').all();\nreturn $input.all().map((item, i) => {\n  const t = sent[i]?.json ?? {};\n  if (item.json.statusCode !== 204) throw new Error(`github answered ${item.json.statusCode} for thread ${t.thread} (${t.repo})`);\n  return { json: t };\n});"
+        "jsCode": "// mark done answers with headers and a status alone, so the thread comes from the step before it\nreturn $input.all().map((item, i) => {\n  const t = $('📖 already read?').itemMatching(i).json;\n  if (item.json.statusCode !== 204) throw new Error(`github answered ${item.json.statusCode} for thread ${t.thread} (${t.repo})`);\n  return { json: t };\n});"
       }
     }
   ],
   "connections": {
-    "🌙 every night 03:00": {
+    "🌙 every night 23:00": {
       "main": [
         [
           {
@@ -418,10 +418,19 @@
   "settings": {
     "executionOrder": "v1",
     "errorWorkflow": "iDk8tNNn9jqfzVYa",
-    "timeSavedPerExecution": 2
+    "timeSavedPerExecution": 2,
+    "timezone": "Europe/Kyiv"
   },
   "staticData": {
     "node:🌙 every night 03:00": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    },
+    "node:🌙 every night 23:00": {
       "recurrenceRules": [
         null
       ],

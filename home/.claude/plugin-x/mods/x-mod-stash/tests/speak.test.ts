@@ -2,7 +2,7 @@ import type { On } from 'claude-code';
 
 import { POLL_MS } from '../hooks/keep-warm.ts';
 import { processAnswer } from './fake-host.ts';
-import { add, type Board, board, start, world } from './orbit-world.ts';
+import { add, type Deck, deck, start, world } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
 
 test("🔊 sends the ask's text to speak's control socket", async ($, on) => {
@@ -14,7 +14,7 @@ test("🔊 sends the ask's text to speak's control socket", async ($, on) => {
     return processAnswer('{"ok":true}');
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.press({ key: 'orbit:read:o1' });
   const sent = runs.find((argv) =>
@@ -46,13 +46,13 @@ function speakStub(on: On, state: { speaking: boolean; paused: boolean }) {
   return { clock: w.clock, sent, write };
 }
 
-const playLabel = async (ui: Board, id: string) =>
+const playLabel = async (ui: Deck, id: string) =>
   (await ui.find({ key: `orbit:pause:${ id }` }))?.text;
 
 test('the play button reads ⏸️ once speak reads, ▶️ while quiet, from its state file alone', async ($, on) => {
   const speak = speakStub(on, { paused: false, speaking: false });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   const quiet = await playLabel(ui, 'o1');
   await ui.press({ key: 'orbit:read:o1' });
@@ -63,10 +63,10 @@ test('the play button reads ⏸️ once speak reads, ▶️ while quiet, from it
   ]);
 });
 
-test('the board draws what the file says once it lands, a pause from the keys included', async ($, on) => {
+test('the deck draws what the file says once it lands, a pause from the keys included', async ($, on) => {
   const speak = speakStub(on, { paused: false, speaking: false });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   speak.write({ paused: false, speaking: true });
   await speak.clock.advance(POLL_MS);
@@ -83,7 +83,7 @@ test('the board draws what the file says once it lands, a pause from the keys in
 test('▶️ with speak quiet reads the row, asking speak nothing else', async ($, on) => {
   const speak = speakStub(on, { paused: false, speaking: false });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.press({ key: 'orbit:pause:o1' });
   expect(speak.sent).toEqual([{ op: 'read', text: 'name a bird. pelican' }]);
@@ -92,7 +92,7 @@ test('▶️ with speak quiet reads the row, asking speak nothing else', async (
 test('▶️ with speak paused resumes it, never reads anew', async ($, on) => {
   const speak = speakStub(on, { paused: true, speaking: true });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.press({ key: 'orbit:pause:o1' });
   expect([ speak.sent, await playLabel(ui, 'o1') ]).toEqual([
@@ -104,7 +104,7 @@ test('▶️ with speak paused resumes it, never reads anew', async ($, on) => {
 test('⏹️ draws ▶️ at once, before the file catches up', async ($, on) => {
   const speak = speakStub(on, { paused: false, speaking: true });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await speak.clock.advance(POLL_MS);
   const reading = await playLabel(ui, 'o1');

@@ -7,6 +7,7 @@ import { bootNote } from './boot.ts';
 import { type ColdSend, coldSend, coldSendEnd } from './cold-send.ts';
 import { emoji } from './emoji-names.ts';
 import { flushFields, isTypedHere } from './fields.ts';
+import { noteJobStart } from './job-starts.ts';
 import { joinStep, turnAlive, whileCalling } from './joins-send.ts';
 import { typedJoinAt } from './joins.ts';
 import {
@@ -211,6 +212,9 @@ export async function onToolCall(
   if (e.agentId)
     return cold.note ? { ...r, context: [ ...(r.context ?? []), cold.note ] } : r;
   if (e.tool === 'TaskStop') noteTaskStop(e.task_id);
+  const job = (r.result as { backgroundTaskId?: string } | undefined)
+    ?.backgroundTaskId;
+  if (job) await noteJobStart($, job).catch(() => undefined);
   if (
     (e.tool as string) === WRAP_UP_TOOL &&
     oneLine((e as Record<string, unknown>).ask)
