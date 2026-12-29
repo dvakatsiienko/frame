@@ -14,7 +14,6 @@
 
 - start: `_tilde/script/tilde-start.sh` (`--dry` only prints; a live tilde is focused); a dead tilde: `_tilde/script/tilde-revive.sh`
 - the lane file: `~/.local/state/x/lanes/<lane>/lane.md`, beside codie's `lane-plan.md`; tilde is its only writer
-- 📌 a scripted start in an untrusted folder fails: `~/frame/_tilde` needs its trust key in `~/.claude.json` once, on dima's word (FRM-368:W514)
 
 ## the lane file
 
@@ -23,6 +22,7 @@ tilde rewrites it whole at every change, so clio can take the lane from it alone
 ```
 # lane <lane>
 coordinator: <tilde's session id>
+rests until: <29 Dec 06:30, what for; only while it rests on purpose>
 crew: <role> <session id> <display>, one line each
 round: <the sixth sense round, or none>
 greenlight: <clio's greenlit order, or not yet>
