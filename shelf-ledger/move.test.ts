@@ -214,6 +214,11 @@ test.each([
   [ 'an entry with no row', () => put(`${ SHELF }/stray`, 'x'), /go: stray/ ],
   [ 'unsaved code', () => put(CODE, 'mine\n'), /unsaved.*x\/reader\.ts/ ],
   [
+    'a file git holds and the disk does not',
+    () => renameSync(at(`${ SHELF }/comms-log.jsonl`), join(base, 'gone')),
+    /unsaved.*comms-log\.jsonl/,
+  ],
+  [
     'a line main changed too',
     () => {
       put(CODE, 'older path\n');

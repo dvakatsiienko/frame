@@ -4,6 +4,7 @@
 // still write the shelf lives. `--undo` works from any step a run stopped at, on the shelf as it stands, never from the copy
 import {
   spawnSync,
+  type SpawnSyncOptions,
   type SpawnSyncOptionsWithStringEncoding,
 } from 'node:child_process';
 import {
@@ -69,6 +70,19 @@ const STEP_MS = 15 * 60_000;
 // a question to herdr or ps that takes longer hangs
 export const ASK_MS = 20_000;
 
+// a process group of its own: Ctrl-C, held down too, or a closed tab never cuts a step halfway
+export const spawnApart = (
+  cmd: string,
+  args: string[],
+  options: SpawnSyncOptions = {},
+) =>
+  spawnSync(cmd, args, {
+    maxBuffer: 1 << 28,
+    ...options,
+    detached:  true,
+    encoding:  'utf8',
+  } as SpawnSyncOptionsWithStringEncoding);
+
 export function run(
   cmd: string,
   args: string[],
@@ -79,16 +93,12 @@ export function run(
     timeout = STEP_MS,
   }: { env?: Record<string, string>; input?: string; timeout?: number } = {},
 ) {
-  const done = spawnSync(cmd, args, {
+  const done = spawnApart(cmd, args, {
     cwd,
-    // a process group of its own: Ctrl-C or a closed tab never cuts a step halfway
-    detached:  true,
-    encoding:  'utf8',
-    env:       { ...process.env, ...env },
+    env: { ...process.env, ...env },
     input,
-    maxBuffer: 1 << 28,
     timeout,
-  } as SpawnSyncOptionsWithStringEncoding);
+  });
   if (done.status !== 0)
     throw new Error(
       `${ [ cmd, ...args ].join(' ') }: ${ (done.stderr || done.stdout || String(done.error ?? '')).trim() }`,
@@ -178,7 +188,7 @@ export function living() {
 
 const service = (label: string) => `gui/${ process.getuid?.() }/${ label }`;
 const isLoaded = (label: string) =>
-  spawnSync('launchctl', [ 'print', service(label) ]).status === 0;
+  spawnApart('launchctl', [ 'print', service(label) ]).status === 0;
 
 export function shelfJobs() {
   const agents = join(HOME, 'Library/LaunchAgents');
@@ -209,7 +219,7 @@ export const unload = (jobs: Job[]) => {
   for (const { label } of jobs) {
     if (!isLoaded(label)) continue;
     // a job in the middle of its run answers «in progress» and leaves when it ends
-    spawnSync('launchctl', [ 'bootout', service(label) ]);
+    spawnApart('launchctl', [ 'bootout', service(label) ]);
     const until = Date.now() + 10_000;
 
     while (isLoaded(label) && Date.now() < until) Bun.sleepSync(200);
@@ -345,7 +355,7 @@ const isData = (path: string) =>
 
 // the tree HEAD and another commit make together, and each file they disagree on with its blobs by side: base, HEAD, theirs
 function mergeTree(theirs: string, ...base: string[]) {
-  const merged = spawnSync(
+  const merged = spawnApart(
     'git',
     [
       'merge-tree',
@@ -356,7 +366,7 @@ function mergeTree(theirs: string, ...base: string[]) {
       'HEAD',
       theirs,
     ],
-    { cwd: FRAME, encoding: 'utf8', maxBuffer: 1 << 28 },
+    { cwd: FRAME },
   );
   // 1: they disagree somewhere
   if (merged.status !== 0 && merged.status !== 1)
@@ -396,10 +406,7 @@ function mergeWords(base: string, ours: string, theirs: string) {
       return file;
     });
     const merge = (...flags: string[]) =>
-      spawnSync('git', [ 'merge-file', '-p', ...flags, ...files ], {
-        encoding:  'utf8',
-        maxBuffer: 1 << 28,
-      });
+      spawnApart('git', [ 'merge-file', '-p', ...flags, ...files ]);
     const isWhole = merge('-q').status === 0;
     const merged = merge('-q', '--ours');
     if (merged.status !== 0)
@@ -491,7 +498,7 @@ function newPathsLeft(sha: string) {
       .map(({ to }) => to.slice(FRAME.length + 1)),
   ];
   const lines = (commit: string) => {
-    const found = spawnSync(
+    const found = spawnApart(
       'git',
       [
         'grep',
@@ -502,7 +509,7 @@ function newPathsLeft(sha: string) {
         // the table names both homes
         ':(exclude)shelf-ledger',
       ],
-      { cwd: FRAME, encoding: 'utf8', maxBuffer: 1 << 28 },
+      { cwd: FRAME },
     );
     // 1: no line names one
     if (found.status !== 0 && found.status !== 1)
@@ -549,8 +556,11 @@ function unsavedOn(tree: string, path: string) {
 }
 
 function refuseUnsaved(tree: string) {
-  const code = unsaved(changedBy('HEAD', tree)).filter(
-    (path) => !isData(path) && unsavedOn(tree, path) === null,
+  const code = unsaved(changedBy('HEAD', tree)).filter((path) =>
+    isData(path)
+      ? // git holds it and the disk does not: nothing to carry over
+        !existsSync(join(FRAME, path))
+      : unsavedOn(tree, path) === null,
   );
   if (code.length)
     throw new Refusal(
@@ -559,7 +569,7 @@ function refuseUnsaved(tree: string) {
 }
 
 const isOnMain = (sha: string) =>
-  spawnSync('git', [ 'merge-base', '--is-ancestor', sha, 'HEAD' ], {
+  spawnApart('git', [ 'merge-base', '--is-ancestor', sha, 'HEAD' ], {
     cwd: FRAME,
   }).status === 0;
 
@@ -575,7 +585,7 @@ function finishLanding(state: State) {
     const has = existsSync(path) ? readFileSync(path) : null;
     const isPlain =
       !has ||
-      spawnSync('git', [ 'diff', '--quiet', 'HEAD', '--', path ], { cwd: FRAME })
+      spawnApart('git', [ 'diff', '--quiet', 'HEAD', '--', path ], { cwd: FRAME })
         .status === 0;
     if (has?.equals(readFileSync(lines))) continue;
     // written to since a run died here: both are kept
@@ -600,9 +610,8 @@ function commitTree(
 ) {
   refuseUnsaved(tree);
   const isSigned =
-    spawnSync('git', [ 'config', '--get', 'commit.gpgsign' ], {
-      cwd:      FRAME,
-      encoding: 'utf8',
+    spawnApart('git', [ 'config', '--get', 'commit.gpgsign' ], {
+      cwd: FRAME,
     }).stdout.trim() === 'true';
   const sha = git(
     'commit-tree',

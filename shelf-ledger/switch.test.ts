@@ -33,9 +33,9 @@ const which = (name: string) =>
   }).stdout.trim();
 const [ BUN, PS ] = [ which('bun'), which('ps') ];
 
-// herdr's terminal: it ends with its program
+// herdr's terminal: it ends with its program, and that ends with a test run that was killed
 const TERMINAL = `addr=$1; shift
-"$@" & pid=$!; echo $pid > $W/term/$addr; wait $pid
+perl -e 'alarm 240; exec @ARGV' "$@" & pid=$!; echo $pid > $W/term/$addr; wait $pid
 mv $W/term/$addr $W/ended-$addr`;
 // a thread: it hands its waiting words over at its close, as the mod does, and lives till the test ends
 const CLAUDE = `sid=$2; me=$HOME_DIR/.claude/sessions/$$.json; joins=$HOME_DIR/.claude/shelf/herdr-joins
@@ -54,7 +54,7 @@ const TRIP =
 const HC = `case $1 in
 ls) printf '{"terminals":['; sep=; for t in $W/term/*; do [ -e $t ] && { printf '%s{"address":"%s"}' "$sep" $(basename $t); sep=,; }; done; echo ']}' ;;
 get) echo "{\\"address\\":\\"$2\\",\\"pid\\":$(cat $W/term/$2),\\"keep\\":true,\\"name\\":\\"$2\\",\\"labels\\":{\\"herdr.tab\\":\\"tb-$2\\",\\"seat\\":\\"$2\\"}}" ;;
-read) printf '───\\n❯ %s\\n───\\n' "$(cat $W/box-$2 2>/dev/null)" ;;
+read) [ -e $W/screen-$2 ] && exec cat $W/screen-$2; printf '───\\n❯ %s\\n───\\n' "$(cat $W/box-$2 2>/dev/null)" ;;
 attach) printf '❯ %b%s' "$([ -e $W/dim-$3 ] && echo '\\033[0m\\033[38;2;95;95;95m')" "$(cat $W/box-$3)" ;;
 run) ${ TRIP }; [ -e $W/no-room ] && case "$*" in *fire.sh*) echo no such folder >&2; exit 1 ;; esac
   t=t$(($(cat $W/count 2>/dev/null || echo 10) + 1)); echo \${t#t} > $W/count; echo "$t $*" >> $W/anew; while [ "$1" != -- ]; do shift; done; shift
@@ -183,11 +183,14 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
       .sort();
   const read = (path: string) =>
     existsSync(join(base, path)) ? readFileSync(join(base, path), 'utf8') : '';
+  let pid = 0;
   const type = (...args: string[]) =>
     new Promise<{ code: number | null; last: string; out: string }>((done) => {
       const run = spawn('bun', [ SWITCH, ...args ], {
-        env: env as NodeJS.ProcessEnv,
+        detached: true,
+        env:      env as NodeJS.ProcessEnv,
       });
+      pid = run.pid ?? 0;
       let out = '';
       run.stdout.on('data', (data) => {
         out += data;
@@ -205,6 +208,8 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
     base,
     env,
     fake,
+    // his key reaches every program of the tab's group
+    ctrlC:   () => process.kill(-pid, 'SIGINT'),
     // nothing of his is lost, whatever happened: each thread once, its words, herdr, the job, the shelf on one side
     isWhole: (isMoved: boolean) => ({
       back:  joins(isMoved, 'back/codie.jsonl'),
@@ -293,7 +298,12 @@ test.concurrent(
     const store = 'home/.claude/shelf/threads.json';
     w.put(store, w.read(store).replace('"role":"codie"', '$&,"lane":"new"'));
     w.put('status-codie', 'idle');
-    w.put('box-t3', '');
+    // his words go aside, then he looks at the transcript, then he takes the thread to plan mode
+    w.put('screen-t3', '      draft stashed\n── idle ─\n❯ \n───\n');
+    await w.until(() => w.read('out').includes('fire (holds words you put'));
+    w.put('screen-t3', 'half a thought\n───\n Showing detailed transcript\n');
+    await w.until(() => w.read('out').includes('fire (shows something else'));
+    w.put('screen-t3', '───\n❯ \n───\n  ⏸ plan mode on (shift+tab)\n');
     await w.until(() => w.read('trip-hc.done').includes('busy'));
     await w.until(() => w.read('out').includes('closed: fire'));
     await Bun.sleep(1500);
@@ -304,6 +314,9 @@ test.concurrent(
     const { last, out } = await run;
     expect(last).toMatch(/🟢 done: .* 3 threads are back$/);
     expect(out.match(/(?<=closed: )\w+/g)?.at(-1)).toBe('tilde');
+    expect(out.match(/🟡 .* had .*/g)).toEqual([
+      '🟡 fire had plan mode on: it is back in its own mode',
+    ]);
     expect(w.isWhole(true)).toEqual(whole(true));
     expect(w.read('started-codie')).toMatch(
       /--resume codie you were closed .* failed\. --model opus --remote-control$/m,
@@ -368,22 +381,35 @@ test.concurrent(
   'Ctrl-C ends the wait and brings the closed ones back',
   inWorld(async (w) => {
     w.put('status-tilde', 'busy');
-    // his key reaches the whole group; here the switch alone
-    w.fake(
-      'bun',
-      `case $1 in */switch.ts) echo $$ > $W/pid ;; esac; exec "${ BUN }" "$@"`,
-    );
     const run = w.type();
     await w.until(() => w.read('out').includes('closed: codie'));
-    process.kill(Number(w.read('pid')), 'SIGINT');
+    w.ctrlC();
     expect((await run).last).toMatch(/🔴 nothing moved: you stopped it/);
     expect(w.isWhole(false)).toEqual(whole(false));
   }),
   60_000,
 );
 
+test.concurrent(
+  'Ctrl-C held down while it moves changes nothing',
+  inWorld(async (w) => {
+    const run = w.type();
+    await w.until(() => w.read('out').includes('the jobs wait'));
+    const held = setInterval(w.ctrlC, 60);
+    void run.finally(() => clearInterval(held));
+    expect((await run).last).toMatch(/🟢 done: .* 3 threads are back/);
+    expect(w.isWhole(true)).toEqual(whole(true));
+  }),
+  60_000,
+);
+
 test.concurrent.each([
-  [ 'the copy', 'cp', 'exit 1' ],
+  // the log can't be written either, as on a full disk
+  [
+    'the copy',
+    'cp',
+    'cd $HOME_DIR/.local/state/x/shelf-ledger-move; mv switch.log log; mkdir switch.log; exit 1',
+  ],
   [ 'the push', 'x', 'exit 1' ],
   [ 'the check', 'x', 'echo x > $HOME_DIR/.claude/shelf/events.jsonl' ],
 ])(
@@ -462,9 +488,13 @@ test.concurrent(
 );
 
 test.concurrent(
-  'it refuses inside herdr, and --dry closes nothing',
+  'it refuses on a full disk and inside herdr, and --dry closes nothing',
   inWorld(async (w) => {
     expect((await w.type('--dry')).last).toMatch(/nothing done: --dry/);
+    w.fake('du', 'echo 99999999999');
+    expect((await w.type()).last).toMatch(
+      /🔴 nothing moved: the disk has \d+ MB free, this wants \d+ MB/,
+    );
     w.env.HC_TERMINAL_ID = 't1';
     expect((await w.type()).last).toMatch(/type it in Rex/);
     expect(w.isWhole(false)).toEqual(whole(false));
