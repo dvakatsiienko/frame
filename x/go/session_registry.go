@@ -40,7 +40,7 @@ func (e registryEntry) isAlive() bool { return e.state == sessionAlive }
 // readSessions is the one answer to «who is alive»: an entry lives while its pid runs and that pid started when the entry says, since
 // this mac hands a dead session's pid to another process within minutes. one ps for them all; with no ps answer, or no start time in
 // the entry, a live pid is enough. a session id that stands in two files is one entry, its live one. isAsked (nil: every entry)
-// leaves a file out before the ps. what guards a delete asks liveSessionIn, which doubts more
+// leaves a file out before the ps. what guards a delete asks laneReads.sessions, which doubts more
 func readSessions(dir string, isAsked func(registryEntry) bool) []registryEntry {
 	if dir == "" {
 		return nil

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -51,23 +52,22 @@ func (issue landedRead) verified() string {
 	return sha
 }
 
-// standsOnMain asks whether all those commits' landing brought is on main still, and writes what is wrong into the line. what stood in
-// the tip was there when it was read
+// standsOnMain asks whether main took one of those commits back, or another their landing brought, and writes what is wrong into
+// the line. what stood in the tip was there when it was read
 func standsOnMain(repo, id string, brought []string, tip string, merged *landedLine) bool {
-	work, ok := broughtWith(repo, brought)
-	doubt := doubtIn(repo, work, "")
-	if ok && doubt == nil {
-		return true
+	var by []string
+	for _, sha := range brought {
+		back := cmp.Or(landingTakenBack(repo, sha, ""), &takenBack{by: []string{tip}})
+		if len(back.by) == 0 {
+			merged.detail = back.why()
+			return false
+		}
+		by = append(by, slices.DeleteFunc(back.by, func(undo string) bool { return slices.Contains(by, undo) || isAncestor(repo, undo, tip) })...)
 	}
-	if !ok || doubt.isUnknown {
-		merged.detail = "git did not say whether " + short(tip) + " still stands on main"
-		return false
-	}
-	by := slices.DeleteFunc(doubt.by, func(sha string) bool { return isAncestor(repo, sha, tip) })
 	if len(by) == 0 {
 		return true
 	}
-	merged.detail = "main took " + short(tip) + " back or changed it, see " + shorts(by, ", ")
+	merged.detail = "main took " + short(tip) + " back, see " + shorts(by, ", ")
 	merged.fix = "land " + id + " again by a revert of that, or, when main is right as it is, say so on " + id + ": verified: " + short(gitSha(repo, "origin/main"))
 	return false
 }
