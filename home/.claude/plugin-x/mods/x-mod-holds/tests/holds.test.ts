@@ -573,7 +573,7 @@ for (const [ end, run ] of [
     });
 
 for (const how of [ 'fails', 'refuses' ] as const)
-  test(`an edit that ${ how } after a commit came in between leaves no hold`, async ($, on) => {
+  test(`an edit that ${ how } after a commit came in between leaves its file free`, async ($, on) => {
     mock.store(on);
     const w = world(on);
     await w.as($, A);
@@ -584,7 +584,8 @@ for (const how of [ 'fails', 'refuses' ] as const)
       w[ how ].next = true;
     };
     await edit($, w, '/repo/x.ts');
-    expect(w.shelf(A)?.holds ?? []).toEqual([]);
+    await w.as($, B);
+    expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
   });
 
 test('a failed edit leaves the hold to another of the same file still on its way', async ($, on) => {
@@ -601,6 +602,36 @@ test('a failed edit leaves the hold to another of the same file still on its way
   };
   await edit($, w, '/repo/x.ts');
   expect(rival?.deny).toContain(`held by session ${ A.slice(0, 8) }`);
+});
+
+test('a second edit on its way holds a file cleaned with no commit', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  let rival: Awaited<ReturnType<typeof edit>> | undefined;
+  await w.as($, A);
+  await edit($, w, '/repo/x.ts');
+  w.files.delete('/repo/x.ts');
+  w.during.tool = async () => {
+    await w.as($, B);
+    rival = await edit($, w, '/repo/x.ts');
+    w.be(A);
+  };
+  await edit($, w, '/repo/x.ts');
+  expect(rival?.deny).toContain(`held by session ${ A.slice(0, 8) }`);
+});
+
+test('an edit that outlives a /clear leaves no hold on its way behind it', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  await w.as($, A);
+  w.during.tool = async () => {
+    w.be(C);
+  };
+  await edit($, w, '/repo/x.ts');
+  w.be(A);
+  w.files.delete('/repo/x.ts');
+  await bash($, 'git commit -m y');
+  expect(w.shelf(A)?.holds ?? []).toEqual([]);
 });
 
 test('a session that died with an edit on its way leaves its file free', async ($, on) => {

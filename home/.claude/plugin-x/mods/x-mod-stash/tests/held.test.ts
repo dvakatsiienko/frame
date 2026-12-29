@@ -161,7 +161,7 @@ test('a held list that never reads lets his prompt out as typed, and nothing is 
   await say($, 'next');
   const during = [
     w.submitted.at(-1),
-    w.contexts.at(-1)?.length !== 0,
+    (w.contexts.at(-1)?.length ?? 0) > 0,
     textsOf(w),
     w.queued.length,
   ];

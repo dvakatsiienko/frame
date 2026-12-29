@@ -15,7 +15,8 @@ export type Word = {
 };
 export type Sep = ';' | '&&' | '||' | '|' | '&' | '(' | ')';
 // one shell of its own: a `( … )`, a `$( … )`, a `<( … )`, a backtick pair, a side of a pipe, a list sent off with `&`
-export type Shell = Readonly<Record<never, never>>;
+// isMaybe: a pipe's last side, a shell of its own in bash and none in zsh
+export type Shell = Readonly<{ isMaybe?: true }>;
 // subst: the commands inside this command's `$( … )` and backticks; bodies: its heredocs' text, in order
 // shells: the shells of their own it runs in, the outermost first; what it changes there ends with them
 export type Segment = {
@@ -92,6 +93,8 @@ function parseFresh(command: string): Parsed {
   let at = 0;
   let i = 0;
   let lists: List[] = [{ from: 0, isPiped: false, side: 0 }];
+  // where the name of a `f() { … }` stands among the words
+  let nameAt = -1;
 
   const endWord = () => {
     if (isWord)
@@ -108,27 +111,43 @@ function parseFresh(command: string): Parsed {
     hasQuote = false;
   };
   // every command since `from` runs in one more shell, around those it has
-  const inShell = (from: number) => {
-    const shell: Shell = {};
-
+  const inShell = (from: number, shell: Shell = {}) => {
     for (const s of segments.slice(from)) s.shells.unshift(shell);
   };
   // a list that opens or closes with this command's leading words
   const nest = () => {
-    for (const w of words) {
-      if (w.at === undefined) return;
+    let n = 0;
+
+    for (; n < words.length; n++) {
+      const word = words[ n ];
+      if (word?.at === undefined) return;
+      // a function's name stands before its body's `{`
+      if (word.text === 'function') n++;
+      if (word.text === 'function' || n === nameAt) continue;
+      // a redirect may be glued to a closer: `}>/dev/null`
+      const lead = word.text.replace(/[<>].*$/s, '');
       const from = lists.at(-1)?.side ?? 0;
-      if (OPENS.has(w.text) || OPENS_LAST.has(w.text))
+      if (OPENS.has(lead) || OPENS_LAST.has(lead))
         lists.push({ from, isPiped: false, side: from });
-      else if (CLOSES.has(w.text) && lists.length > 1) lists.pop();
-      if (!OPENS.has(w.text) && !LEADS.has(w.text)) return;
+      else if (CLOSES.has(lead) && lists.length > 1) lists.pop();
+      if (!OPENS.has(lead) && !LEADS.has(lead)) break;
     }
+    // zsh closes a brace group at a bare `}` that ends its last command too: `{ cd x; ls }`
+    const last = words.at(-1);
+    if (
+      n < words.length - 1 &&
+      last?.at !== undefined &&
+      last.text === '}' &&
+      lists.length > 1
+    )
+      lists.pop();
   };
   const endSide = (sep: Sep) => {
     const list = lists.at(-1);
     // `a |` at a line's end goes on below
     if (!list || list.side === segments.length) return;
-    if (list.isPiped || sep === '|') inShell(list.side);
+    if (sep === '|') inShell(list.side);
+    else if (list.isPiped) inShell(list.side, { isMaybe: true });
     if (sep === '&') inShell(list.from);
     list.isPiped = sep === '|';
     list.side = segments.length;
@@ -147,6 +166,7 @@ function parseFresh(command: string): Parsed {
     words = [];
     subst = [];
     bodies = [];
+    nameAt = -1;
   };
   // plain: one literal character read as itself; anything else ends the word's bareness
   const add = (s: string, isPlain = false) => {
@@ -192,7 +212,10 @@ function parseFresh(command: string): Parsed {
     subst = [ ...frame.subst, ...inner ];
     // `f()` ends the name: the `{` after it opens the body, a word of its own
     if (frame.kind === 'group') {
-      if (!inner.length) endWord();
+      if (!inner.length) {
+        endWord();
+        nameAt = words.length - 1;
+      }
 
       return;
     }

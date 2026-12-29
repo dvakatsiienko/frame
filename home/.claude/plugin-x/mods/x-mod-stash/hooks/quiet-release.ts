@@ -69,6 +69,19 @@ export async function saveQuiet($: EngineInterface, q: StashQuiet) {
     ].sort((a, b) => a.at - b.at),
   });
 }
+// pings more in the held list, in one locked step of the caller's: an undo that needs no second read, or undefined when
+// the list did not save
+export async function addQuiet($: EngineInterface, pings: QuietPing[]) {
+  const keys = await heldKeys($);
+  if (!keys) return undefined;
+  const kept = await heldStore($, keys);
+  const isSaved = await saveHeld($, keys, {
+    ...kept,
+    messages: [ ...kept.messages, ...pings.map(quietHeldOf) ],
+  });
+
+  return isSaved ? () => saveHeld($, keys, kept) : undefined;
+}
 export const quietNote = (held: QuietPing[]) =>
   [
     `🤫 quiet comms: ${ held.length } held member ping${ held.length === 1 ? '' : 's' }; read them, act only if one changes the plan, never relay them to dima.`,

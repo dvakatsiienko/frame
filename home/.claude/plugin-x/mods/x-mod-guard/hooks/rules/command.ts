@@ -395,10 +395,23 @@ export function commands(parsed: Parsed, cwd: string): Command[] {
       const was = { dir, sticky: [ ...sticky ], vars: [ ...vars ] };
       inside.push({
         back: () => {
+          const left = { dir, sticky, vars: [ ...vars ] };
           ({ dir, sticky } = was);
           vars.clear();
 
           for (const [ name, path ] of was.vars) vars.set(name, path);
+          if (!shell.isMaybe) return;
+          // changed there, it is one thing in bash and another in zsh: a `$` the rules never trust
+          if (left.dir !== dir) dir = '$OLDPWD';
+          if (left.sticky.length !== sticky.length)
+            sticky = [ ...sticky, 'GIT_DIR=$OLDPWD' ];
+
+          for (const [ name, path ] of [ ...was.vars, ...left.vars ])
+            if (
+              new Map(left.vars).get(name) !== path ||
+              new Map(was.vars).get(name) !== path
+            )
+              vars.delete(name);
         },
         shell,
       });

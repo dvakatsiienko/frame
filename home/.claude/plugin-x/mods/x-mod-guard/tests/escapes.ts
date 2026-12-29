@@ -731,6 +731,32 @@ export const ESCAPES: readonly Row[] = [
       [ 'a GIT_DIR of a group', 'cd /repo; (export GIT_DIR=/tmp/x/.git); ' ],
       [ 'a variable of a group', 'R=/repo; (R=/tmp/x); cd $R; ' ],
       [ 'a variable a group alone has', '(R=/tmp/x); cd $R; ' ],
+      [
+        'a braced side with a glued redirect',
+        '{ cd /tmp/x; ls; }>/dev/null | cat; ',
+      ],
+      [ 'a braced side closed with no `;`', '{ cd /tmp/x; ls } | cat; ' ],
+      [
+        'a braced side that holds a function',
+        '{ f() { ls; }; cd /tmp/x; } | cat; ',
+      ],
+      [
+        'a braced side that holds a function by its word',
+        '{ function f { ls; }; cd /tmp/x; } | cat; ',
+      ],
+      // zsh runs a pipe's last side in the shell itself, bash does not: neither folder is trusted
+      [
+        'a loop on a pipe that leaves a scratch folder',
+        'cd /tmp/x; ls | while read t; do cd "$t"; done; ',
+      ],
+      [
+        'a variable read at a pipe’s end',
+        'R=/tmp/x; echo /repo | read R; cd $R; ',
+      ],
+      [
+        'a GIT_DIR set at a pipe’s end',
+        'cd /tmp/x; echo a | export GIT_DIR=/repo/.git; ',
+      ],
     ] as const
   ).map(([ shape, before ]): Row => [
     'refused',

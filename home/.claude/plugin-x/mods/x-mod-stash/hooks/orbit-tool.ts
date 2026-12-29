@@ -210,7 +210,7 @@ export async function ticketNote($: EngineInterface, text: string) {
 // FRM-649 (FRM-616:W10): one ask counter for the fleet, `ask-counter` in $.store, read and bumped under a lock dir beside
 // the shelf (the joins' rule: no compare-and-swap exists); with no live session's `asks:` key no thread holds an open ask,
 // so the count starts at 1 again, past any id this thread still draws. `publish` saves the asks before the lock frees, or
-// a thread taking it next reads no `asks:` key and mints the same o1 again. undefined: the lock stayed held; a host that
+// a thread taking it next reads no `asks:` key and mints the same o1 again. `locked`: the lock stayed held; a host that
 // runs no process (a test world) mints unlocked. a counter that will not read mints nothing: a guessed o1 may be an open
 // ask's id
 const ASK_COUNTER = 'ask-counter';

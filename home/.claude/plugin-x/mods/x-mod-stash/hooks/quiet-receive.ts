@@ -11,7 +11,7 @@ import { hasBuildStepsLeft } from './lanes-rules.ts';
 import { readLanes } from './lanes-store.ts';
 import { noticeOf } from './parse.ts';
 import { bookKey, quietLog, quietLogAll } from './quiet-books.ts';
-import { isOnHisDeck, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
+import { addQuiet, isOnHisDeck, isOnLane } from './quiet-release.ts';
 import {
   isAck,
   isAsking,
@@ -396,16 +396,10 @@ export async function quietHoldPrompt(
           ...(why ? { why } : {}),
         });
     }
-    const q = await quietOf($);
-    if (held.length) {
-      const isSaved = await saveQuiet($, {
-        ...q,
-        held: [ ...q.held, ...held ],
-      });
-      if (!isSaved) throw new Error('the held list did not save');
-    }
+    const undo = held.length ? await addQuiet($, held) : undefined;
+    if (held.length && !undo) throw new Error('the held list did not save');
     if (!(await quietLogAll($, lines))) {
-      if (held.length) await saveQuiet($, q);
+      await undo?.();
       throw new Error('the log lines did not save');
     }
     // a glued ping reaches the delivery ledger as a lone one does, or a held one would let a merge pass it
@@ -509,13 +503,11 @@ async function holdOwnJob($: EngineInterface, text: string) {
     text.match(/<summary>([^<]+)<\/summary>/)?.[ 1 ]?.trim() ?? task.description;
 
   return quietLocked(async () => {
-    const q = await quietOf($);
     const at = await $.clock.now();
-    const isSaved = await saveQuiet($, {
-      ...q,
-      held: [ ...q.held, { at, from: JOB_FROM, tag: 'job', text: summary }],
-    });
-    if (!isSaved) return undefined;
+    const undo = await addQuiet($, [
+      { at, from: JOB_FROM, tag: 'job', text: summary },
+    ]);
+    if (!undo) return undefined;
     const isLogged = await quietLog($, {
       arm:         'on',
       at,
@@ -525,7 +517,7 @@ async function holdOwnJob($: EngineInterface, text: string) {
       verdict:     'held',
     });
     if (!isLogged) {
-      await saveQuiet($, q);
+      await undo();
 
       return undefined;
     }
@@ -617,22 +609,11 @@ export async function receiveMessage(
       }
       const why = logged ? undefined : await quietWhy($, from, body);
       if (isOn && !why) {
-        const q = await quietOf($);
         // consumed only once both the held list and its log line landed: a ping no store holds is a lost one
-        const isSaved = await saveQuiet($, {
-          ...q,
-          held: [
-            ...q.held,
-            {
-              at:   now,
-              from,
-              tag,
-              text: body.trim(),
-              ...marks,
-            },
-          ],
-        });
-        if (!isSaved) throw new Error('the held list did not save');
+        const undo = await addQuiet($, [
+          { at: now, from, tag, text: body.trim(), ...marks },
+        ]);
+        if (!undo) throw new Error('the held list did not save');
         const isLogged = await quietLog($, {
           ...line,
           ...needsHerMark({ from, tag, text: body }, await quietKindsOff($)),
@@ -640,7 +621,7 @@ export async function receiveMessage(
           verdict:     'held',
         });
         if (!isLogged) {
-          await saveQuiet($, q);
+          await undo();
           throw new Error('the held line did not log');
         }
         await ledgerNote($, [{ ...ledgerOf(line), verdict: 'held' }]);
