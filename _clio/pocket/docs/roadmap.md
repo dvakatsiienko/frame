@@ -1,4 +1,4 @@
-# 🧭 roadmap, as of the last boot (29 Dec 12:13)
+# 🧭 roadmap, as of the last boot (29 Dec 13:11)
 
 ✅ health on track
 🌔 now: step 4, speak (v2 done (2026-12-26, dima); now its new wave: smart features, a new name, a new look, the word lit in the app; then speak for strangers); next: portfolio → trophy-sys
