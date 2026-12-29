@@ -27,6 +27,13 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - when antenna draws, whole, mini or on the narrow rail
   - then ❄️ stands right after its name within a minute, and is gone on its next turn; a thread in a turn never wears it, nor one with no turn yet
   - and the hour is x-mod-stash's own, `coldAt` in the thread's state file, the one a cold send is refused by; its 🎛️ row ❄️ off, no thread wears it
+- ⬜ a cold thread's row wears snow (FRM-806)
+  - given a thread that wears ❄️
+  - when antenna draws its whole row, in either theme
+  - then whole snow crystals lie settled along the row's lower edge and up its right rim, behind every word, the time and the context's number untouched; they stand still, and the row keeps its height
+  - and the snow comes and goes with ❄️; a mini row and the narrow rail have no room for it and keep ❄️ alone
+  - and a press on the snow is a press on the row
+  - decision: dima, 29 Dec: «go snow/snowflakes settled crystals», over cut ice and flat facets; ❄️ by the name stays beside it, «keep for now»
 - ⬜ a row's second line says what the thread waits on, and for how long
   - given Wait line and Idle time on (their defaults)
   - when antenna draws

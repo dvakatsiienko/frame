@@ -12,6 +12,7 @@ import {
   closeOrAsk,
   closeWords,
   dialogActs,
+  isTabCold,
   leadPane,
   pillLabel,
   pillName,
@@ -90,6 +91,28 @@ describe("a pill's name", () => {
   ])('the label of «%s»', (name, label) => {
     expect(pillLabel(name)).toBe(label);
   });
+});
+
+// FRM-806: the card is cold as the thread it is named by
+test.each([
+  [ 'named by the cold one', 'idle', [ 't1', 't2' ], true ],
+  [ 'seen by herdr to finish', 'done', [ 't1' ], true ],
+  [ 'named by the warm one', 'idle', [ 't2', 't1' ], false ],
+  [ 'the other one at work', 'working', [ 't1', 't2' ], false ],
+  [ 'a shell before it', 'waiting', [ 't7', 't1' ], true ],
+  [ 'no thread', null, [ 't7' ], false ],
+])('a card wears snow, %s', (_what, state, terminals, is) => {
+  const published = {
+    at:      1000,
+    threads: { 1: { coldAt: 900 }, 2: { coldAt: 5000 } },
+  };
+  const names = { t1: 'crow', t2: 'clio' };
+  const pids = { t1: 1, t2: 2 };
+  expect(isTabCold(state, terminals, names, published, pids, 1000)).toBe(is);
+  // an orbit that stopped publishing says nothing of a cache
+  expect(isTabCold(state, terminals, names, published, pids, 200_000)).toBe(
+    false,
+  );
 });
 
 describe('the × asks before it closes', () => {

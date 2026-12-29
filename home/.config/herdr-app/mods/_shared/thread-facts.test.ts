@@ -4,6 +4,7 @@ import { activityShown } from '../x-herdr-antenna/details.js';
 import { tabState } from '../x-herdr-tab-pills/pills.js';
 import { isRowMidturn } from './orbit-order.js';
 import {
+  isColdShown,
   isMidturn,
   nextThreads,
   threadFacts,
@@ -209,3 +210,18 @@ describe('what a thread is doing is one answer on every panel', () => {
     ).toBeNull();
   });
 });
+
+// FRM-784:W6
+test.each([
+  [ 'idle', 1000, 1000, true ],
+  [ 'waiting', 1000, 2000, true ],
+  [ 'idle', 1000, 999, false ],
+  [ 'working', 1000, 2000, false ],
+  [ 'blocked', 1000, 2000, false ],
+  [ 'idle', null, 2000, false ],
+])(
+  'a thread %s, its cache gone at %s, at %i is cold: %s',
+  (state, coldAt, now, is) => {
+    expect(isColdShown({ coldAt }, state, now)).toBe(is);
+  },
+);

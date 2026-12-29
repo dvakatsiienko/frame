@@ -36,15 +36,6 @@ export function activityShown(status, activity, now) {
   };
 }
 
-/**
- * whether ❄️ stands by a row's name: its cache is gone, as its stash counts it, and no turn runs
- * @param {Pick<Facts, 'coldAt'> | null} facts @param {string} dot @param {number} now
- */
-export const isColdShown = (facts, dot, now) =>
-  (dot === 'idle' || dot === 'waiting') &&
-  typeof facts?.coldAt === 'number' &&
-  now >= facts.coldAt;
-
 /** @typedef {{ activity: Activity | null, bandTaken: number, coldAt: number | null, context: number | null, effort: string | null, hasHandoff: boolean | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**

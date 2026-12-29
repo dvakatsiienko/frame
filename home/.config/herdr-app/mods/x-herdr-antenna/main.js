@@ -26,7 +26,7 @@ import {
 } from 'herdr';
 
 import { busyCounts, busyHint, dotsOf } from './busy.js';
-import { isColdShown, isHotDrawn, rowDetails, rowFacts } from './details.js';
+import { isHotDrawn, rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { emoji } from './emoji-names.js';
 import { loadEmoji } from './emoji.js';
@@ -67,7 +67,12 @@ import {
 } from './settings.js';
 import { SETTINGS_FILE, WIND_FILE } from './shelf-paths.js';
 import { createTabMember } from './tab-loop.js';
-import { freshThreads, HOT_ASK, THREADS_KEY } from './thread-facts.js';
+import {
+  freshThreads,
+  HOT_ASK,
+  isColdShown,
+  THREADS_KEY,
+} from './thread-facts.js';
 import { ANTENNA_SETTINGS_KEY } from './thread-keys.js';
 import {
   NAMES,

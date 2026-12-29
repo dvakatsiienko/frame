@@ -3,18 +3,28 @@ import { once } from 'node:events';
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
+  realpathSync,
+  rmSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
-import { gitEnv } from './git-fixture.ts';
+import { gitEnv, strayFixture, STRAYS } from './git-fixture.ts';
+import {
+  endPrograms,
+  endRun,
+  markOf,
+  programsOf,
+  putMark,
+  signalTo,
+} from './test-temp-dir.ts';
 
 const root = join(import.meta.dirname, '../..');
 // what a run of our tests is made of
@@ -230,63 +240,208 @@ test(
   CHILD_RUN_TIMEOUT,
 );
 
-test(
-  'a killed run leaves one named dir for a later run to sweep',
-  async () => {
+// the hard kill leaves the runner no word: its keeper does the same
+test.each([ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL' ] as const)(
+  'a run stopped by %s ends every program it started and takes its folder along, and nobody else’s',
+  async (signal) => {
     const temp = ownTempDir();
-    const started = join(
-      mkdtempSync(join(tmpdir(), 'temp-dir-marker-')),
-      'worker-pid',
-    );
-    const fixture = fixtureDir(`
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-test('waits to be killed', async () => {
-    mkdtempSync(join(tmpdir(), 'leak-'));
-    writeFileSync(process.env.STARTED, String(process.pid));
-    await new Promise((resolve) => setTimeout(resolve, 20_000));
-}, 30_000);
-`);
+    const stray = strayFixture();
+    const other = strayFixture();
+    // a run this one stands in, as `mods:test` in a commit's
+    const outer = realpathSync(ownTempDir());
+    putMark(outer);
     const child = spawn('bun', [ 'script/test-bun.ts' ], {
-      cwd:   fixture,
-      env:   { ...childEnv(temp), STARTED: started },
+      cwd:   fixtureDir(stray.source),
+      env:   { ...childEnv(temp), TEST_RUN_DIRS: outer },
       stdio: 'ignore',
     });
-    const exited = once(child, 'exit');
-    // never an empty read: pid 0 would signal this run's whole process group
-    const workerPid = await vi.waitFor(
-      () => {
-        const pid = Number(readFileSync(started, 'utf8'));
-        if (!pid) throw new Error('no worker pid yet');
-
-        return pid;
-      },
-      { interval: 50, timeout: CHILD_RUN_TIMEOUT / 2 },
-    );
-
-    child.kill('SIGKILL');
-    await exited;
-    // the orphan goes on past its runner
     try {
-      process.kill(workerPid, 'SIGKILL');
-    } catch {}
-
-    const leftovers = readdirSync(temp);
-    expect(leftovers).toEqual([ expect.stringMatching(RUN_DIR) ]);
-    const killedDir = join(temp, leftovers[ 0 ] ?? '');
-    // the runner's list of files, and what the test left
-    expect(readdirSync(killedDir).sort()).toEqual([
-      'files',
-      expect.stringMatching(/^leak-/),
-    ]);
-
-    const past = new Date(Date.now() - 2 * HOUR);
-    utimesSync(killedDir, past, past);
-    const next = runChild(fixtureDir(LEAKY_TEST), temp);
-
-    expect(next.status, next.stdout + next.stderr).toBe(0);
-    expect(readdirSync(temp)).toEqual([]);
+      const exited = once(child, 'exit');
+      await vi.waitFor(() => expect(stray.started()).toBe(true), {
+        interval: 25,
+        timeout:  10_000,
+      });
+      // the same words on its command line, younger than the run, started by nobody of it
+      const stranger = spawn(
+        '/bin/bash',
+        [ '-c', STRAYS[ 'in a session of its own' ] ],
+        {
+          detached: true,
+          env:      {
+            ...process.env,
+            NAME: 'stranger',
+            PATH: `${ other.mac }:/usr/bin:/bin`,
+            PIDS: other.pids,
+          },
+          stdio: 'ignore',
+        },
+      );
+      await vi.waitFor(() => expect(other.alive()).toEqual([ stranger.pid ]), {
+        interval: 25,
+        timeout:  5000,
+      });
+      const pids = programsOf({
+        dir:    outer,
+        runner: { pid: 0, started: 0 },
+      }).map(({ pid }) => pid);
+      expect(pids).toContain(stray.lasting());
+      expect(pids).not.toContain(stranger.pid);
+      child.kill(signal);
+      await exited;
+      await stray.expectEnded();
+      await vi.waitFor(() => expect(readdirSync(temp)).toEqual([]), {
+        interval: 25,
+        timeout:  5000,
+      });
+      expect(other.alive()).toEqual([ stranger.pid ]);
+    } finally {
+      child.kill('SIGKILL');
+      stray.stop();
+      other.stop();
+    }
   },
   CHILD_RUN_TIMEOUT,
+);
+
+describe('the programs of a run', () => {
+  const run = { dir: '/run', runner: { keeper: 11, pid: 10, started: 100 } };
+  const program = (
+    pid: number,
+    parent: number,
+    started = 200,
+    group = pid,
+  ) => ({
+    group,
+    parent,
+    pid,
+    started,
+  });
+  const pidsOf = (all: ReturnType<typeof program>[], marked: number[]) =>
+    programsOf(run, {
+      list:     () => all,
+      markedOf: (pids) => pids.filter((pid) => marked.includes(pid)),
+    }).map(({ pid }) => pid);
+  const runner = program(10, 1, 100);
+
+  test('are the marked, their children, the groups they lead and what the runner started, never its keeper', () => {
+    expect(
+      pidsOf(
+        [
+          runner,
+          program(11, 10),
+          program(12, 10),
+          program(13, 12),
+          program(20, 1),
+          program(21, 20),
+          program(22, 1, 200, 20),
+          program(30, 1),
+        ],
+        [ 20 ],
+      ),
+    ).toEqual([ 12, 13, 20, 21, 22 ]);
+  });
+
+  // a mark that lies would name the whole Mac
+  test('hold nothing older than the runner, whatever the mark says', () => {
+    expect(
+      pidsOf(
+        [ runner, program(5, 1, 99), program(6, 5, 99), program(12, 10) ],
+        [ 5, 6 ],
+      ),
+    ).toEqual([ 12 ]);
+  });
+
+  test('a pid that is another program by now, the runner’s own too, is left alone', () => {
+    expect(pidsOf([ program(10, 1, 300), program(12, 10, 301) ], [])).toEqual([]);
+    const sent = vi.spyOn(process, 'kill').mockReturnValue(true);
+    signalTo(program(12, 10), 'SIGKILL', () => program(12, 10, 201));
+    expect(sent).not.toHaveBeenCalled();
+    signalTo(program(12, 10), 'SIGKILL', () => program(12, 10));
+    expect(sent).toHaveBeenCalledWith(12, 'SIGKILL');
+    sent.mockRestore();
+  });
+
+  test('one that will not end is named, and its folder stays', () => {
+    const dir = join(ownTempDir(), 'run');
+    mkdirSync(dir);
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sent: string[] = [];
+    const left = endPrograms(() => [ program(12, 1) ], {
+      signal: ({ pid }, signal) => sent.push(`${ pid } ${ signal }`),
+      tries:  1,
+    });
+    endRun({ ...run, dir }, left);
+    expect(sent).toEqual([ '12 SIGSTOP', '12 SIGKILL' ]);
+    expect(said.mock.calls).toEqual([
+      [ `test run: 12 will not end, so its folder stays: ${ dir }` ],
+    ]);
+    said.mockRestore();
+    expect(existsSync(dir)).toBe(true);
+    endRun({ ...run, dir }, []);
+    expect(existsSync(dir)).toBe(false);
+  });
+});
+
+test('the sweep leaves an old folder while a program of its run lives', () => {
+  const temp = ownTempDir();
+  const old = join(realpathSync(temp), `ftr-${ deadPid() }-eeee`);
+  const plant = () => {
+    mkdirSync(old, { recursive: true });
+    putMark(old);
+    const past = new Date(Date.now() - 2 * HOUR);
+    utimesSync(old, past, past);
+  };
+  plant();
+  const [ program = '', ...args ] = [ ...markOf(old), '/bin/sleep', '20' ];
+  const its = spawn(program, args, {
+    env:   { ...process.env, TEST_RUN_DIRS: old },
+    stdio: 'ignore',
+  });
+  try {
+    expect(runChild(fixtureDir(LEAKY_TEST), temp).status).toBe(0);
+    expect(existsSync(old)).toBe(true);
+  } finally {
+    its.kill('SIGKILL');
+  }
+});
+
+test.runIf(process.platform === 'darwin')(
+  'with the mark’s file gone nobody is marked',
+  () => {
+    const dir = ownTempDir();
+    const far = { dir, runner: { pid: 0, started: 0 } };
+    // every program of the Mac refuses a file that is not there
+    expect(programsOf(far)).toEqual([]);
+    putMark(dir);
+    expect(programsOf(far)).toEqual([]);
+    rmSync(join(dir, 'mark'));
+    expect(programsOf(far)).toEqual([]);
+  },
+);
+
+// as fontd does it under /private/tmp: it was named one of the run's (29 Dec 2026)
+test.runIf(process.platform === 'darwin')(
+  'a program that may read no file of the folder is none of the run’s',
+  () => {
+    const dir = realpathSync(ownTempDir());
+    putMark(dir);
+    const [ sandbox = '' ] = markOf(dir);
+    const its = spawn(
+      sandbox,
+      [
+        '-p',
+        `(version 1)(allow default)(deny file-read-data (regex #"^${ dir }/"))`,
+        '/bin/sleep',
+        '20',
+      ],
+      { stdio: 'ignore' },
+    );
+    try {
+      // sandbox-exec becomes the sleep, and only then the profile stands
+      Bun.sleepSync(300);
+      expect(programsOf({ dir, runner: { pid: 0, started: 0 } })).toEqual([]);
+    } finally {
+      its.kill('SIGKILL');
+    }
+  },
 );

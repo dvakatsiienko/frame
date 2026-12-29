@@ -10,6 +10,7 @@
   "place": "none",
   "shared": [
     "band-press.js",
+    "cold-snow.js",
     "drag-view.js",
     "drag.js",
     "emoji-names.js",
@@ -27,6 +28,7 @@
     "tab-loop.js",
     "thread-facts.js",
     "thread-keys.js",
+    "tint.js",
     "ui-type.js",
     "wind-lines.js"
   ],
