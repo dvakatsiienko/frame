@@ -106,7 +106,9 @@ export function living() {
   return rows.flatMap(({ command, pid }) => {
     // the thread this runs in counts too: it would be moving its own files
     if (/(^|\/)claude( |$)|\/claude\/versions\//.test(command))
-      return [ `the thread ${ names.get(pid) ?? 'with no name' } (${ pid })` ];
+      return [
+        `the thread ${ names.get(pid) ?? / -n (.+?)(?= --| \/|$)/.exec(command)?.[ 1 ] ?? 'with no name' } (${ pid })`,
+      ];
     if (/^\/.*\/Herdr\.app\/Contents\/MacOS\/Herdr( |$)/.test(command))
       return [ `herdr’s window (${ pid }): close it` ];
     if (/\/x\/go\/bin\/x(-pushed)?( |$)/.test(command))

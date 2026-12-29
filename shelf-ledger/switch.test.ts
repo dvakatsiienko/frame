@@ -33,20 +33,13 @@ const which = (name: string) =>
   }).stdout.trim();
 const [ BUN, PS ] = [ which('bun'), which('ps') ];
 
-// herdr's terminal: a program a signal ended starts again as what it said last
-const TERMINAL = `addr=$1; shift; export ADDR=$addr
-while :; do
-  "$@" & pid=$!; echo $pid > $W/term/$addr; wait $pid; code=$?
-  [ $code -lt 128 ] || [ ! -s $W/dev/ttys\${addr#t} ] && { trash=$W/term/$addr; mv "$trash" "$W/ended-$addr"; exit; }
-  told=$(grep -ao 'argv=[^:]*' $W/dev/ttys\${addr#t} | tail -1); args=()
-  for word in $(echo "\${told#argv=}" | tr ',' ' '); do args+=("$(echo "$word" | base64 -d)"); done
-  set -- "\${args[@]}"
-done`;
-// a thread: it says who it is, hands its waiting words over at its close, as the mod does, and lives till the test ends
+// herdr's terminal: it ends with its program
+const TERMINAL = `addr=$1; shift
+"$@" & pid=$!; echo $pid > $W/term/$addr; wait $pid
+mv $W/term/$addr $W/ended-$addr`;
+// a thread: it hands its waiting words over at its close, as the mod does, and lives till the test ends
 const CLAUDE = `sid=$2; me=$HOME_DIR/.claude/sessions/$$.json; joins=$HOME_DIR/.claude/shelf/herdr-joins
-b64() { printf %s "$1" | base64 | tr -d '\\n'; }
 echo "$*" >> $W/started-$sid
-printf 'argv=%s,%s,%s:\\n' "$(b64 claude)" "$(b64 --resume)" "$(b64 "$sid")" >> $W/dev/ttys\${ADDR#t}
 close() { [ -s $joins/$sid.jsonl ] && { mkdir -p $joins/back; cat $joins/$sid.jsonl >> $joins/back/$sid.jsonl; : > $joins/$sid.jsonl; }; mv $me $W/closed-$$; exit 143; }
 trap close TERM
 was=; n=0
@@ -57,15 +50,18 @@ while [ ! -e $W/stop ]; do
 done`;
 const HC = `case $1 in
 ls) printf '{"terminals":['; sep=; for t in $W/term/*; do [ -e $t ] && { printf '%s{"address":"%s"}' "$sep" $(basename $t); sep=,; }; done; echo ']}' ;;
-get) echo "{\\"address\\":\\"$2\\",\\"pid\\":$(cat $W/term/$2),\\"keep\\":true,\\"name\\":\\"$2\\",\\"labels\\":{\\"herdr.tab\\":\\"tb-$2\\"}}" ;;
+get) echo "{\\"address\\":\\"$2\\",\\"pid\\":$(cat $W/term/$2),\\"keep\\":true,\\"name\\":\\"$2\\",\\"labels\\":{\\"herdr.tab\\":\\"tb-$2\\",\\"seat\\":\\"$2\\"}}" ;;
 read) printf '───\\n❯ %s\\n───\\n' "$(cat $W/box-$2 2>/dev/null)" ;;
-run) echo "$*" >> $W/anew; while [ "$1" != -- ]; do shift; done; shift; : > $W/dev/ttys9; nohup terminal t9 "$@" > /dev/null 2>&1 & ;;
+attach) printf '❯ %b%s' "$([ -e $W/dim-$3 ] && echo '\\\\033[0m\\\\033[2m')" "$(cat $W/box-$3)" ;;
+run) t=t$(($(cat $W/count 2>/dev/null || echo 10) + 1)); echo \${t#t} > $W/count; echo "$t $*" >> $W/anew; while [ "$1" != -- ]; do shift; done; shift
+  nohup terminal $t "$@" > /dev/null 2>&1 & echo "{\\"address\\":\\"$t\\"}" ;;
+label) shift; echo "$*" >> $W/labels ;;
+kill) kill $(cat $W/term/$2) ;;
 esac`;
 // it knows this test's own programs alone
 const PS_FAKE = `pids=$(cat $W/term/* 2>/dev/null | paste -sd, -)
 case "$*" in
-*tty=*) echo ttys$(basename $(grep -lx "\${@: -1}" $W/term/*) | tr -d t) ;;
-*-Eww*) echo "claude --resume x HERDR_RESUME_FLAGS=--model opus OSC7577_TOKEN=tok HOME=/h" ;;
+*-Eww*) echo "claude --resume x HERDR_RESUME_FLAGS=--model opus HOME=/h" ;;
 *ppid=*) cat $W/shells 2>/dev/null; true ;;
 *-p*) ${ PS } "$@" ;;
 *) echo "  1 launchd"; [ -e $W/herdr ] && echo "  99 /Applications/Herdr.app/Contents/MacOS/Herdr"
@@ -100,14 +96,13 @@ function world() {
     HC_TERMINAL_ID:       undefined,
     HOME_DIR:             home,
     PATH:                 `${ base }/bin:${ process.env.PATH }`,
-    SHELF_LEDGER_DEV:     join(base, 'dev'),
     SHELF_LEDGER_FRAME:   join(home, 'frame'),
     SHELF_LEDGER_HOME:    home,
     SHELF_LEDGER_WAIT_MS: '15000',
     W:                    base,
   };
 
-  for (const dir of [ 'term', 'dev', 'loaded', 'home/.claude/sessions' ])
+  for (const dir of [ 'term', 'loaded', 'home/.claude/sessions' ])
     mkdirSync(join(base, dir), { recursive: true });
   put(join(shelf, 'comms-log.jsonl'), 'case 1\n');
   put(join(home, 'frame/x/reader.ts'), 'old path\n');
@@ -158,7 +153,8 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
     'trip=$W/trip-$(basename "$0"); if [ -e "$trip" ]; then mv "$trip" "$trip.done"; . "$trip.done"; fi';
   fake(
     'herdr-app',
-    `${ TRIP }\ncase $1 in do) mv $W/herdr $W/herdr-off ;; status) [ -e $W/herdr ] ;; esac`,
+    `case $1 in do) ${ TRIP }
+  mv $W/herdr $W/herdr-off ;; status) [ -e $W/herdr ] ;; ls) echo '{"spaces":[{"id":"sp","tabs":[{"id":"tb-his","terminals":[{"terminal":"t3"}]}]}]}' ;; esac`,
   );
   fake('open', `${ TRIP }\n: > $W/herdr`);
   fake('x', `${ TRIP }\nexit 0`);
@@ -272,6 +268,9 @@ test.concurrent(
   inWorld(async (w) => {
     w.put('status-codie', 'busy');
     w.put('box-t3', 'half a thought');
+    // claude's own offer in tilde's box is nobody's words
+    w.put('box-t2', 'commit this');
+    w.put('dim-t2', '');
     w.put('status-tilde', 'waiting');
     const run = w.type();
     await w.until(
@@ -298,7 +297,19 @@ test.concurrent(
     expect(w.read('started-fire')).toBe(
       '--resume fire\n--resume fire --model opus\n',
     );
-    expect(w.read('anew')).toBe('');
+    // each in the tab it had, by the window's word, else by its own labels
+    expect(
+      w
+        .read('anew')
+        .match(/herdr\.tab=\S+ .*threads\/\w+/g)
+        ?.map((line) => line.replace(/ .*\//, ' '))
+        .sort(),
+    ).toEqual([
+      'herdr.tab=tb-his fire',
+      'herdr.tab=tb-t1 codie',
+      'herdr.tab=tb-t2 tilde',
+    ]);
+    expect(w.read('labels')).toMatch(/^t\d+ herdr\.tab=tb-t1 seat=t1$/m);
     expect((await w.type()).last).toMatch(
       /🟢 done: the shelf has moved already/,
     );
@@ -382,12 +393,11 @@ test.concurrent(
   inWorld(async (w) => {
     w.put('trip-cp', 'kill -9 $PPID; exit 1');
     await w.type();
-    // the tab goes with its shell: nothing is told to start there again
-    w.put('dev/ttys1', '');
-    process.kill(Number(w.read('term/t1')), 'SIGKILL');
+    const gate = /^(t\d+) .*codie\.sh/m.exec(w.read('anew'))?.[ 1 ];
+    process.kill(Number(w.read(`term/${ gate }`)), 'SIGKILL');
     expect((await w.type()).last).toMatch(/🟢 done/);
     expect(w.live()).toEqual([ 'codie', 'fire', 'tilde' ]);
-    expect(w.read('anew')).toMatch(/--label herdr\.tab=tb-t1 .*codie\.sh/);
+    expect(w.read('anew').match(/tb-t1 .*codie\.sh/g)).toHaveLength(2);
   }),
   60_000,
 );

@@ -3,7 +3,6 @@
 // them and herdr's window, moves the shelf, checks it, opens herdr, brings every thread back in its own tab. a red step
 // takes itself back. typed again after a stop, it goes on from what it wrote down. `--dry` only says what it would do
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   appendFileSync,
   chmodSync,
@@ -38,8 +37,6 @@ const AGAIN = 'bun ~/frame/shelf-ledger/switch.ts';
 const STATE = join(DATA, 'switch.json');
 const LOG = join(DATA, 'switch.log');
 const GATES = join(DATA, 'threads');
-// a test's terminals are files
-const DEV = process.env.SHELF_LEDGER_DEV ?? '/dev';
 const minutes = (n: number) => n * 60_000;
 // the whole wait for the turns to end; the rehearsal sets a short one
 const WAIT_MS = Number(process.env.SHELF_LEDGER_WAIT_MS ?? minutes(20));
@@ -47,6 +44,7 @@ const WAIT_MS = Number(process.env.SHELF_LEDGER_WAIT_MS ?? minutes(20));
 const REST_MS = 3000;
 const EXIT_MS = 20_000;
 const BACK_MS = 90_000;
+const START_MS = 10_000;
 const HERDR_MS = 30_000;
 // a thread's program that watches and never ends is no work: it starts again with its thread
 const WATCHES =
@@ -150,12 +148,22 @@ function shellsOf(pid: number) {
 const isAsking = ({ status = '' }: Session) =>
   [ 'blocked', 'needs_input', 'waiting' ].includes(status);
 
-// what stands in a thread's box, between the screen's last two rules; claude's own example is nobody's words
-function wordsIn(screen: string) {
-  const box = screen.split(/^─.*$/m).at(-2)?.trim() ?? '';
-  const words = box.startsWith('❯') ? box.slice(1).trim() : '';
+// what he typed in a thread's box and did not send, between the screen's last two rules
+function unsentIn(address: string) {
+  const box = run('hc', [ 'read', address, '--lines', '0' ], HOME)
+    .split(/^─.*$/m)
+    .at(-2)
+    ?.trim();
+  if (!box?.startsWith('❯') || !box.slice(1).trim()) return false;
+  // claude offers words of its own there, dim; only the watched screen has its styles, and it ends when the time is up
+  const { stdout } = spawnSync('hc', [ 'attach', '--observe', address ], {
+    encoding: 'utf8',
+    timeout:  1000,
+  });
 
-  return words.startsWith('Try "') ? '' : words;
+  return !/^❯\s*(\[0m)?\[2m/.test(
+    stdout.slice(stdout.lastIndexOf('❯')).replaceAll('\u001b', ''),
+  );
 }
 
 // what keeps a thread open now, in words, or nothing. his words in its box would die with it, so they wait for him
@@ -168,7 +176,7 @@ function workOf(session: Session, address?: string) {
 
   if (Date.now() - statusUpdatedAt < REST_MS) return 'has just ended its turn';
 
-  return address && wordsIn(run('hc', [ 'read', address, '--lines', '0' ], HOME))
+  return address && unsentIn(address)
     ? 'holds words you typed and did not send: send or clear them'
     : null;
 }
@@ -184,11 +192,11 @@ const rankOf = (sid: string, records: Row[]) =>
   RANKS[ records.find((row) => row.sessionId === sid)?.role ?? '' ] ?? 0;
 
 const shellWord = (word: string) => `'${ word.replaceAll("'", "'\\''") }'`;
-const gate = (sid: string, end: 'go' | 'line' | 'sh') =>
+const gate = (sid: string, end: 'go' | 'line' | 'lock' | 'sh') =>
   join(GATES, `${ sid }.${ end }`);
 
 // what stands in the thread's tab while it is closed: it waits for its word, then becomes the thread again
-function writeGate({ flags, role, sid }: Closed) {
+function writeGate({ flags, pid, role, sid }: Closed) {
   mkdirSync(GATES, { recursive: true });
   const env = [
     `HERDR_RESUME_FLAGS=${ flags }`,
@@ -198,7 +206,9 @@ function writeGate({ flags, role, sid }: Closed) {
     gate(sid, 'sh'),
     `#!/bin/sh
 printf '\\n  the shelf is moving. this thread comes back here by itself.\\n  if it does not, type in Rex: %s\\n' ${ shellWord(AGAIN) }
-until [ -e ${ shellWord(gate(sid, 'go')) } ]; do sleep 0.3; done
+# its word, and the old one gone; of two shells for one thread the first alone goes on
+until [ -e ${ shellWord(gate(sid, 'go')) } ] && ! ps -o command= -p ${ pid } | grep -q claude; do sleep 0.3; done
+mkdir ${ shellWord(gate(sid, 'lock')) } || exit 0
 [ -s ${ shellWord(gate(sid, 'line')) } ] && set -- "$(cat ${ shellWord(gate(sid, 'line')) })"
 exec env ${ FROM_A_THREAD.map((name) => `-u ${ name }`).join(' ') } ${ env.join(' ') } claude --resume ${ sid } ${ flags.split(' ').filter(Boolean).map(shellWord).join(' ') } "$@"
 `,
@@ -206,7 +216,7 @@ exec env ${ FROM_A_THREAD.map((name) => `-u ${ name }`).join(' ') } ${ env.join(
   chmodSync(gate(sid, 'sh'), 0o755);
 }
 const clearGate = (sid: string) => {
-  for (const end of [ 'go', 'line' ] as const)
+  for (const end of [ 'go', 'line', 'lock' ] as const)
     if (existsSync(gate(sid, end)))
       renameSync(gate(sid, end), `${ gate(sid, end) }.used`);
 };
@@ -215,19 +225,60 @@ const isAtGate = (sid: string) =>
     .split('\n')
     .some((row) => row.startsWith('sh ') && row.includes(gate(sid, 'sh')));
 
-// herdr starts a kept terminal's program again in place when a signal ended it, by the command that program told it
-// last (OSC 7577, as herdr-resume-announce.sh tells it). so the thread's tab never leaves its place
-function tellGate(pid: number, sid: string, cwd: string) {
-  const token = envOf(pid, 'OSC7577_TOKEN');
-  const tty = run('ps', [ '-o', 'tty=', '-p', String(pid) ], HOME).trim();
-  if (!token || !/^ttys\d+$/.test(tty))
-    throw new Error(`herdr gave ${ pid } no way back`);
-  const base64 = (text: string) => Buffer.from(text).toString('base64');
-  const argv = [ 'sh', gate(sid, 'sh') ].map(base64).join(',');
-  const body = `pid=${ pid }:time=${ Math.floor(Date.now() / 1000) }:argv=${ argv }:cwd=${ base64(cwd) }`;
-  const mac = createHash('sha256').update(`${ body }:${ token }`).digest('hex');
-  appendFileSync(join(DEV, tty), `\x1b]7577;${ body }:mac=${ mac }\x1b\\`);
+// each terminal's tab in herdr's window: a terminal with these labels opens in that tab, so the tab keeps its place
+function tabsOf() {
+  const { status, stdout } = spawnSync('herdr-app', [ 'ls' ], {
+    encoding: 'utf8',
+    timeout:  10_000,
+  });
+  const { spaces } =
+    status === 0 ? (JSON.parse(stdout) as { spaces: Space[] }) : { spaces: [] };
+
+  return new Map(
+    spaces.flatMap((space) =>
+      space.tabs.flatMap((tab) =>
+        tab.terminals.map(
+          ({ terminal }) =>
+            [
+              terminal,
+              { 'herdr.space': space.id, 'herdr.tab': tab.id },
+            ] as const,
+        ),
+      ),
+    ),
+  );
 }
+
+// the shell that waits in the thread's tab for its word
+function openGate({ cwd, sid, tab }: Closed) {
+  const started = run(
+    'hc',
+    [
+      'run',
+      '--bg',
+      '--no-parent',
+      '--no-notify',
+      '--keep',
+      '--json',
+      ...labelArgs(tab, '--label'),
+      '--cwd',
+      cwd,
+      '--',
+      'sh',
+      gate(sid, 'sh'),
+    ],
+    HOME,
+  );
+  if (!until(EXIT_MS, () => isAtGate(sid)))
+    throw new Error(`no shell waits for ${ sid }`);
+
+  return (JSON.parse(started) as { address: string }).address;
+}
+const labelArgs = (labels: Record<string, string>, flag?: string) =>
+  Object.entries(labels).flatMap(([ key, value ]) => [
+    ...(flag ? [ flag ] : []),
+    `${ key }=${ value }`,
+  ]);
 
 // the words he sent a thread for its next turn. a thread that closes hands them to `back/`, which nobody reads
 const joinsOf = (sid: string) => {
@@ -270,28 +321,37 @@ function closeThread(state: State, session: Session, terminal: Terminal) {
     flags:      envOf(pid, 'HERDR_RESUME_FLAGS') ?? '--remote-control',
     labels:     terminal.labels,
     name,
+    pid,
     role:       envOf(pid, 'HERDR_RESUME_ROLE') ?? '',
-    short:      terminal.name,
     sid,
-    wasAsking:  isAsking(session),
-    wasBusy:    state.busy.includes(sid) || shellsOf(pid).length > 0,
+    tab:
+      tabsOf().get(terminal.address) ??
+      Object.fromEntries(
+        Object.entries(terminal.labels).filter(([ key ]) =>
+          key.startsWith('herdr.'),
+        ),
+      ),
+    wasAsking: isAsking(session),
+    wasBusy:   state.busy.includes(sid) || shellsOf(pid).length > 0,
   };
   clearGate(sid);
   writeGate(closed);
   state.closed = [ ...state.closed.filter((t) => t.sid !== sid), closed ];
   save(state);
-  if (!terminal.keep) run('hc', [ 'keep', terminal.address ], HOME);
-  tellGate(pid, sid, cwd);
-  // herdr reads the terminal on its own clock
-  Bun.sleepSync(300);
+  const address = openGate(closed);
   const now = sessions().find((s) => s.pid === pid);
   // a message reached it meanwhile: its turn goes first
-  if (now && now.statusUpdatedAt !== session.statusUpdatedAt) return;
+  if (now && now.statusUpdatedAt !== session.statusUpdatedAt) {
+    run('hc', [ 'kill', address ], HOME);
+
+    return;
+  }
   if (now) process.kill(pid, 'SIGTERM');
   if (!until(EXIT_MS, () => !isAlive(pid)))
     throw new Error(`${ name } did not close`);
-  if (!until(EXIT_MS, () => isAtGate(sid)))
-    say(`🟡 ${ name } left its tab; it comes back in a new one`);
+  // what other programs know its terminal by
+  const labels = labelArgs({ ...terminal.labels, ...closed.tab });
+  if (labels.length) run('hc', [ 'label', address, ...labels ], HOME);
   say(`🟢 closed: ${ name }`);
 }
 
@@ -380,7 +440,7 @@ function openHerdr() {
 function giveRecordsBack(state: State) {
   const path = join(root, hasMoved() ? 'fleet' : '', 'threads.json');
   const store = readJson<{ threads: Row[] }>(path) ?? { threads: [] };
-  const live = new Set(sessions().map(({ sessionId }) => sessionId));
+  const live = liveOf(state)();
   const closed = new Set(
     state.closed.flatMap(({ sid }) => (live.has(sid) ? [] : sid)),
   );
@@ -400,8 +460,23 @@ function giveRecordsBack(state: State) {
   renameSync(`${ path }.tmp`, path);
 }
 
+// who of the closed runs: a thread just started may stand in no session file yet, or lose it for a while when several
+// start at once, so its program counts too
+const liveOf = (state: State) => () => {
+  const files = new Set(sessions().map(({ sessionId }) => sessionId));
+  const rows = run('ps', [ '-axww', '-o', 'command=' ], HOME)
+    .split('\n')
+    .filter((row) => /^(\S*\/)?claude /.test(row));
+
+  return new Set(
+    state.closed
+      .map(({ sid }) => sid)
+      .filter((sid) => files.has(sid) || rows.some((row) => row.includes(sid))),
+  );
+};
+
 function bringBack(state: State) {
-  const live = () => new Set(sessions().map(({ sessionId }) => sessionId));
+  const live = liveOf(state);
   const away = () => state.closed.filter(({ sid }) => !live().has(sid));
   const hasRole = new Set(
     state.records.flatMap(({ role, sessionId }) => (role ? sessionId : [])),
@@ -418,41 +493,21 @@ function bringBack(state: State) {
 
   for (const thread of away()) {
     giveWordsBack(thread);
+    // its shell was lost: a restart of the Mac, a tab closed by hand
+    if (!isAtGate(thread.sid)) {
+      clearGate(thread.sid);
+      openGate(thread);
+    }
     if (thread.wasAsking) writeFileSync(gate(thread.sid, 'line'), ASK_AGAIN);
     else if (thread.wasBusy && hasRole.has(thread.sid))
       writeFileSync(gate(thread.sid, 'line'), GO_ON);
-    // asked before its word: a shell that has it is gone at once, and a second one would double the thread
-    const isWaiting = isAtGate(thread.sid);
     writeFileSync(gate(thread.sid, 'go'), '');
-    if (!isWaiting) startAnew(thread);
+    // one after the other: threads that start together strike each other out of the list of the living
+    until(START_MS, () => sessions().some((s) => s.sessionId === thread.sid));
   }
   until(BACK_MS, () => !away().length);
 
   return away();
-}
-
-// its tab lost its waiting shell (a restart of the Mac, a tab closed by hand): the same gate in a new terminal
-function startAnew({ cwd, labels, sid }: Closed) {
-  run(
-    'hc',
-    [
-      'run',
-      '--bg',
-      '--no-parent',
-      '--no-notify',
-      '--keep',
-      '--json',
-      ...Object.entries(labels)
-        .filter(([ key ]) => key.startsWith('herdr.'))
-        .flatMap(([ key, value ]) => [ '--label', `${ key }=${ value }` ]),
-      '--cwd',
-      cwd,
-      '--',
-      'sh',
-      gate(sid, 'sh'),
-    ],
-    HOME,
-  );
 }
 
 /* The whole way */
@@ -649,10 +704,12 @@ type Session = {
 };
 type Terminal = {
   address: string;
-  keep:    boolean;
   labels:  Record<string, string>;
-  name:    string | null;
   pid:     number;
+};
+type Space = {
+  id:   string;
+  tabs: { id: string; terminals: { terminal: string }[] }[];
 };
 type Row = {
   at?:        number;
@@ -668,9 +725,10 @@ type Closed = {
   flags:      string;
   labels:     Record<string, string>;
   name:       string;
+  pid:        number;
   role:       string;
-  short:      string | null;
   sid:        string;
+  tab:        Record<string, string>;
   wasAsking:  boolean;
   // it was in a turn when the switch began, or a watch script of its ended with it
   wasBusy:    boolean;
