@@ -47,11 +47,13 @@ export function world(on: On, files: Record<string, string> = {}) {
   // a test's tap into the store calls, to land another deck's write between two of them
   // a tap that returns a reason refuses that write, as a failing store would
   const taps = {
+    get:    (_key: string): string | undefined => undefined,
     delete: (_key: string) => {},
     set:    (_key: string): string | undefined => undefined,
   };
   hostStore(on, store, (op, key) => {
     if (op === 'set') return taps.set(key);
+    if (op === 'get') return taps.get(key);
     if (op === 'delete') taps.delete(key);
 
     return op === 'keys' ? gates.storeKeys?.then(() => undefined) : undefined;

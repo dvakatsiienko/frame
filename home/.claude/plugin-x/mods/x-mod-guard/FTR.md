@@ -120,6 +120,7 @@
   - given a git discard or a local rewrite (`branch -D`, `worktree remove|prune`) whose dir and every path resolve under `$CLAUDE_JOB_DIR/tmp` (spelled out or as `$CLAUDE_JOB_DIR` / `${CLAUDE_JOB_DIR}`) or an os temp root (`/tmp`, `/private/tmp`, `/var/folders`, where `mktemp -d` lands), through `cd` or `-C`
   - decision: the temp roots joined after sixth sense lost ~8 calls to fixture repos under `mktemp -d` (FRM-346's retro, dima, 2026-10-08)
   - then it runs; the same command anywhere else, in the job dir itself, in another job's tmp, climbing out with `..`, or in a job tmp that is frame underneath (a symlink, a frame worktree, FRM-472) is refused as before
+  - and a `cd`, a variable or a `GIT_DIR` set in a shell of its own ends with it, as the shell does: `( )`, `$( )`, backticks, `<( )`, each side of a pipe, a list sent off with `&`; a `{ }` group, an `if` and a loop keep it unless they stand in one. what a pipe’s last side changed is trusted by no rule after it, since zsh runs that side in the shell itself and bash does not. so `(cd /tmp/x && ls); git reset --hard` is refused in frame (FRM-816)
   - then a push, a gate bypass and every non-git floor command stay refused inside the tmp too — a push reaches a real remote, a bypass a real gate
   - proof: tests/escapes.test.ts
 - ✅ a branch whose every commit is on main by content is deleted with no tick (flyway f86)

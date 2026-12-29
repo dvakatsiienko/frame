@@ -115,6 +115,98 @@ test('a list that will not empty waits, and reaches the prompt after once', asyn
   ]);
 });
 
+// FRM-816: a read that failed read as an empty list, and the next save wrote it over the held messages
+const THREE = [ 'one', 'two', 'three' ];
+const MEMBER_NAME = '☕️ 🔧 codie: mods';
+const seeded = () =>
+  THREE.map((text, i) => ({ at: i + 1, from: MEMBER_NAME, tag: 'none', text }));
+const entries = () =>
+  seeded().map((m) => ({ ...m, id: m.text, isQuiet: true }));
+const STORES = [
+  [ HELD, () => ({ messages: entries() }), [ ...THREE, 'four' ]],
+  [ 'held:🦉clio', () => ({ messages: entries() }), [ ...THREE, 'four' ]],
+  // a steer's own block stands behind quiet comms' in a prompt
+  [ 'steer-held:🦉clio', () => ({ steers: seeded() }), [ 'four', ...THREE ]],
+  [ `quiet-held:${ SID }`, seeded, [ ...THREE, 'four' ]],
+] as const;
+const textsOf = (w: ReturnType<typeof world>) =>
+  (w.contexts.at(-1) ?? [])
+    .join('\n')
+    .match(/(?<=: )(?:one|two|three|four)(?=\n|$)/g);
+
+for (const [ key, list, inOrder ] of STORES)
+  // a hold reads the store twice: its own share, then the whole list it saves over
+  for (const nth of [ 1, 2 ])
+    test(`failed read ${ nth } of ${ key.split(':')[ 0 ] }:${ key === HELD ? '<sid>' : '<older>' } loses none of its messages`, async ($, on) => {
+      let left = 0;
+      const w = world(on, { refuseGet: (k) => k === key && left-- === 1 });
+      await start($);
+      w.store.set(key, list());
+      left = nth;
+      await ping($, 'four');
+      await say($, 'next');
+      const first = textsOf(w);
+      await endTurn($);
+      await say($, 'again');
+      expect([ first, textsOf(w), w.queued ]).toEqual([ inOrder, null, []]);
+    });
+
+test('a held list that never reads lets his prompt out as typed, and nothing is written', async ($, on) => {
+  let isBroken = false;
+  const w = world(on, { refuseGet: (k) => isBroken && k.includes('held:') });
+  await start($);
+  w.store.set(HELD, { messages: entries() });
+  isBroken = true;
+  await ping($, 'four');
+  await say($, 'next');
+  const during = [
+    w.submitted.at(-1),
+    (w.contexts.at(-1)?.length ?? 0) > 0,
+    textsOf(w),
+    w.queued.length,
+  ];
+  expect([ during, stored(w).map((m) => m.text) ]).toEqual([
+    [ 'next', true, null, 1 ],
+    THREE,
+  ]);
+});
+
+for (const [ how, tries ] of [
+  [ 'once', 1 ],
+  [ 'every time', 99 ],
+] as const)
+  test(`a dropped prompt's messages outlive a give-back whose save fails ${ how }`, async ($, on) => {
+    let left = 0;
+    const w = world(on, {
+      dropSubmit: (t) => {
+        if (t !== 'next') return false;
+        left = tries;
+
+        return true;
+      },
+      refuseSet: (key) => key === HELD && left-- > 0,
+    });
+    await start($);
+    await ping($, 'one');
+    await say($, 'next');
+    left = 0;
+    const isTold = w.logged.some(
+      (l) => l.includes('did not take back') && l.includes(MEMBER_NAME),
+    );
+    await ping($, 'two');
+    const kept = stored(w).map((m) => m.text);
+    await say($, 'again');
+    const first = textsOf(w);
+    await endTurn($);
+    await say($, 'later');
+    expect([ isTold, kept, first, textsOf(w) ]).toEqual([
+      how === 'every time',
+      [ 'one', 'two' ],
+      [ 'one', 'two' ],
+      null,
+    ]);
+  });
+
 /* the late push (FRM-727): a riding line waits like an untagged one, and past its wait it is pushed once instead of appended hidden */
 const NOTE_HEAD = 'held member ping';
 

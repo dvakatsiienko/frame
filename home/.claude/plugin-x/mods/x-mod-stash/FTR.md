@@ -722,6 +722,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - decision: a new ask only appends at the bottom, never mixed in or prepended (dima, 2026-10-10)
 - ✅ an ask's id is unique across the fleet (FRM-649, FRM-616:W10)
   - given several threads asking at once, when he reads herdr's orbit, then every ask carries a unique «oN»: an add mints from one counter, `ask-counter` in the store, under a lock dir beside the shelf, the asks saved before the lock frees so the next thread reads them, and a lock held past 2 s refuses the add
+  - given the counter does not read, then the add is refused in one line, the counter keeps its number and the lock is free (FRM-816; proof: tests/orbit-tool.test.ts::an ask counter that will not read refuses the add and keeps its number)
   - and once no live session holds an open ask (a gone session's left key holds nothing; a registry that lists no one holds on any key) the count starts at 1 again, past any id this thread still draws; a follow keeps its id
   - proof: tests/orbit.test.ts::an ask takes the fleet's next id while another thread holds an open one; ::with no open ask anywhere the count starts at 1 again; ::a restart skips an id this thread still draws, a resolved ask dimmed for one more turn; ::a counter lock another thread holds refuses the add, never mints a local id; ::the minted ask is published before the counter lock frees; ::a gone session's ask left in the store holds no count
 - ✅ an ask reads alone
@@ -1236,6 +1237,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - when a member's ping arrives
   - then it passes as if quiet were off, and the log keeps a `failed-open` line for it
   - given the held list does not save, or its `held` log line does not land, then the ping passes the same way, and a held list that saved is taken back, so it is never delivered twice
+  - given a key of the held store does not read, then it is read twice more; still not, then nothing is taken or written, his prompt goes out as typed, a ping passes as above and the held ones come with a later prompt; given a give-back the store does not take in three tries, then one log line names the senders and the messages wait in the session's memory for the next good save (FRM-816; proof: tests/held.test.ts::failed read … of … loses none of its messages; ::a held list that never reads lets his prompt out as typed, and nothing is written; ::a dropped prompt's messages outlive a give-back whose save fails …)
   - decision: the hold answers «consumed» only once both writes landed; a write that fails silently was a ping nobody holds (brief 9 item 2, 2026-10-12)
   - proof: tests/quiet.test.ts::a message whose hold did not save is never delivered again; ::a list that will not empty waits, and reaches the prompt after once
   - proof: tests/quiet.test.ts::a throw inside the hold passes the ping and logs failed-open; ::a held list that does not save passes the ping, failed-open, nothing held; ::a held line that does not log passes the ping and takes it back o…
