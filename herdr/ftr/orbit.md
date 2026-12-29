@@ -63,6 +63,13 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given a pick that quotes a command in backticks, a program and its arguments
   - then the ➡️ leads, the pick's words follow, and the command draws under them in his terminal's monospace, wrapped at the card's edge, never one line past it
   - and a pick with no quoted command, or a backtick span with no space, draws as before
+- ⬜ every ask shows when it was posted (FRM-811:W1)
+  - given an ask posted today, then the muted line under its words opens with «11:40»; any earlier day reads «28 Dec 02:10», another year's «28 Dec 2025 02:10»; who relayed it stands after the time, and only that name is cut when the board is narrow
+  - given another round on an ask, then the time is that round's
+  - given an ask with no stamp, or one that is no time, then no time shows
+  - decision: a line of its own at one place on every card, never in the title row, where it would push the title onto a new line
+  - draws: x-mod-stash's `openedAt` in `herdr-state/<sid>.json`; the day is read at each draw, so no timer
+  - proof: x-herdr-orbit/ask-card.test.ts::when an ask was posted; x-herdr-orbit/ask-view.test.ts::an ask’s time leads the muted line…
 - ⬜ under a relayed ask, a muted line says who started it (FRM-670:W5–W8)
   - given an ask crow relayed, then the line reads «🐦‍⬛ crow»; one a codie relayed, its area and ticket, «🔧 herdr | FRM-569»
   - and a session's own ask has no line and no room for one; the why never shows

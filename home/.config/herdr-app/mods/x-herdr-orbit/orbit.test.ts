@@ -64,6 +64,7 @@ const ask: Ask = {
   kind:      null,
   link:      null,
   mark:      null,
+  openedAt:  null,
   origin:    null,
   pick:      'yes',
   round:     null,

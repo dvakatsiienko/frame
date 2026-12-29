@@ -3,7 +3,7 @@
 import { pinRank } from './orbit-order.js';
 
 // `title` and `body` are what `text` was built from; an ask sent the old way has neither, its `text` the whole
-/** @typedef {{ id: string | null, text: string, title: string | null, area: string | null, areaEmoji: string | null, body: string | null, pick: string | null, link: string | null, mark: string | null, isLocked: boolean, kind: 'look' | 'test' | null, origin: string | null, round: number | null, before: AskWords | null, asked: string | null }} Ask `kind`: a card that needs his eyes or his hands, as the stash says; `origin`: who relayed it, one line; from round two (x-mod-stash counts it) `round`, the words of the round he saw last and the steer the new round answers */
+/** @typedef {{ id: string | null, text: string, title: string | null, area: string | null, areaEmoji: string | null, body: string | null, pick: string | null, link: string | null, mark: string | null, isLocked: boolean, kind: 'look' | 'test' | null, openedAt: number | null, origin: string | null, round: number | null, before: AskWords | null, asked: string | null }} Ask `kind`: a card that needs his eyes or his hands, as the stash says; `openedAt`: when its round was posted, null for an ask from before the stamp; `origin`: who relayed it, one line; from round two (x-mod-stash counts it) `round`, the words of the round he saw last and the steer the new round answers */
 /** @typedef {{ title: string | null, body: string | null, text: string, pick: string | null }} AskWords */
 
 /**
@@ -42,6 +42,7 @@ export function asksOf(state) {
           kind:      a.kind === 'look' || a.kind === 'test' ? a.kind : null,
           link:      typeof a.link === 'string' ? a.link : null,
           mark:      a.mark ?? null,
+          openedAt:  typeof a.openedAt === 'number' ? a.openedAt : null,
           origin:    originOf(a.from),
           pick:      a.pick ?? null,
           round:     Number.isInteger(a.round) && a.round > 1 ? a.round : null,

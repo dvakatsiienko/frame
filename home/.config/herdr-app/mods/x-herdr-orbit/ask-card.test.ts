@@ -4,6 +4,7 @@ import {
   areaTag,
   askMarkdown,
   askPick,
+  askTime,
   askTitle,
   changedRanges,
   copyTexts,
@@ -78,6 +79,35 @@ describe('an ask sent in three parts (FRM-620 slice 7)', () => {
       body:  null,
       title: null,
     });
+  });
+});
+
+// FRM-811: his clock, so each moment is built from its local parts
+describe('when an ask was posted', () => {
+  const now = new Date(2026, 11, 29, 12, 5).getTime();
+  test.each([
+    [ 'today', new Date(2026, 11, 29, 11, 40).getTime(), '11:40' ],
+    [ 'just after midnight', new Date(2026, 11, 29, 0, 3).getTime(), '00:03' ],
+    [ 'yesterday', new Date(2026, 11, 28, 2, 10).getTime(), '28 Dec 02:10' ],
+    [
+      'less than a day ago',
+      new Date(2026, 11, 28, 23, 59).getTime(),
+      '28 Dec 23:59',
+    ],
+    [ 'two days ago', new Date(2026, 11, 27, 11, 40).getTime(), '27 Dec 11:40' ],
+    [ 'last week', new Date(2026, 11, 22, 9, 5).getTime(), '22 Dec 09:05' ],
+    [
+      'this day last year',
+      new Date(2025, 11, 29, 11, 40).getTime(),
+      '29 Dec 2025 11:40',
+    ],
+    [ 'no stamp', undefined, null ],
+    [ 'a time as words', '2026-12-29T11:40', null ],
+    [ 'no number', Number.NaN, null ],
+    [ 'past any date', 1e300, null ],
+  ])('%s', (_what, openedAt, shown) => {
+    const [ ask ] = asksOf({ asks: [{ ...parted, openedAt }] });
+    expect(askTime(ask?.openedAt ?? null, now)).toBe(shown);
   });
 });
 

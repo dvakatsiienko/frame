@@ -333,6 +333,17 @@ describe('words no turn took before their thread ended are his again', () => {
     expect([ chat.text(), w.disk.files.get(BACK) ]).toEqual([ 'go on', '' ]);
   });
 
+  test('marked words whose row was taken and that a turn read never come back', async () => {
+    const w = world();
+    const chat = await w.started();
+    await chat.mark('go on');
+    chat.take();
+    w.transcript.push(prompt('go on\n\nhi'));
+    w.end();
+    await chat.look();
+    expect([ chat.text(), w.disk.files.get(BACK) ]).toEqual([ '', '' ]);
+  });
+
   test('a file that did not read once is read again with no change of the folder', async () => {
     const w = world();
     const chat = await w.started();

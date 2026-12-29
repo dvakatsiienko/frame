@@ -9,6 +9,7 @@ import {
   areaTag,
   askMarkdown,
   askPick,
+  askTime,
   askTitle,
   CARD,
   changedRanges,
@@ -140,6 +141,7 @@ export function createOrbitView(deps) {
     const kind = ask.kind ?? null;
     const labels = pressLabel(record, { isMidturn, mark: ask.mark });
     const copies = copiesOf(ask);
+    const time = askTime(ask.openedAt, Date.now());
     const paint = cardPaint({
       isHazard: /^\s*⚠/u.test(ask.title ?? ask.text),
       kind,
@@ -229,15 +231,30 @@ export function createOrbitView(deps) {
           }),
         ),
       )
-      // who relayed it, muted, one line, no tooltip (FRM-670:W5–W8, dima 18:22); a session's own ask adds no row
-      .when(Boolean(ask.origin), (el) =>
+      // when its round was posted, then who relayed it (FRM-670:W5–W8, dima 18:22), muted, one line, no tooltip: the time
+      // leads, so it stands at one place on every card, and only the name is ever cut
+      .when(Boolean(time ?? ask.origin), (el) =>
         el.child(
           h_flex()
             .w_full()
-            .child(
-              line(t.muted, SIZE.small)
-                .id(`origin-${ key }`)
-                .child(ask.origin ?? ''),
+            .gap(8)
+            .when(Boolean(time), (row) =>
+              row.child(
+                div()
+                  .id(`time-${ key }`)
+                  .flex_none()
+                  .whitespace_nowrap()
+                  .text_size(SIZE.small)
+                  .text_color(t.muted)
+                  .child(time ?? ''),
+              ),
+            )
+            .when(Boolean(ask.origin), (row) =>
+              row.child(
+                line(t.muted, SIZE.small)
+                  .id(`origin-${ key }`)
+                  .child(ask.origin ?? ''),
+              ),
             ),
         ),
       )
