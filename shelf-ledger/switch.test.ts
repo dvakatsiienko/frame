@@ -52,7 +52,7 @@ const HC = `case $1 in
 ls) printf '{"terminals":['; sep=; for t in $W/term/*; do [ -e $t ] && { printf '%s{"address":"%s"}' "$sep" $(basename $t); sep=,; }; done; echo ']}' ;;
 get) echo "{\\"address\\":\\"$2\\",\\"pid\\":$(cat $W/term/$2),\\"keep\\":true,\\"name\\":\\"$2\\",\\"labels\\":{\\"herdr.tab\\":\\"tb-$2\\",\\"seat\\":\\"$2\\"}}" ;;
 read) printf '───\\n❯ %s\\n───\\n' "$(cat $W/box-$2 2>/dev/null)" ;;
-attach) printf '❯ %b%s' "$([ -e $W/dim-$3 ] && echo '\\\\033[0m\\\\033[2m')" "$(cat $W/box-$3)" ;;
+attach) printf '❯ %b%s' "$([ -e $W/dim-$3 ] && echo '\\\\033[0m\\\\033[38;2;95;95;95m')" "$(cat $W/box-$3)" ;;
 run) t=t$(($(cat $W/count 2>/dev/null || echo 10) + 1)); echo \${t#t} > $W/count; echo "$t $*" >> $W/anew; while [ "$1" != -- ]; do shift; done; shift
   nohup terminal $t "$@" > /dev/null 2>&1 & echo "{\\"address\\":\\"$t\\"}" ;;
 label) shift; echo "$*" >> $W/labels ;;

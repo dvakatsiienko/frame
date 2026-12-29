@@ -157,13 +157,14 @@ function unsentIn(address: string) {
     .at(-2)
     ?.trim();
   if (!box?.startsWith('❯') || !box.slice(1).trim()) return false;
-  // claude offers words of its own there, dim; only the watched screen has its styles, and it ends when the time is up
+  // claude offers words of its own there, dim or grey, his stand in no colour; only the watched screen has the styles,
+  // and it ends when the time is up
   const { stdout } = spawnSync('hc', [ 'attach', '--observe', address ], {
     encoding: 'utf8',
     timeout:  1000,
   });
 
-  return !/^❯\s*(\[0m)?\[2m/.test(
+  return !/^❯\s*(\[0m)?\[(2|38;2;(\d+);\3;\3|38;5;2[345]\d)m/.test(
     stdout.slice(stdout.lastIndexOf('❯')).replaceAll('\u001b', ''),
   );
 }
