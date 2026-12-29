@@ -450,6 +450,8 @@ inTurn(
 inTurn(
   'Ctrl-C held down while it moves changes nothing',
   inWorld(async (w) => {
+    // the one that reaches a step before it stands in its own group (GitHub, 29 Dec)
+    w.put('trip-x', 'kill -INT $$; sleep 1; exit 1');
     const run = w.type();
     await w.until(() => w.read('out').includes('the jobs wait'));
     const held = setInterval(w.ctrlC, 60);

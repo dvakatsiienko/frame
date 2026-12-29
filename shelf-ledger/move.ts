@@ -71,18 +71,23 @@ const STEP_MS = 15 * 60_000;
 // a question to herdr or ps that takes longer hangs
 export const ASK_MS = 20_000;
 
-// a process group of its own: Ctrl-C, held down too, or a closed tab never cuts a step halfway
-export const spawnApart = (
+// a process group of its own: Ctrl-C, held down too, or a closed tab never cuts a step halfway. one pressed in the instant before
+// the step has left this group ends it before its first line, so it starts again
+export function spawnApart(
   name: ProgramName,
   args: string[],
   options: SpawnSyncOptions = {},
-) =>
-  spawnSync(programAt(name), args, {
-    maxBuffer: 1 << 28,
-    ...options,
-    detached:  true,
-    encoding:  'utf8',
-  } as SpawnSyncOptionsWithStringEncoding);
+) {
+  for (let left = 5; ; left--) {
+    const done = spawnSync(programAt(name), args, {
+      maxBuffer: 1 << 28,
+      ...options,
+      detached:  true,
+      encoding:  'utf8',
+    } as SpawnSyncOptionsWithStringEncoding);
+    if (!left || !/^SIG(INT|HUP)$/.test(done.signal ?? '')) return done;
+  }
+}
 
 export function run(
   cmd: ProgramName,
