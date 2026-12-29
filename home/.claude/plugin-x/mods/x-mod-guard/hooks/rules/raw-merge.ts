@@ -166,7 +166,7 @@ export const RELEASE_BRAKE: Refusal = {
   targets: [ 'merge-brake' ],
   why:     'the brake stops every merge until dima takes it off',
 };
-// the verb's name, and the one it takes with FRM-786
+// the old name goes once no lane tree is cut before FRM-812: such a tree still runs its own older x
 const LAND_VERBS = new Set([ 'land-on-main', 'merge-auto' ]);
 // x takes its own flags before the family (`x --json lane merge-auto …`), so the words are found past them
 export const releasesBrake = (command: string, cwd: string) =>

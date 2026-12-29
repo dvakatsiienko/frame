@@ -102,7 +102,7 @@ func isLandNamedFirst(words []string) bool {
 		return false
 	}
 	verb := slices.IndexFunc(words[lane+1:], func(word string) bool { return !isFlag(word) })
-	return verb >= 0 && slices.Contains([]string{"land-on-main", "merge-auto"}, words[lane+1+verb])
+	return verb >= 0 && words[lane+1+verb] == "land-on-main"
 }
 
 func mergeAutoForm(r *Run, args []string, flags Flags) (mergeForm, error) {

@@ -134,6 +134,14 @@
       ]
     },
     {
+      "name": "gate status",
+      "needsApply": false,
+      "purpose": "read who holds each turn of the test queue, who waits in its order, and the last runs with their exits",
+      "touches": [
+        "$X_STATE/gate-queue*.turn, their tickets and $X_STATE/gate-queue.log, read only, through script/gate-queue.sh --status"
+      ]
+    },
+    {
       "args": [
         {
           "description": "file holding the commit message",
@@ -669,11 +677,6 @@
         "~/projects/bytes — --override-check reads bytes' prs from its clone, a ref fetch its one write",
         "~/.local/state/x/merge-brake/ — the brake's own record when github refuses its label, read every run, written and removed"
       ]
-    },
-    {
-      "name": "lane merge-auto",
-      "purpose": "the old name of `x lane land-on-main`, one release more, while the installed x-mod-guard still calls it",
-      "renamedTo": "lane land-on-main"
     },
     {
       "flags": {
@@ -1818,6 +1821,28 @@
     {
       "args": [
         {
+          "description": "a branch, a commit id or a run id; the cwd's branch when absent",
+          "isOptional": true,
+          "name": "ref"
+        }
+      ],
+      "flags": {
+        "repo": {
+          "description": "owner/name, or a clone's path (it starts with /, . or ~) whose origin is read; the cwd's when absent",
+          "type": "string",
+          "value": "owner/name|path"
+        }
+      },
+      "name": "gh ci",
+      "needsApply": false,
+      "purpose": "say if a commit's build is green, else what is red, with its failing lines, or still running; exit 0 on green alone",
+      "touches": [
+        "github's rest api ($X_GITHUB_URL in tests), as the x-codie-cc app"
+      ]
+    },
+    {
+      "args": [
+        {
           "description": "the pr number, never inferred",
           "name": "pr"
         }
@@ -1891,18 +1916,6 @@
       "touches": [
         "github's graphql api ($X_GITHUB_URL in tests), as the x-codie-cc app"
       ]
-    },
-    {
-      "args": [
-        {
-          "description": "a git dir; the cwd when absent",
-          "isOptional": true,
-          "name": "dir"
-        }
-      ],
-      "name": "gh repo-slug",
-      "needsApply": false,
-      "purpose": "print a dir's github owner/name off its origin remote, an insteadOf rewrite honoured; no network"
     },
     {
       "args": [
