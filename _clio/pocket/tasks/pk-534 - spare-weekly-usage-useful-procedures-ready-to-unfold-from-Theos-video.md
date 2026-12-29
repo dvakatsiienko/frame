@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:14:52Z'
+updated_date: '2026-12-29T14:43:13Z'
 field_updated_at:
-  content: '2026-12-29T14:14:52.651Z'
+  content: '2026-12-29T14:43:13.145Z'
 labels:
   - s
 dependencies: []
@@ -282,4 +282,33 @@ PK-534:W131 (2026-12-29 15:03, dima): let's close the Browserbase account. Tell 
 PK-534:W132 (2026-12-29 15:07, dima): I'm lazy to write the closing email, so I just stop using Browserbase and let my account exist silently. Clean out everything else.
 
 PK-534:W133 (2026-12-29 16:02, dima, o7 steer): let's do it, uxhunter on Opus 5.6 beside Sonnet. Where to test? ❓ We recently stress-tested vellum, so I think not there. My takes: trophy-sys after its redesign and Speak after its redesign. Maybe the CV? ❓ But the CV website is bare, there are barely a few buttons there.
+
+PK-534:W134 (2026-12-29 15:19, dima): the ticket pin in the status line is very old and should definitely be cleaned up, with everything similar to it: it doesn't work, it was clunky from the start and now it's dead weight.
+PK-534:W135 (2026-12-29 15:19, dima): I built the status line long ago, when I first used CC in a terminal, then Cursor, then the Claude Desktop app, now the Herdr desktop app. Some parts of it are pretty and can be kept, I just have no time to peek inside and clean it out.
+PK-534:W136 (2026-12-29 15:19, dima): remove everything that slows CC down, keep only the meters and other visual parts that are not heavy.
+PK-534:W137 (2026-12-29 11:45, dima, o3 steer): I don't understand what tour we skipped: we made the tour a few days ago. Why is this ask present? ❓ Did you forget a stash with planned fixes and unfold it now? ❓ If yes, let's do those fixes, let a lane do them.
+PK-534:W138 (2026-12-29 11:45, dima, o3 steer): are you really sure you unfolded everything we planned into the plan, and missed no other stash of plans? ❓
+PK-534:W139 (2026-12-29 15:57, dima, o3 steer): code reviews should be done by Opus. I'm leaning towards Opus 5.6 medium, but I'm curious how differently Opus 5.6 low performs. ❓
+PK-534:W140 (2026-12-29 16:17, dima, o3 steer): is waiting for my browser still necessary? ❓ We recently connected a new tool that gives you easier access to my desktop; can you still not do browser activity fully in the background? ❓
+PK-534:W141 (2026-12-29 16:20, dima): is the Herdr desktop app alive? ❓ Peek at GitHub: its last update was on 8 December, three weeks ago, it has only about 700 to 800 commits, and I wire my system into it a lot. Will it survive? ❓
+PK-534:W142 (2026-12-29 16:20, dima): relay a wider research to Duet, where I have spare usage: how Herdr desktop and Herdr overall are doing, and the chances that the desktop app gets archived.
+PK-534:W143 (2026-12-29 16:20, dima): the research also looks for alternatives, apps or frameworks that allow a similar mode of harness: a very customizable UI like Herdr, but more reliable, more mature and maybe better overall.
+PK-534:W144 (2026-12-29 16:20, dima): I'm glad with Herdr, I only don't like that its base is somewhat clunky: the elements, the scrolling, the overall feel is not very native. Why is it like this? ❓ If I fixed Herdr, I would make the UI elements behave more fluently.
+PK-534:W145 (2026-12-29 16:23, dima): ask the researchers to find out why Herdr's pace slowed down.
+PK-534:W146 (2026-12-29 15:26, dima): do the model refresh with full research lanes.
+PK-534:W147 (2026-12-29 15:26, dima): if I hadn't asked for full research (the researcher card plus Exa and Parallel), would you have run all the lanes? ❓ And the /research skill: do you use it on your own, without me asking, or do you miss it? ❓
+PK-534:W148 (2026-12-29 15:33, dima): go, and when it's done tell me the interesting stuff.
+PK-534:W149 (2026-12-29 15:33, dima): do another research of the same kind in one more week: the first goes seven days after the release, the second 14 days after, as a refresher, since new evidence appears in that time.
+PK-534:W150 (2026-12-29 15:35, dima): chords app correction: hyper+z is Duet, hyper+x is the Claude desktop app; fix the chords app's mappings.
+PK-534:W151 (2026-12-29 16:35, dima): what is faster now, type checking with TypeScript or with bun? ❓ From what I recall we switched to bun before 7.1.
+PK-534:W152 (2026-12-29 16:35, dima): how does Claude reach Things, MCP or a CLI, or something else? ❓ I don't like MCPs, I prefer a lightweight door like a CLI.
+PK-534:W153 (2026-12-29 16:35, dima): I use Things heavily for shopping, not much for anything else; you could help me groom it and make it prettier.
+PK-534:W154 (2026-12-29 16:35, dima): can Handy turn «slash» into «/» and «question mark» into «?»? ❓ It is actually decent, but it messes with such basic stuff.
+PK-534:W155 (2026-12-29 16:35, dima): you had a habit of correcting my dictations; can you tweak it so you help me fill Handy's corrections too? ❓
+PK-534:W156 (2026-12-29 16:39, dima): we are slightly too far ahead of the 5-hour pace, it resets in 1 hour 43 minutes. Park the vellum lane right now, on keep hot, until the window cools down or fully refreshes.
+PK-534:W157 (2026-12-29 16:39, dima): once we're done with all this stuff, plan an AFK activity for the frame lane, so it has space for its AFK tests.
+PK-534:W158 (2026-12-29 16:40, dima): yes, suggest Handy fixes through orbit.
+PK-534:W159 (2026-12-29 16:40, dima, o5 steer): no need to tidy my Things list for now, I'll ask for it later.
+PK-534:W160 (2026-12-29 16:43, dima): yes to the screen checks while I cook; if I'm AFK longer, test out everything that needs my AFK.
+PK-534:W161 (2026-12-29 16:43, dima): does vellum need my AFK too, or only the frame lane? ❓
 <!-- SECTION:NOTES:END -->
