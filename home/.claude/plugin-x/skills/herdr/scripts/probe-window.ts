@@ -91,7 +91,7 @@ its three parts:
      kit's own part (chat, its header, orbit, phases, a pane, the playground, a probe mod): pills, the antenna, glide and
      the status band list his tabs too, so a click there is refused, naming the block and his tabs
   3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-b|cmd-d|cmd-e|cmd-k|cmd-p|
-     cmd-shift-d|cmd-w|ctrl-d|up|escape|tab|enter|cmd-enter|alt-enter|cmd-alt-enter> --expect <tab>
+     cmd-s|cmd-shift-d|cmd-w|ctrl-d|up|escape|tab|enter|cmd-enter|alt-enter|cmd-alt-enter> --expect <tab>
      | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
@@ -116,6 +116,7 @@ const KEYS = {
   'cmd-enter':     'key code 36 using command down',
   'cmd-k':         'keystroke "k" using command down',
   'cmd-p':         'keystroke "p" using command down',
+  'cmd-s':         'keystroke "s" using command down',
   'cmd-shift-d':   'keystroke "d" using {command down, shift down}',
   'cmd-w':         'keystroke "w" using command down',
   'ctrl-d':        'keystroke "d" using control down',
