@@ -1,5 +1,3 @@
-import type { On } from 'claude-code';
-
 import { strandedLine } from '../hooks/orbit-ask-kind.ts';
 import {
   allAsksTicks,
@@ -10,13 +8,12 @@ import {
 } from '../hooks/orbit.ts';
 import type { OrbitAsk, StashOrbit } from '../types/stash.d.ts';
 import { holdStore } from './emoji-store.ts';
-import { processAnswer } from './fake-host.ts';
-import { heldReader } from './held-reader.ts';
 import {
   addLinked,
   addOf,
   AREAS,
   bgWorld,
+  lockDirs,
   partOff,
   press,
   ran,
@@ -1007,31 +1004,6 @@ for (const [ what, text, pick ] of [
 
 // FRM-649 exit 1 (FRM-616:W10): one ask counter for the fleet, minted under a lock dir beside the shelf, so two threads
 // asking at once never both hand out o1; it starts at 1 again once no thread holds an open ask
-// `alive`: the pids ps reports alive, so a registry row counts as a live session
-const lockDirs = (
-  on: On,
-  { alive = [] as number[], isHeld = false, onUnlock = () => {} } = {},
-) => {
-  const dirs = new Set<string>(
-    isHeld ? [ '/home/.claude/shelf/ask-counter.lock' ] : [],
-  );
-  heldReader(on, () => alive.join('\n'));
-  on('process.run', (_$, e) => {
-    const [ cmd, path = '' ] = e.argv;
-    if (cmd === 'ps') return processAnswer(alive.join('\n'));
-    const isTaken = cmd === 'mkdir' && !dirs.has(path);
-    if (isTaken) dirs.add(path);
-    if (cmd === 'rmdir') {
-      onUnlock();
-      dirs.delete(path);
-    }
-
-    return processAnswer('', cmd === 'mkdir' && !isTaken ? 1 : 0);
-  });
-
-  return dirs;
-};
-
 test("an ask takes the fleet's next id while another thread holds an open one", async ($, on) => {
   const w = world(on, {
     '/home/.claude/sessions/777.json': JSON.stringify({
@@ -1067,6 +1039,26 @@ test('the minted ask is published before the counter lock frees', async ($, on) 
   await start($);
   await add($, [ 'push FRM-1', 'yes' ]);
   expect(seen.map((keys) => keys.length)).toEqual([ 1 ]);
+});
+
+// FRM-816: a failed read of the counter counted as «never written», so an open ask's id was handed out again
+test('an ask counter that will not read refuses the add and keeps its number', async ($, on) => {
+  const w = world(on);
+  const dirs = lockDirs(on);
+  await start($);
+  await add($, [ 'its first ask', 'yes' ]);
+  w.store.set('ask-counter', { next: 12 });
+  w.taps.get = (key) =>
+    key === 'ask-counter' ? 'the store is busy' : undefined;
+  const refused = (await add($, [ 'push it', 'yes' ])) as { deny?: string };
+  const kept = [ w.store.get('ask-counter'), dirs.size ];
+  w.taps.get = () => undefined;
+  await add($, [ 'push it', 'yes' ]);
+  expect([ refused, kept, w.store.get('ask-counter') ]).toEqual([
+    { deny: expect.stringContaining('could not be read') },
+    [{ next: 12 }, 0 ],
+    { next: 13 },
+  ]);
 });
 
 test("a gone session's ask left in the store holds no count", async ($, on) => {

@@ -31,7 +31,7 @@ import { type IsPartOn, partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { selfSubmit, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
-import { bare, errorText, serial } from './util.ts';
+import { bare, errorText, resetObject, serial } from './util.ts';
 import {
   applyWind,
   COMPACT_MAX_MS,
@@ -127,25 +127,39 @@ export const quietPingOf = (m: HeldMessage): QuietPing => ({
   ...(m.isPushed ? { isPushed: true as const } : {}),
   ...(m.isNetPushed ? { isNetPushed: true as const } : {}),
 });
-// the one store, read with the two it replaced: a message either of them holds is read once, by its id
+type Taken = { isCompacted: boolean; messages: HeldMessage[] };
+const loaded = (): Taken => ({ isCompacted: false, messages: [] });
+// messages given back that the store would not take: the next good save holds them
+const owed = loaded();
+const STORE_TRIES = 3;
+async function readHeldKey($: EngineInterface, key: string): Promise<unknown> {
+  for (let left = STORE_TRIES - 1; ; left--) {
+    try {
+      return await $.store.get(key);
+    } catch (err) {
+      if (!left) throw err;
+    }
+  }
+}
+// the one store, read with the two it replaced: a message either of them holds is read once, by its id. a key that will not
+// read throws: an empty list in its place would be saved over the messages it holds
 export async function heldStore(
   $: EngineInterface,
   keys: HeldKeys,
 ): Promise<HeldStore> {
-  const own = (await $.store.get(keys.key).catch(() => undefined)) as
+  const own = (await readHeldKey($, keys.key)) as
     | Partial<HeldStore>
     | undefined;
   const older = (await Promise.all(
-    keys.older.map((key) => $.store.get(key).catch(() => undefined)),
+    keys.older.map((key) => readHeldKey($, key)),
   )) as (Partial<HeldStore> | undefined)[];
-  const steers = (await $.store.get(keys.steers).catch(() => undefined)) as
+  const steers = (await readHeldKey($, keys.steers)) as
     | { isCompacted?: true; steers?: Omit<HeldMessage, 'id'>[] }
     | undefined;
-  const quiet = keys.quiet
-    ? await $.store.get(keys.quiet).catch(() => undefined)
-    : undefined;
+  const quiet = keys.quiet ? await readHeldKey($, keys.quiet) : undefined;
   const seen = new Set<string>();
   const messages = [
+    ...owed.messages,
     ...(own?.messages ?? []),
     ...older.flatMap((o) => o?.messages ?? []),
     ...(steers?.steers ?? []).map((m) => ({ ...m, id: heldId(m) })),
@@ -158,7 +172,8 @@ export async function heldStore(
 
   return {
     messages,
-    ...(own?.isCompacted ||
+    ...(owed.isCompacted ||
+    own?.isCompacted ||
     older.some((o) => o?.isCompacted) ||
     steers?.isCompacted
       ? { isCompacted: true as const }
@@ -179,6 +194,8 @@ export async function saveHeld(
     .then(() => true)
     .catch(() => false);
   if (!isSaved) return false;
+  // the saved list was read with them
+  resetObject(owed, loaded());
   await $.store.delete(keys.steers).catch(() => undefined);
   if (keys.quiet) await $.store.delete(keys.quiet).catch(() => undefined);
 
@@ -441,7 +458,7 @@ async function holdForWind(
 export async function takeSteers($: EngineInterface, isOn: IsPartOn) {
   const keys = await heldKeys($);
   const sid = await currentId($);
-  if (!keys || !sid) return noneTaken();
+  if (!keys || !sid) return loaded();
   const was = await windNow($, sid);
 
   // quiet comms' own went first, to this prompt's quiet note
@@ -479,23 +496,29 @@ export async function heldLanded($: EngineInterface, steers: HeldMessage[]) {
 // taken messages that never went in go back ahead of what landed since, with the flag their store had, so a compact's
 // release or the next prompt takes them as it would have; a release's own give-back is always flagged, so its retry
 // takes the list
-export async function heldGivenBack(
-  $: EngineInterface,
-  { isCompacted: was, messages }: Taken,
-) {
-  const keys = await heldKeys($);
-  if (!keys || !messages.length) return;
-  await quietLocked(async () => {
-    const now = await heldStore($, keys);
-    const isCompacted = was || now.isCompacted;
-    await saveHeld($, keys, {
-      ...(isCompacted ? { isCompacted: true as const } : {}),
-      messages: [ ...messages, ...now.messages ],
-    });
-  });
+export async function heldGivenBack($: EngineInterface, taken: Taken) {
+  await quietLocked(() => putBackHeld($, taken));
 }
-type Taken = { isCompacted: boolean; messages: HeldMessage[] };
-const noneTaken = (): Taken => ({ isCompacted: false, messages: [] });
+// under the caller's lock. what the store will not take stays in this session's memory, never dropped
+export async function putBackHeld(
+  $: EngineInterface,
+  { isCompacted, messages }: Taken,
+) {
+  if (!messages.length) return;
+  owed.messages.unshift(...messages);
+  owed.isCompacted ||= isCompacted;
+  const keys = await heldKeys($).catch(() => undefined);
+
+  for (let left = keys ? STORE_TRIES : 0; keys && left; left--) {
+    const now = await heldStore($, keys).catch(() => undefined);
+    if (!now) break;
+    if (await saveHeld($, keys, now)) return;
+  }
+  const senders = [ ...new Set(messages.map((m) => m.from)) ].join(', ');
+  $.ui.log(
+    `x-mod-stash: the store did not take back what ${ senders } sent; it waits in this session for the next try`,
+  );
+}
 // a compact's and a wind's messages, read and taken under the one lock, so a prompt and a release racing each other take
 // them once; quiet comms' never start a turn alone, but ride one a compact's or a wind's message starts, in the order sent
 function takeHeld(
@@ -506,9 +529,9 @@ function takeHeld(
   return quietLocked(async () => {
     const kept = await heldStore($, keys);
     if (!kept.messages.some((m) => !m.isQuiet) || !(await isDue(kept)))
-      return noneTaken();
+      return loaded();
     const isSaved = await saveHeld($, keys, { messages: [] });
-    if (!isSaved) return noneTaken();
+    if (!isSaved) return loaded();
 
     return {
       isCompacted: kept.isCompacted === true,
@@ -719,4 +742,5 @@ export async function steersOnCompact($: EngineInterface) {
 
 export function resetHeld() {
   quietLocked.reset();
+  resetObject(owed, loaded());
 }

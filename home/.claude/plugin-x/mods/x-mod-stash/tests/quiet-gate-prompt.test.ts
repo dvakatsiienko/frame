@@ -360,7 +360,7 @@ test('a refused log leaves no held line and lets the prompt in', async ($, on) =
   isBroken = true;
   const text = gluedPrompt(message('one'), message('[ask] two?', 'B'));
   const r = await fromAppText($, text);
-  expect([ r.text, linesFor(w) ]).toEqual([ text, []]);
+  expect([ r.text, linesFor(w), held(w) ]).toEqual([ text, [], []]);
 });
 
 test('a glued push mid-turn logs that it started none', async ($, on) => {

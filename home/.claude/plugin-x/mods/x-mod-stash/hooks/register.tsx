@@ -326,7 +326,8 @@ export const register: Register = (on) => {
     try {
       r = await next(e);
       if (left) await forget($, left, by).catch(() => undefined);
-      await moveClearedHeld($);
+      // the id it left is read again at each later take
+      await moveClearedHeld($).catch(() => undefined);
       if (e.command === 'resume') await resumeOrbit($);
       else await saveOrbit($, EMPTY_ORBIT);
     } finally {

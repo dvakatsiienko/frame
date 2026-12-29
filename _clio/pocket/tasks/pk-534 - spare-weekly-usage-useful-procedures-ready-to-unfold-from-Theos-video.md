@@ -353,4 +353,9 @@ PK-534:W196 (2026-12-29 16:10, dima): go finish what is pending, and tell me wha
 PK-534:W197 (2026-12-29 16:14, dima): let's run evergreen now, after your chores are solved and before I go AFK. After evergreen I ask for a few more things, then AFK.
 PK-534:W198 (2026-12-29 17:06, dima): I don't see Apple Intelligence in the settings. Can you solve it yourself through agent-desktop? ❓ I assume it's stuck, or not turned on.
 PK-534:W199 (2026-12-29 17:07, dima): I go cook and turn AFK on now, so start everything that needs it, and if possible solve all of it until I return, in maybe 40 minutes. I write you from my phone before I touch the keyboard.
+PK-534:W200 (2026-12-29 18:52, dima): I pressed ⌘B thinking it toggles orbit, and it's antenna. Do I have a hotkey that toggles orbit? ❓
+PK-534:W201 (2026-12-29 18:52, dima): 🐞 I pressed ⌘D, and now phases shows everyone, clio and tilde and the rest, and has no steer box. What changed, is it a wisp? ❓
+  → its home: FRM-819
+PK-534:W202 (2026-12-29 18:52, dima): I started the fl thread to play GTA IV, it's mine.
+PK-534:W203 (2026-12-29 18:52, dima): is any other AFK-related stuff left, or is all of it solved? ❓
 <!-- SECTION:NOTES:END -->

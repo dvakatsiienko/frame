@@ -89,24 +89,3 @@ func TestLandingAPullRequestOnAnotherBase(t *testing.T) {
 		t.Errorf("exit %d, undo %q\n%s", got.code, undo, got.stdout)
 	}
 }
-
-// one release long, for the installed x-mod-guard that still calls the old name
-func TestTheOldNameAnswersTheSame(t *testing.T) {
-	t.Parallel()
-	for _, args := range [][]string{{"--brake-check", "--json"}, {"7"}, {"7", "--apply"}, {"7", "--dima-ok", "8"}, {}} {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			t.Parallel()
-			w := newMergeWorld(t, "script/foo.ts")
-			was := newMergeWorld(t, "script/foo.ts")
-			got, old := w.run(t, args...), xIn(t, was.clone, was.env, append([]string{"lane", "merge-auto"}, args...)...)
-
-			same := strings.NewReplacer("lane merge-auto", "lane land-on-main", was.clone, w.clone, was.state, w.state)
-			if old.code != got.code || same.Replace(old.stdout) != got.stdout {
-				t.Errorf("exit %d and %d:\n%s\n%s", old.code, got.code, old.stdout, got.stdout)
-			}
-			if !strings.Contains(old.stderr, "is now x lane land-on-main") || strings.Contains(got.stderr, "is now") {
-				t.Errorf("stderr: %q, the new name's %q", old.stderr, got.stderr)
-			}
-		})
-	}
-}

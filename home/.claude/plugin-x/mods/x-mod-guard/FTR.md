@@ -71,6 +71,11 @@
   - given his tick on an ask quoting the whole merge, or the off switch on, then it runs once the brake reads off; a brake that reads on, or does not read, refuses
   - given `x lane merge-auto … --release-brake`, or the same under the name `land-on-main`, then it is refused unless his tick quotes the whole command; the off switch never takes the brake off
   - proof: tests/ticks.test.ts::his tick on a raw merge runs it while the brake is off; his tick on a raw merge stops at a brake that reads on; his tick on a release of the brake takes it off; a brake release behind x's own flags is still read: …; tests/override.test.ts::on, the brake still stops a raw merge; on, a release of the brake stays refused
+- ⬜ a thread's own file searched by hand gets one hint naming `x thread search`, once a session (FRM-812)
+  - given `jq`, `rg` or `grep` that prints words of a `.claude/projects/….jsonl`, named outright, by a variable or fed by `cat`, `head` or `tail`, then it runs as typed with the line
+  - given a count (`-c`, `wc`, `uniq -c`, `length`, `add`), the usage or model fields, a script that parses the file, one known line by `sed`, `x thread search` itself, the words in a quoted text or such a path as the pattern of a search in code, then no hint
+  - decision: a file found by `$(…)` or a loop is not followed: of 30 hand reads of 28 Dec 10 of the 14 shell searches get the line
+  - proof: tests/hint.test.ts::a hand search of a transcript names the thread search: … (7 rows); no search hint: … (14 rows)
 - ✅ a scripted replace into a repo file gets a hint naming `Edit`, once a session (PK-67, FRM-729)
   - given `sd`, `sed -i`, `perl -pi` or a python write into a file of frame or bytes, then it runs as typed and the model reads that `Edit` fires the format and hold hooks a script skips, and that a bulk change may stay one script
   - given a replacer that only reads, an append, or a file outside the repos, then no hint
@@ -115,6 +120,7 @@
   - given a git discard or a local rewrite (`branch -D`, `worktree remove|prune`) whose dir and every path resolve under `$CLAUDE_JOB_DIR/tmp` (spelled out or as `$CLAUDE_JOB_DIR` / `${CLAUDE_JOB_DIR}`) or an os temp root (`/tmp`, `/private/tmp`, `/var/folders`, where `mktemp -d` lands), through `cd` or `-C`
   - decision: the temp roots joined after sixth sense lost ~8 calls to fixture repos under `mktemp -d` (FRM-346's retro, dima, 2026-10-08)
   - then it runs; the same command anywhere else, in the job dir itself, in another job's tmp, climbing out with `..`, or in a job tmp that is frame underneath (a symlink, a frame worktree, FRM-472) is refused as before
+  - and a `cd`, a variable or a `GIT_DIR` set in a shell of its own ends with it, as the shell does: `( )`, `$( )`, backticks, `<( )`, each side of a pipe, a list sent off with `&`; a `{ }` group, an `if` and a loop keep it unless they stand in one. what a pipe’s last side changed is trusted by no rule after it, since zsh runs that side in the shell itself and bash does not. so `(cd /tmp/x && ls); git reset --hard` is refused in frame (FRM-816)
   - then a push, a gate bypass and every non-git floor command stay refused inside the tmp too — a push reaches a real remote, a bypass a real gate
   - proof: tests/escapes.test.ts
 - ✅ a branch whose every commit is on main by content is deleted with no tick (flyway f86)

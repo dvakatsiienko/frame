@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
@@ -108,6 +107,8 @@ type headRun struct {
 	Sha        string `json:"head_sha"`
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
+	Suite      int64  `json:"check_suite_id"`
+	URL        string `json:"html_url"`
 }
 
 // rerunFailed starts the failed jobs of the pr head's own runs again, and says which. codie's app may not (403, 24 Dec), so the start goes
@@ -118,20 +119,9 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 		return nil, err
 	}
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {
-		return run.Sha != sha || run.Branch != branch || run.Conclusion == "skipped"
+		return run.Sha != sha || run.Branch != branch
 	})
-	// a head reopened or run by hand holds two runs of one workflow: the newest is its word, and the older one's red is past;
-	// one a label started and its own rule skipped says nothing of either
-	slices.SortFunc(runs, func(a, b headRun) int { return cmp.Compare(b.ID, a.ID) })
-	seen := map[string]bool{}
-	runs = slices.DeleteFunc(runs, func(run headRun) bool {
-		workflow := fmt.Sprint(run.Workflow, run.Name)
-		of := workflow + run.Event
-		defer func() { seen[workflow], seen[of] = true, true }()
-		// a run started by hand stands in for the workflow until any later one ran
-		isByHand := run.Event != "push" && !strings.HasPrefix(run.Event, "pull_request")
-		return seen[of] || isByHand && seen[workflow]
-	})
+	runs = newestRuns(runs)
 	nothing := func(why string) (ordered, error) { return ordered{{"started", []string{}}, {"why", why}}, nil }
 	red := []headRun{}
 	for _, run := range runs {
