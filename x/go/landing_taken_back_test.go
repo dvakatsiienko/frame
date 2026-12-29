@@ -94,6 +94,13 @@ func TestALandingIsTakenBackByEitherLine(t *testing.T) {
 			gitT(t, w.main, "commit", "-q", "-m", "both go\n\nThis reverts commit "+gitT(t, w.main, "rev-parse", landed)+".\nThis reverts commit "+gitT(t, w.main, "rev-parse", landed+"~1")+".")
 		}},
 		"this mac's main alone": {undoes: func(w landWorld) { gitT(t, w.main, "revert", "--no-edit", landed) }, isMacsAlone: true},
+		"git's line as the subject": {undoes: func(w landWorld) {
+			gitT(t, w.main, "revert", "-n", landed)
+			gitT(t, w.main, "commit", "-q", "-m", "This reverts commit "+gitT(t, w.main, "rev-parse", landed)+".")
+		}},
+		"x's line, this mac alone": {isMacsAlone: true, undoes: func(w landWorld) {
+			gitT(t, w.main, "revert", "--no-edit", gitT(t, w.main, "commit-tree", "-p", "main~2", "-m", landed+" at "+gitT(t, w.main, "rev-parse", "--short", "main")+", past "+gitT(t, w.main, "rev-parse", "--short", "main~2"), "main^{tree}"))
+		}},
 		"its merge reverted":    {lands: merged, undoes: func(w landWorld) { gitT(t, w.main, "revert", "--no-edit", "-m", "1", "HEAD") }},
 		"a commit of its merge": {lands: merged, undoes: func(w landWorld) { gitT(t, w.main, "revert", "--no-edit", landed+"~1") }},
 	} {
@@ -155,9 +162,9 @@ func TestAnUndoUndoneInTurnTakesNothingBack(t *testing.T) {
 		if by := undosOf(w.main, landed, landed); by != nil {
 			t.Errorf("%s: given back, still taken by %v", name, by)
 		}
-		w.onMain(t, "revert", "--no-edit", again)
-		if by := undosOf(w.main, landed, landed); !slices.Equal(by, []string{first}) {
-			t.Errorf("%s: undone a third time: %v, want %s", name, by, first)
+		last := w.onMain(t, "revert", "--no-edit", again)
+		if by := undosOf(w.main, landed, landed); !slices.Equal(by, []string{last}) {
+			t.Errorf("%s: undone a third time: %v, want %s", name, by, last)
 		}
 	}
 }
@@ -411,5 +418,82 @@ func TestTheByHandListFollowedTakesTheLandingBack(t *testing.T) {
 	w.followsNext(t, got.next)
 	if got = w.land(t, "--apply"); got.code != 0 || !exists(filepath.Join(w.main, "own.txt")) {
 		t.Errorf("exit %d: %s", got.code, got.stdout)
+	}
+}
+
+// main was rebased onto a peer's push after the undo: the line names a sha no main holds any more, the work stands under another name
+func TestAnUndoThatARebaseMovedStillCounts(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+	w.commits(t, w.tree, "a.txt", "a\n")
+	w.commits(t, w.tree, "b.txt", "b\n")
+	gitT(t, w.main, "merge", "-q", "--ff-only", landed)
+	gitT(t, w.main, "revert", "--no-edit", landed+"~1")
+	w.rivalPushes(t, "rival.txt", "a rival's\n")
+	gitT(t, w.main, "pull", "-q", "--rebase", "origin", "main")
+	by := w.onMain(t, "rev-parse", "HEAD")
+	if exists(filepath.Join(w.main, "a.txt")) || !exists(filepath.Join(w.main, "b.txt")) {
+		t.Fatal("the undo did not come along")
+	}
+	if mainCarries(w.main, landed)(landed) || w.branchStay() == "" {
+		t.Error("main lacks a commit of it, and it reads as carried")
+	}
+	w.onMain(t, "revert", "--no-edit", by)
+	if !mainCarries(w.main, landed)(landed) {
+		t.Error("given back, and it reads as gone")
+	}
+}
+
+// undone, landed again and undone once more: the last undo alone is named, and reverting it brings the work back
+func TestALandingUndoneAgainNamesTheLastUndo(t *testing.T) {
+	t.Parallel()
+	for name, undo := range map[string]func(w landWorld, line string) string{
+		"git's": func(w landWorld, _ string) string { return w.onMain(t, "revert", "--no-edit", "HEAD") },
+		"x's":   func(w landWorld, line string) string { return w.takesBack(t, line) },
+	} {
+		w := newLandWorld(t, `[]`)
+		gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+		w.commits(t, w.tree, "a.txt", "a\n")
+		gitT(t, w.tree, "commit", "-q", "--amend", "-m", "🔧 x: a (FRM-1)")
+		first := undo(w, w.lands(t))
+		gitT(t, w.tree, "merge", "-q", "--ff-only", "main")
+		gitT(t, w.tree, "revert", "--no-edit", first)
+		again := w.lands(t)
+		var issue landedRead
+		issue.Comments.Nodes = []landedComment{{Body: "verified: " + gitT(t, w.tree, "rev-parse", "HEAD")}}
+		last := undo(w, again)
+		if by := undosOf(w.main, landed, landed); !slices.Equal(by, []string{last}) {
+			t.Errorf("%s: taken back by %v, want %s alone", name, by, last)
+		}
+		if bare, err := mergedLine(w.main, &landedPlan{id: "FRM-1"}, issue); err != nil || bare.line.ok || !strings.Contains(bare.line.detail, short(last)) {
+			t.Errorf("%s: the landed check: %v %+v", name, err, bare.line)
+		}
+		w.followsNext(t, w.land(t).next)
+		if got := w.land(t, "--apply"); got.code != 0 || !exists(filepath.Join(w.main, "a.txt")) {
+			t.Errorf("%s: exit %d: %s", name, got.code, got.stdout)
+		}
+	}
+}
+
+// one undo is out, a second stands on this mac's main alone; and an undo origin has given back holds nothing here
+func TestTheTwoMainsAreReadTogether(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	a, b := w.landsTwo(t)
+	w.onMain(t, "revert", "--no-edit", b)
+	gitT(t, w.main, "revert", "--no-edit", a)
+	w.followsNext(t, w.land(t).next)
+	if back := landingTakenBack(w.main, landed, landed); back != nil {
+		t.Errorf("the way on brought not the whole back: %v", back.by)
+	}
+
+	w = newLandWorld(t, `[]`)
+	first := w.takesBack(t, w.lands(t))
+	w.onMain(t, "revert", "--no-edit", first)
+	gitT(t, w.main, "reset", "-q", "--hard", first)
+	w.commits(t, w.main, "waits.txt", "waits\n")
+	if by := undosOf(w.main, landed, landed); by != nil {
+		t.Errorf("origin holds it again: %v", by)
 	}
 }

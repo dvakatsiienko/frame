@@ -26,27 +26,58 @@ type mainUndo struct {
 	past     []string
 	// the branch x's line names, "" for git's
 	branch string
+	// a later one took it back in turn
+	isOver bool
+	// the one to revert for the work to be back: itself, or the last that took back an undoing of it
+	end string
 }
 
 func (u mainUndo) takes(repo, sha string) bool {
 	return isAncestor(repo, sha, u.tip) && !slices.ContainsFunc(u.past, func(past string) bool { return isAncestor(repo, sha, past) })
 }
 
-// undosIn are the undos those places hold, the newest first; ok is false when git did not answer
+// undosIn are the undos those places hold, the newest first, each read by the last word on it; ok is false when git did not answer
 func undosIn(repo string, places ...string) (undos []mainUndo, ok bool) {
-	listed, _ := gitIn(repo, append(append([]string{"log", "--topo-order", "-E", "--grep=^This reverts commit [0-9a-f]{7}", "--format=%H%x00%s%x00%b%x01"}, places...), "--")...)
+	listed, _ := gitIn(repo, append(append([]string{"log", "--topo-order", "-E", "--grep=^This reverts commit [0-9a-f]{7}", `--grep=^Revert ".+ at [0-9a-f]{7,40}, past `, "--format=%H%x00%B%x01"}, places...), "--")...)
 	for entry := range strings.SplitSeq(strings.TrimSuffix(listed.out, "\x01"), "\x01") {
 		sha, said, _ := strings.Cut(strings.TrimSpace(entry), "\x00")
-		subject, body, _ := strings.Cut(said, "\x00")
+		subject, _, _ := strings.Cut(said, "\n")
 		if line := undoLine.FindStringSubmatch(subject); line != nil {
-			undos = append(undos, mainUndo{sha, line[2], strings.Fields(line[3]), line[1]})
+			undos = append(undos, mainUndo{sha: sha, tip: line[2], past: strings.Fields(line[3]), branch: line[1], end: sha})
 			continue
 		}
-		for _, line := range gitsLine.FindAllStringSubmatch(body, -1) {
-			undos = append(undos, mainUndo{sha, line[1], []string{cmp.Or(line[2], line[1]+"^")}, ""})
+		for _, line := range gitsLine.FindAllStringSubmatch(said, -1) {
+			undos = append(undos, mainUndo{sha: sha, tip: line[1], past: []string{cmp.Or(line[2], line[1]+"^")}, end: sha})
+			if isAncestor(repo, line[1], places[0]) {
+				continue
+			}
+			// a rebase of main gave the commit another name
+			for _, twin := range twinsOf(repo, places[0], line[1], "^"+line[1]+"^") {
+				undos = append(undos, mainUndo{sha: sha, tip: twin, past: []string{twin + "^"}, end: sha})
+			}
+		}
+	}
+	for i := range undos {
+		for _, isOver := range []bool{true, false} {
+			by := slices.IndexFunc(undos[:i], func(later mainUndo) bool { return later.isOver != isOver && later.takes(repo, undos[i].sha) })
+			if by >= 0 {
+				undos[i].isOver, undos[i].end = isOver, undos[by].end
+				break
+			}
 		}
 	}
 	return undos, listed.ok
+}
+
+// twinsOf are main's commits that hold the very patch of one that commit brings, under another name
+func twinsOf(repo, main, sha string, but ...string) (twins []string) {
+	same, _ := gitIn(repo, append([]string{"rev-list", "--left-only", "--cherry-mark", "--no-merges", main + "..." + sha}, append(but, "--")...)...)
+	for _, row := range nonBlank(same.out) {
+		if twin, isSame := strings.CutPrefix(row, "="); isSame {
+			twins = append(twins, twin)
+		}
+	}
+	return twins
 }
 
 // takenBack is a landing main no longer holds whole
@@ -76,24 +107,19 @@ func landingTakenBack(repo, ref, branch string) (back *takenBack) {
 	if here := gitSha(repo, localMain); here != "" && !isAncestor(repo, here, mains[0]) {
 		mains = append(mains, here)
 	}
-	for _, main := range mains {
-		undos, ok := undosIn(repo, main, tip)
+	for i, main := range mains {
+		// an undo of this mac's may be over on origin's main already
+		undos, ok := undosIn(repo, append([]string{main, tip}, mains[:i]...)...)
 		if !ok {
 			return &takenBack{}
 		}
-		var standing []mainUndo
 		for _, undo := range undos {
-			// the last word counts
-			if slices.ContainsFunc(standing, func(later mainUndo) bool { return later.takes(repo, undo.sha) }) {
-				continue
-			}
-			standing = append(standing, undo)
-			if !isTakenBy(repo, undo, tip, branch, main) {
+			if undo.isOver || !isTakenBy(repo, undo, tip, branch, main) {
 				continue
 			}
 			back = cmp.Or(back, &takenBack{})
-			if !slices.Contains(back.by, undo.sha) {
-				back.by = append(back.by, undo.sha)
+			if !slices.Contains(back.by, undo.end) {
+				back.by = append(back.by, undo.end)
 			}
 			met, _ := gitIn(repo, "merge-base", tip, undo.tip)
 			back.isHeld = back.isHeld || met.ok && undo.takes(repo, met.out)
@@ -120,14 +146,15 @@ func isTakenBy(repo string, undo mainUndo, tip, branch, main string) bool {
 		return true
 	}
 	came := cameInBy(repo, undo.tip)
-	return isLanded && max(came.at[0], came.at[1]) > 0 && isAncestor(repo, undo.tip, tip) && came.at == cameInBy(repo, tip).at
+	return came.isUnread || isLanded && max(came.at[0], came.at[1]) > 0 && isAncestor(repo, undo.tip, tip) && came.at == cameInBy(repo, tip).at
 }
 
 // cameIn is how main first got a commit: which step of its reflog, on origin and on this mac, 0 where the log opens with main holding it;
 // and this mac's step itself, where it left main and what it did
 type cameIn struct {
-	at   [2]int
-	step string
+	at       [2]int
+	step     string
+	isUnread bool
 }
 
 // a sweep asks it of the same few undos for every branch
@@ -140,9 +167,11 @@ func cameInBy(repo, sha string) (came cameIn) {
 		return read.(cameIn)
 	}
 	since, _ := gitIn(repo, "rev-list", "--ancestry-path", refs[0], refs[1], "^"+sha, "--")
+	came.isUnread = !since.ok
 	holders := append(nonBlank(since.out), gitSha(repo, sha))
 	for i, ref := range refs {
 		log, _ := gitIn(repo, "reflog", "show", "--format=%H %gs", ref, "--")
+		came.isUnread = came.isUnread || !log.ok
 		steps := nonBlank(log.out)
 		slices.Reverse(steps)
 		came.at[i] = slices.IndexFunc(steps, func(step string) bool { return slices.Contains(holders, strings.Fields(step)[0]) })
@@ -150,17 +179,10 @@ func cameInBy(repo, sha string) (came cameIn) {
 			came.step = steps[came.at[i]]
 		}
 	}
-	cameInRead.Store(at, came)
+	if !came.isUnread {
+		cameInRead.Store(at, came)
+	}
 	return came
-}
-
-// isTwinTakenBack asks it of a commit main lacks and holds the very patch of under another name
-func isTwinTakenBack(repo, sha string) bool {
-	same, _ := gitIn(repo, "rev-list", "--left-only", "--cherry-mark", "--no-merges", "origin/main..."+sha, "--")
-	return !same.ok || slices.ContainsFunc(nonBlank(same.out), func(row string) bool {
-		twin, isSame := strings.CutPrefix(row, "=")
-		return isSame && landingTakenBack(repo, twin, "") != nil
-	})
 }
 
 // refuseTakenBack gives the way on: the undos reverted on the branch, or a new name for one that holds none of what they took
@@ -189,7 +211,7 @@ func (l *branchLanding) refuseTakenBack(back *takenBack) error {
 	next := underOther
 	if back.isHeld {
 		trunk := "origin/main"
-		if !l.has(trunk, back.by[0]) {
+		if slices.ContainsFunc(back.by, func(sha string) bool { return !l.has(trunk, sha) }) {
 			trunk = "main"
 		}
 		next = into + " && git merge " + trunk + " && git revert --no-edit " + shorts(back.by, " ") + ", then " + l.again

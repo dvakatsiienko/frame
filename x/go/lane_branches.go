@@ -110,7 +110,8 @@ func mainCarries(main, branch string) func(sha string) bool {
 		// git cherry skips merge commits, so a branch holding one is read by onMain alone
 		merges, _ := gitIn(main, "rev-list", "--merges", "origin/main.."+sha)
 		cherry, _ := gitIn(main, "cherry", "origin/main", sha)
-		if merges.ok && merges.out == "" && cherry.ok && !strings.Contains("\n"+cherry.out, "\n+") && !isTwinTakenBack(main, sha) {
+		if merges.ok && merges.out == "" && cherry.ok && !strings.Contains("\n"+cherry.out, "\n+") &&
+			!slices.ContainsFunc(twinsOf(main, "origin/main", sha), func(twin string) bool { return landingTakenBack(main, twin, "") != nil }) {
 			return true
 		}
 		return onMain(main, sha)
