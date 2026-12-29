@@ -14,8 +14,8 @@ so it is two things at once: three covers good enough to ship, and an honest ans
 ## read first, once
 
 1. `~/frame/_duet/AGENTS.md`, `~/frame/_duet/duet-designer.md`, then `x:crew-designer` with `crew-dna`
-2. `~/projects/studio/AGENTS.md`, `~/projects/studio/taste.md`, `~/projects/studio/jobs/cv/resume.md`, `contract.md` § thesis and § tokens
-3. `~/projects/studio/jobs/cv/takes/blender/notes.md` and its `sheet.png`: speak's four takes of 23 Dec, seen under the site's own words
+2. `~/projects/studio/AGENTS.md`, `~/projects/studio/taste.md`, `~/projects/studio/designs/cv/resume.md`, `contract.md` § thesis and § tokens
+3. `~/projects/studio/designs/cv/takes/blender/notes.md` and its `sheet.png`: speak's four takes of 23 Dec, seen under the site's own words
 4. `~/projects/bytes/apps/cv/src/content.ts`, the four apps and their one line, `src/parts/Display.tsx` and `src/theme/display.css`, the glass they sit on
 
 ## the frame every cover fits
@@ -36,7 +36,7 @@ so it is two things at once: three covers good enough to ship, and an honest ans
 
 - work on the canvas «cv website v2», https://claude.ai/artifact/PuoqHR4j7WGhAUq64XnQLP: a new row under everything, named «covers», one board a take, and each board shows the picture **inside the glass, with the site's words over it**. nothing else on that canvas moves
 - for each cover: sketch two ideas cheaply, pick one, then at most three rounds of look and fix. look at every picture yourself, at its real size, before you show it
-- Opus or Sonnet helpers, no Fable. files go to `~/projects/studio/jobs/cv/takes/covers/<app>/`, with a short `notes.md` for whoever draws next
+- Opus or Sonnet helpers, no Fable. files go to `~/projects/studio/designs/cv/takes/covers/<app>/`, with a short `notes.md` for whoever draws next
 - the site's repo is not touched, nothing deploys, no push. `trash`, never `rm`. port 5181 is his own vellum
 - git: commit only your own files in studio, there are changes of others in it
 

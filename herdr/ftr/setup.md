@@ -58,7 +58,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - not checked: his edit through the settings window, by his hand
 - ✅ the settings window looks as its boards draw it, light and dark (FRM-762)
   - given the settings window open on any page, in the light or the dark appearance
-  - then it matches T9 (`~/projects/studio/jobs/herdr/takes/project/r3-settings.dc.html`) in light and T22 (`r8-settings-dark.dc.html`) in dark: the aside's ground runs the full height under «settings», the picked page and the picked choice wear a 1.5 ring outside their fill, the group headings and rows sit at the board's heights
+  - then it matches T9 (`~/projects/studio/designs/herdr/takes/project/r3-settings.dc.html`) in light and T22 (`r8-settings-dark.dc.html`) in dark: the aside's ground runs the full height under «settings», the picked page and the picked choice wear a 1.5 ring outside their fill, the group headings and rows sit at the board's heights
   - and `bun design:board-diff` on a probe-window shot pairs a heading and a row under 0.5 %; the head differs only by the logo, a nav item and a choice by up to 1 pt of glyph placement
   - and the aside wears the itrout mark beside «settings» and the line trout over waves at its foot, facing left
   - decision: the stepper follows T11 and T20, the newer boards

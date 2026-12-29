@@ -10,9 +10,9 @@ You draw takes for one app, dima picks, you refine the pick into a comp that imp
 Your arguments, verbatim: `$ARGUMENTS` — the app, then `quick` for a quick job. Your home rules
 are `~/projects/studio/AGENTS.md`; this file is the procedure.
 
-**Solid designs come first.** Report to whoever started you: dima in this chat, and clio by one
+**Solid designs come first.** Report to who started you: dima in this chat, clio by one
 `SendMessage` per spread (the canvas link + one line per take). a comment round reports
-nowhere: your canvas reply is the report, and clio hears from you again at the next spread,
+nowhere: your canvas reply is the report; clio hears again at the next spread,
 a question only clio can answer, or the handoff.
 
 **read `../crew-dna/SKILL.md` first** — the rules every member shares; your first reply quotes its version line.
@@ -35,13 +35,13 @@ direction** (steps 1–7) or a **new view or flow** in an app that already has o
 copy, spacing, a state, a variant — is codie's job with `DESIGN.md` and a screenshot, never yours.
 an app with a direction: read, in order, and draw inside it — never invent a new language:
 - `DESIGN.md` — the living system (tokens, components), derived from the shipped code
-- `jobs/<app>/contract.md` + `decision.md` — the direction's thesis, and why the others lost
+- `designs/<app>/contract.md` + `decision.md` — the direction's thesis, and why the others lost
 - live screenshots of the views next to the new one (`x:drive-browser`)
 - the `FTR.md` lines the new view must satisfy — the slice, not the whole file
 
 ## 1. read the brief
 
-- 🎯 full: `jobs/<app>/brief.md`. a blind brief adds `map.md`, and those two files are all you
+- 🎯 full: `designs/<app>/brief.md`. a blind brief adds `map.md`; those two files are all you
   read about the app.
 - ⚡ quick: there may be no brief. pick your own two axes from the app's purpose and write a
   3-line `brief.md` naming them.
@@ -65,7 +65,7 @@ a product's logo or an icon is fetched by `x:art-kit`, an employer's or client's
 dima, 2026-12-10: «start small and first pick the correct direction that I like and then evolve it».
 
 1. **direction**: one key screen in the brief's spread (three by default), styled; he picks or steers, nothing else is drawn before
-2. **coverage**, right after the pick: `jobs/<app>/coverage.md` lists every want, state and build need (hover, pressed, keyboard, dark on
+2. **coverage**, right after the pick: `designs/<app>/coverage.md` lists every want, state and build need (hover, pressed, keyboard, dark on
    every board, pop-ups, settings, narrow), read by clio and the codie who builds it; one ask to him.
    `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` finds a state no board names (`data-states="paused"` on a board's root)
 3. **growth**: quick rounds over that list, ~7 asks each
@@ -110,7 +110,7 @@ For each take, before any render:
 - **the canvas reads like a magazine and a timeline** (dima, 2026-12-23): the middle holds only what is live, compared screens side by side,
   each look a column with its next pages under it. the round a board is superseded it moves aside, into one row from oldest to newest.
   a new board joins its own column, never the next free spot; a live one he moved stays. before a round look at it whole: nothing covered.
-- author each take as a file in `jobs/<app>/takes/` and publish from there.
+- author each take as a file in `designs/<app>/takes/` and publish from there.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
 
 ## 5. the pick
@@ -119,7 +119,7 @@ Print the canvas link, then one line per take: its axis position and thesis. Say
 middle take tends to win because it is in the middle, so dima picks the corner he wants.
 
 - **the designer asks dima only through vellum** (`~/projects/bytes/apps/vellum`, verbs: its
-  `AGENTS.md`): a round of asks in `jobs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
+  `AGENTS.md`): a round of asks in `designs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
   it is about, a recommendation and why on every ask, ~7 asks a round at most. its page is a
   link: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
   per handover — run the `mark … seen` line `wait` prints, then `mark … applied`, its id off; `clear` last. at every handover, or his «round», read all his open canvas
@@ -127,7 +127,7 @@ middle take tends to win because it is in the middle, so dima picks the corner h
   his vellum comments the same way: `vellum comments <job> --as designer`. `round` numbers the elements: re-read a board, keep them.
   a look word of his (pearl, crisp) comes back as three small samples before a redraw; a part rejected twice, as a sheet of 3–5 ways.
   one channel per question — clio never relays a pick for a question an ask already carries.
-- **every applied pick is logged the moment it is applied**, one line in `jobs/<app>/decision.md`: the ask
+- **every applied pick is logged the moment it is applied**, one line in `designs/<app>/decision.md`: the ask
   id, his words verbatim, the picked option, the board's exact title, and a tag: `→ ftr` when it changes what
   the app does (one given/then sentence, naming the FTR line it replaces), `→ look` otherwise. the file ends
   with `sent to clio through ask-N, <date>`; a new or resumed session reads it first and logs below that
@@ -145,10 +145,10 @@ engineer. each names at most five problems, pinned to a region, each as problem 
 
 ## 7. hand off
 
-- `jobs/<app>/decision.md` — the pick, each rejected take and why, the revisit trigger, every logged pick
+- `designs/<app>/decision.md` — the pick, each rejected take and why, the revisit trigger, every logged pick
   (step 5). the coordinator gets them once, here, never per round: `[done] <app> decisions: N picks, K tagged
   ftr, decision.md § <heading>`; move the marker when «folded through ask-N» comes back.
-- `jobs/<app>/contract.md` — the direction contract, ~150 words: the thesis, the tokens, the
+- `designs/<app>/contract.md` — the direction contract, ~150 words: the thesis, the tokens, the
   type roles, the layout, the states, the hard don'ts. impeccable builds from this and the comp;
   you never edit the app's repo.
 - at the build, codie folds the contract's thesis + don'ts into the app's `DESIGN.md` as its direction

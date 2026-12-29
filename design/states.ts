@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 
 const usage = `design:states <job> --ftr <FTR.md> [--takes <dir>] — which board shows which ftr state
 
-  reads every board in ~/projects/studio/jobs/<job>/takes/project (or --takes <dir>), the
+  reads every board in ~/projects/studio/designs/<job>/takes/project (or --takes <dir>), the
   data-states="a, b" on its tags, and the ftr's \`> states:\` lines. prints per state the boards
   that show it, then the states no board shows. a state matches without its (gloss), any case:
   data-states="narrow" shows \`narrow (<1100 px, the ring unrolled)\`.
@@ -33,7 +33,7 @@ const { positionals, values } = (() => {
 const [ job ] = positionals;
 const takes =
   values.takes ??
-  (job && join(homedir(), 'projects/studio/jobs', job, 'takes/project'));
+  (job && join(homedir(), 'projects/studio/designs', job, 'takes/project'));
 if (values.help || !values.ftr || !takes) {
   console.log(usage);
   process.exit(values.help ? 0 : 2);
