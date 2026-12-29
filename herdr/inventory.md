@@ -39,7 +39,7 @@ read 10 Dec 2026 on herdr-app 0.1.21. sources: `herdr-app status`, `~/.config/he
 
 ## mods — neither ours nor shipped with this version
 
-- placed by none of his iTrout layouts; `shepherdr` and `aperture` place some, and our chat opens `chat-react` for «every emoji»: `accept-card`, `aperture`, `artifacts`, `chat`, `chat-call`, `chat-image`, `chat-models`, `chat-react`, `confirm-chat`, `coordinator`, `jump`, `keybinds`, `machine-add-chat`, `menu-tasks`, `new-menu-tasks`, `newspace`, `pane-chat`, `prompt-chat`, `shepherdr-settings`, `spaces-chat`, `tabs-tasks`, `task-artifacts`, `task-browser`, `task-pr`, `tasks`, `tasks-menu`, `toasts`, `workspace-chrome-shepherdr`, `workspace-status-chat`
+- placed by none of his iTrout layouts; `shepherdr` and `aperture` place some: `accept-card`, `aperture`, `artifacts`, `chat`, `chat-call`, `chat-image`, `chat-models`, `chat-react`, `confirm-chat`, `coordinator`, `jump`, `keybinds`, `machine-add-chat`, `menu-tasks`, `new-menu-tasks`, `newspace`, `pane-chat`, `prompt-chat`, `shepherdr-settings`, `spaces-chat`, `tabs-tasks`, `task-artifacts`, `task-browser`, `task-pr`, `tasks`, `tasks-menu`, `toasts`, `workspace-chrome-shepherdr`, `workspace-status-chat`
 
 ## what an update overwrites
 

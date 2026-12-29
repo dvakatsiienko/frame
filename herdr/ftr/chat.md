@@ -142,8 +142,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the popup opens above his press, below it with no room, the ones he gave filled; a pick that could not be saved raises herdr's error notice, «the reaction was not saved»
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
   - decision: the smiley is pointer-only, no Tab stop and no key, like the copy press: an exception to the Tab floor on his word (3 Dec: «no need for hotkey at all for emojis»)
-  - and with settings › chat › 🫟 reactions › «every emoji» on (off by default), the smiley opens herdr's whole picker instead: his seven first, his most used next, search for the rest
-  - decision: the popup holds only the seven, no search, categories or «frequently used»; the whole picker stays one setting away (dima's tick, 3 Dec)
+  - decision: the popup holds only the seven, no search, categories or «frequently used» (dima's tick, 3 Dec); the whole picker, one setting away until 29 Dec, went with Shepherdr, whose mod it was (FRM-810)
 - ⬜ his word for each of the seven reactions (FRM-582 C)
   - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
   - given settings, page chat, group 🫟 reactions
@@ -524,7 +523,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, logo, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), claude code sounds, metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
-  - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
+  - and 💬 chat holds show more (on), his word for each of the seven reactions; 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - ✅ and a number row is the shared stepper: a pale track holding − and + as 28 px squares that tint under the pointer, its value between them as a chip (lifted when he set it, plain for the default), its range and default on hover; the end that holds draws dim and takes no press (FRM-753)
   - and a one-line box keeps his word on Enter or on leaving it, empty bringing the default back
   - and a note box says where it stands beside its buttons, «the default», «your text» or «not saved yet», save and reset fading when there is nothing to do
