@@ -137,12 +137,12 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 // too, so a revert is asked about and is no work of the ticket, unless it is all the ticket has
 func broughtFor(repo string, rows []string) (brought []string) {
 	var all []string
-	mentions, _ := mentionsIn(repo, gitSha(repo, "origin/main"))
+	undos, _ := undosIn(repo, gitSha(repo, "origin/main"))
 	for _, row := range rows {
 		name, _, _ := strings.Cut(row, " ")
 		sha := gitSha(repo, name)
 		all = append(all, sha)
-		if !slices.ContainsFunc(mentions, func(m mention) bool { return m.isUndo && m.sha == sha }) {
+		if !slices.ContainsFunc(undos, func(undo mainUndo) bool { return undo.sha == sha }) {
 			brought = append(brought, sha)
 		}
 	}

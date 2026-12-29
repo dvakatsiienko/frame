@@ -22,8 +22,8 @@ func unmergedStay(tree, branch, main string) string {
 	case !head.ok || !ahead.ok || !local.ok:
 		return "git rev-list failed"
 	}
-	if doubt := doubtOf(main, head.out, branch); doubt != nil {
-		return doubt.why()
+	if back := landingTakenBack(main, head.out, branch); back != nil {
+		return back.why()
 	}
 	switch {
 	case ahead.out == "" || mainCarries(main, branch)(head.out):
