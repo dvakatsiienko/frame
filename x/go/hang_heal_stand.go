@@ -123,7 +123,7 @@ func restReasonOf(says threadSays, since, waitSince, now int64) (restReason, boo
 }
 
 var (
-	restLine = regexp.MustCompile("(?im)^[^\\pL\n]*rests until[*_`]*:(.*)$")
+	restLine = regexp.MustCompile("(?im)^[^\\pL\n~]*rests until[*_`]*:(.*)$")
 	restTime = regexp.MustCompile(`(?i)\b(\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)),? (\d{1,2}:\d{2})\b`)
 )
 

@@ -178,6 +178,7 @@ func TestALaneFileNamesItsRest(t *testing.T) {
 		{"an emoji and bold before the colon", "🅿️ **rests until**: " + at(60), "60:" + past + " 180:" + past + " 300:" + past},
 		{"thirteen days ahead", "rests until: " + at(13*24*60), ""},
 		{"a hundred days ahead", "rests until: " + at(100*24*60), "20:" + far + " 140:" + far + " 260:" + far},
+		{"struck, as a lifted limit is", "~~rests until: " + at(300) + ", fl~~ lifted", "20: 140: 260:"},
 		{"told in passing", "📌 the alarm reads `rests until: " + at(300) + "` from here", "20: 140: 260:"},
 		{"a forgotten line above a new one", "rests until: " + at(-600) + "\nrests until: " + at(200), "200:" + past + " 320:" + past},
 		{"a new line under one that names a later day", "rests until: " + at(3*24*60) + "\nrests until: " + at(60), "60:" + past + " 180:" + past + " 300:" + past},
