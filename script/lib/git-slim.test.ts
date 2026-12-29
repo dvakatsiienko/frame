@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   cpSync,
@@ -95,10 +95,6 @@ version=\${FORCE_BUILT_VERSION:-\${version:-$(cat "$2/tag").dirty}}
 mkdir -p "$prefix/bin" "$prefix/libexec/git-core"
 touch "$prefix/libexec/git-core/git-remote-https"
 chmod +x "$prefix/libexec/git-core/git-remote-https"
-case " $* " in *" install-git-credential-osxkeychain "*)
-    touch "$prefix/libexec/git-core/git-credential-osxkeychain"
-    chmod +x "$prefix/libexec/git-core/git-credential-osxkeychain" ;;
-esac
 cat >"$prefix/bin/git" <<'BUILT'
 ${ stubBuiltGit('VERSION_HERE') }
 BUILT
@@ -171,6 +167,32 @@ onMac('the build', () => {
     expect(ask(git, '--version')).toBe('git version 2.57.0');
     expect(realpathSync(f.current)).not.toBe(old);
     expect(existsSync(join(old, 'bin/git'))).toBe(true);
+  });
+
+  test("gh answers for github, brew's own helper for any other host, so no keychain window opens", () => {
+    const f = fixture();
+    built(f);
+    const brew = join(f.bin, '../brew');
+    mkdirSync(join(brew, 'bin'), { recursive: true });
+    mkdirSync(join(brew, 'opt/git/libexec/git-core'), { recursive: true });
+    write(join(brew, 'bin/gh'), '#!/bin/sh\necho "gh $*"; cat\n');
+    write(
+      join(brew, 'opt/git/libexec/git-core/git-credential-osxkeychain'),
+      '#!/bin/sh\necho "keychain $*"; cat\n',
+    );
+    const askDoor = (host: string) =>
+      execFileSync(
+        join(f.current, 'libexec/git-core/git-credential-osxkeychain'),
+        [ 'get' ],
+        { encoding: 'utf8', input: `protocol=https\nhost=${ host }\n\n` },
+      ).trimEnd();
+
+    expect(askDoor('github.com')).toBe(
+      'gh auth git-credential get\nprotocol=https\nhost=github.com',
+    );
+    expect(askDoor('codeberg.org')).toBe(
+      'keychain get\nprotocol=https\nhost=codeberg.org',
+    );
   });
 
   test('a second run at the same version builds nothing', () => {

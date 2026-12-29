@@ -54,6 +54,23 @@ tree_problem() {
     done
 }
 
+# in place of the built one: its ad-hoc signature makes macOS ask for the keychain in a window again and again.
+# gh answers for github with no window; any other host goes to brew's own helper
+write_keychain_door() {
+    local door=$1 prefix=$2
+    rm -f "$door"
+    cat >"$door" <<DOOR
+#!/bin/sh
+asked=\$(cat)
+case \$asked in
+*host=github.com*) helper="$prefix/bin/gh auth git-credential" ;;
+*) helper="$prefix/opt/git/libexec/git-core/git-credential-osxkeychain" ;;
+esac
+printf '%s\n\n' "\$asked" | \$helper "\$@"
+DOOR
+    chmod +x "$door"
+}
+
 case ${1-} in
 --check | '') ;;
 *)
@@ -89,15 +106,16 @@ trap 'rm -rf "$src"; [ -n "${tree:-}" ] && rm -rf "$tree"' EXIT
 echo "git-slim: $problem. building $version into $tree"
 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$version" https://github.com/git/git.git "$src/git" || exit 1
 sed -i '' -e '/framework CoreServices/d' -e '/FSMONITOR_DAEMON_BACKEND = darwin/d' -e '/FSMONITOR_OS_SETTINGS = unix/d' "$src/git/config.mak.uname" || exit 1
-# sysconfdir and the keychain helper keep brew's credential setup working in an agent shell
+# sysconfdir keeps brew's credential setup working in an agent shell, its helper is write_keychain_door's
 # GIT_VERSION: the edit above would read as `2.56.0.dirty`
 if ! make -C "$src/git" -j4 prefix="$tree" sysconfdir="$(brew --prefix)/etc" GIT_VERSION="$version" RUNTIME_PREFIX=YesPlease \
     NO_RUST=1 NO_GETTEXT=1 NO_TCLTK=1 NO_PERL=1 NO_PYTHON=1 NO_EXPAT=1 INSTALL_SYMLINKS=1 \
-    install install-git-credential-osxkeychain >"$src/build.log" 2>&1; then
+    install >"$src/build.log" 2>&1; then
     tail -n 20 "$src/build.log" >&2
     echo "git-slim: the build failed, the live home is untouched" >&2
     exit 1
 fi
+write_keychain_door "$tree/libexec/git-core/git-credential-osxkeychain" "$(brew --prefix)"
 problem=$(tree_problem "$tree" "$version")
 if [ -n "$problem" ]; then
     echo "git-slim: the new build fails its check, the live home is untouched: $problem" >&2
