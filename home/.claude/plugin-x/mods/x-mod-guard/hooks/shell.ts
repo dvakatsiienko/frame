@@ -14,17 +14,29 @@ export type Word = {
   hasQuote?:   boolean;
 };
 export type Sep = ';' | '&&' | '||' | '|' | '&' | '(' | ')';
+// one shell of its own: a `( … )`, a `$( … )`, a `<( … )`, a backtick pair, a side of a pipe, a list sent off with `&`
+export type Shell = Readonly<Record<never, never>>;
 // subst: the commands inside this command's `$( … )` and backticks; bodies: its heredocs' text, in order
+// shells: the shells of their own it runs in, the outermost first; what it changes there ends with them
 export type Segment = {
   words:  Word[];
   sep:    Sep;
   subst:  Segment[];
   bodies: { text: string }[];
+  shells: Shell[];
 };
 export type Parsed = {
   segments: Segment[];
   comments: string[];
 };
+
+// where a list and its last pipe side began, by segment; a `{ … }`, an `if` or a loop holds a list of its own
+type List = { from: number; isPiped: boolean; side: number };
+// the bare words that may stand before a command's own, and those among them that open and close such a list
+const LEADS = new Set([ '!', 'do', 'elif', 'else', 'then', 'time' ]);
+const OPENS = new Set([ 'if', 'until', 'while', '{' ]);
+const OPENS_LAST = new Set([ 'case', 'for', 'select' ]);
+const CLOSES = new Set([ 'done', 'esac', 'fi', '}' ]);
 
 type Frame = {
   kind:        'dq' | 'subst' | 'group' | 'tick';
@@ -38,6 +50,7 @@ type Frame = {
   hasQuote:    boolean;
   at:          number;
   from:        number;
+  lists:       List[];
 };
 
 // a `$` the shell expands: a name, a digit, `{`, `(` or a special parameter
@@ -78,6 +91,7 @@ function parseFresh(command: string): Parsed {
   let hasQuote = false;
   let at = 0;
   let i = 0;
+  let lists: List[] = [{ from: 0, isPiped: false, side: 0 }];
 
   const endWord = () => {
     if (isWord)
@@ -93,14 +107,43 @@ function parseFresh(command: string): Parsed {
     isBare = false;
     hasQuote = false;
   };
+  // every command since `from` runs in one more shell, around those it has
+  const inShell = (from: number) => {
+    const shell: Shell = {};
+
+    for (const s of segments.slice(from)) s.shells.unshift(shell);
+  };
+  // a list that opens or closes with this command's leading words
+  const nest = () => {
+    for (const w of words) {
+      if (w.at === undefined) return;
+      const from = lists.at(-1)?.side ?? 0;
+      if (OPENS.has(w.text) || OPENS_LAST.has(w.text))
+        lists.push({ from, isPiped: false, side: from });
+      else if (CLOSES.has(w.text) && lists.length > 1) lists.pop();
+      if (!OPENS.has(w.text) && !LEADS.has(w.text)) return;
+    }
+  };
+  const endSide = (sep: Sep) => {
+    const list = lists.at(-1);
+    // `a |` at a line's end goes on below
+    if (!list || list.side === segments.length) return;
+    if (list.isPiped || sep === '|') inShell(list.side);
+    if (sep === '&') inShell(list.from);
+    list.isPiped = sep === '|';
+    list.side = segments.length;
+    if (sep === ';' || sep === '&' || sep === ')') list.from = segments.length;
+  };
   const endSegment = (sep: Sep) => {
     endWord();
-    if (words.length) segments.push({ bodies, sep, subst, words });
+    nest();
+    if (words.length) segments.push({ bodies, sep, shells: [], subst, words });
     else {
       // `(a) | b`: the pipe joins the group's last command to what follows
       const last = segments.at(-1);
       if (last?.sep === ')' && sep !== ')') last.sep = sep;
     }
+    endSide(sep);
     words = [];
     subst = [];
     bodies = [];
@@ -122,10 +165,12 @@ function parseFresh(command: string): Parsed {
       isExpanding,
       isWord,
       kind,
+      lists,
       subst,
       text,
       words,
     });
+    lists = [{ from: segments.length, isPiped: false, side: segments.length }];
     words = [];
     subst = [];
     bodies = [];
@@ -139,6 +184,8 @@ function parseFresh(command: string): Parsed {
     endSegment(')');
     const frame = stack.pop();
     if (!frame) return;
+    inShell(frame.from);
+    ({ lists } = frame);
     const inner = segments.slice(frame.from);
     ({ words, text, isWord, isExpanding, isBare, at, hasQuote, bodies } =
       frame);
@@ -170,6 +217,7 @@ function parseFresh(command: string): Parsed {
         isExpanding: false,
         isWord:      false,
         kind:        'dq',
+        lists,
         subst:       [],
         text:        '',
         words:       [],
@@ -244,7 +292,10 @@ function parseFresh(command: string): Parsed {
         segments.push(
           ...parse(
             `"${ body.text.replace(/(\\*)"/g, (m, bs: string) => (bs.length % 2 ? m : `${ bs }\\"`)) }"`,
-          ).segments.slice(0, -1),
+          )
+            .segments.slice(0, -1)
+            // a parse is kept and shared, and this one gains shells here
+            .map((s) => ({ ...s, shells: [ ...s.shells ] })),
         );
     }
   };
