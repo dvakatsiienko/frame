@@ -263,13 +263,14 @@ export default class TabPills extends View {
     const isTabsHidden = knobs?.[ 'antenna.showTabs' ] === false;
     const dragTheme = /** @type {import('./drag-view.js').DragTheme} */ (t);
     const space = spaces().find((p) => p.active);
-    if (!space) return div();
+    // herdr's opener has no space: the bar stands all the same, with no tab in it (FRM-798:W1)
+    const tabs = space?.tabs ?? [];
     const all = panes();
     const names = /** @type {Record<string, string> | null} */ (
       shared(NAMES_KEY)
     );
 
-    /** @param {(typeof space.tabs)[number]} c @param {number} i */
+    /** @param {(typeof tabs)[number]} c @param {number} i */
     const pill = (c, i) => {
       const p = leadPane(all, c.id);
       const published = shared(THREADS_KEY);
@@ -367,7 +368,7 @@ export default class TabPills extends View {
                     el.child(tile(t, p, state)),
                   )
                   .child(words()),
-              places:    space.tabs.length,
+              places:    tabs.length,
               targetFor: () => i,
             },
             dragTheme,
@@ -571,7 +572,7 @@ export default class TabPills extends View {
               .children(
                 // a tab whose thread still leaves is out of the strip; the others keep their places for
                 // a drag
-                space.tabs.flatMap((c, i) =>
+                tabs.flatMap((c, i) =>
                   isClosing({ tab: c.id }) ? [] : [ pill(c, i) ],
                 ),
               )

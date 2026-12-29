@@ -15,7 +15,9 @@ const herdr = vi.hoisted(() => ({
 
 vi.mock('herdr', () => ({
   agents: () =>
-    herdr.focused ? [{ address: herdr.focused, focused: true }] : [],
+    herdr.focused
+      ? [{ address: herdr.focused, app: 'claude-code', focused: true }]
+      : [],
   appHome: () => '/app',
   exec:    async () => ({ code: 1, stderr: '', stdout: '' }),
   home:    () => '/Users/me',

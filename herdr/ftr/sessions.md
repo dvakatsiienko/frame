@@ -25,11 +25,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then glide's cards sit at the sidebar's bottom under antenna, the block as tall as its cards up to 480 px, past that they scroll; with no lane the block takes no room and antenna fills the sidebar (FRM-618:W10)
   - decision: glide is its own mod, x-herdr-glide, in the sidebar column of `layouts/itrout.json` (FRM-709); herdr sizes a block by px or weight only, so glide measures its cards and asks `layout.resize` for its own block
   - decision: orbit publishes each thread's facts by pid (context, wait line, model, keep hot, sid) under shared `x-herdr-orbit.threads`; antenna draws them, and its 🔥 asks orbit through `x-herdr-orbit.hot`, so orbit stays the press file's one writer
-- ⬜ the focused thread's phases pinned under orbit, every thread's with none focused
+- ⬜ the phases of the thread he reads pinned under orbit, every thread's when he reads none
   - given threads with phases
   - when phases draws, and when orbit scrolls
   - then one block at the bottom holds the plan of the thread focused in antenna and changes with the focus; a focused thread with no plan leaves the block empty, taking no room
-  - and with no known thread focused (a shell) it holds a group per thread under its name, in antenna's order, a thread with none left out; a plan shown alone has no name over it (dima, 19:26)
+  - and with a shell focused behind the Chat view it stays the plan of the thread the chat shows, its steer box too (FRM-819; proof: x-herdr-phases/phases-shown.test.ts::a plain terminal behind the chat keeps the chat’s thread)
+  - and with no known thread focused (a shell) and no thread's Chat view on screen it holds a group per thread under its name, in antenna's order, a thread with none left out; a plan shown alone has no name over it (dima, 19:26)
   - and it stays pinned while orbit scrolls, is as tall as its lines, and scrolls on its own past 320 px, its head too (FRM-618:W1291)
   - decision: phases is its own mod, x-herdr-phases, a block right under orbit in the right column of `layouts/itrout.json` (FRM-709); it reads the threads and their plans itself, sizes its own block to the plan through `layout.resize`, and its steer box is the Tab stop after orbit's because the layout places it there
 - ⬜ a phases line reads by its moon, the nearest step brightest

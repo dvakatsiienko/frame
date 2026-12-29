@@ -17,6 +17,11 @@ export const OUR_KEYS = [
     title:  'write in the quill',
   },
   {
+    action: 'x-herdr-status.flip',
+    key:    'cmd-s',
+    title:  'flip between the chat and the terminal',
+  },
+  {
     action: 'x-herdr-status.deck',
     key:    'cmd-e',
     title:  'show or hide the deck',

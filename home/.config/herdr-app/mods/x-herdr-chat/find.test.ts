@@ -133,7 +133,7 @@ describe('each match placed in the markdown drawn (FRM-699)', () => {
       'a **bold** <b>tag</b> and `code`\nsecond https://a.b/_x_. line\n\nC:\\dir',
       'mine',
     );
-    expect(plainOf(drawnBlocks(at)[ 0 ] ?? '')).toBe(
+    expect(drawnBlocks(at).map(plainOf).join('\n\n')).toBe(
       'a **bold** <b>tag</b> and `code`\nsecond https://a.b/_x_. line\n\nC:\\dir',
     );
     expect(hitsOf([ at ], '**bold**')).toEqual([{ id: 'm', n: 0 }]);

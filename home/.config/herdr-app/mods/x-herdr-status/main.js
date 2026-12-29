@@ -5,6 +5,7 @@ import { focused, panes, props, setShared, spaces, theme } from 'herdr';
 import { takeCommands } from './commands.js';
 import { USAGE_CLOSED_AT } from './five-hour.js';
 import { gitStatus, prsFor } from './git.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { sans, SIZE } from './ui-type.js';
 import { createUsageView } from './usage.js';
 
@@ -131,7 +132,7 @@ export default class WorkspaceStatus extends View {
     cx.spawn(takeCommands);
     /** @type {Record<string, GitInfo | null>} */
     this.git = {}; // folder -> { branch, upstream, ahead, behind, dirty } | null (not a repo)
-    cx.timer.every(3000, (cx) => {
+    everyWhileAlive(cx, 3000, (cx) => {
       this.readGit(cx);
       this.lookup(cx);
     });

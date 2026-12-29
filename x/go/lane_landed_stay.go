@@ -13,9 +13,9 @@ import (
 
 // why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session or any other process in it, since a dev server
 // or a test run would lose its folder
-func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) string {
-	reason := treeStayBy(e, main, selves, func() string { return unsavedStay(e.path, e.branch, main, mergedHead) })
-	if who := processesSitting().butCallers().in(e.path); who != "" && !strings.Contains(reason, liveSessionStay) {
+func (reads *laneReads) treeStay(e worktreeEntry, selves []string, mergedHead string) string {
+	reason := reads.treeStayBy(e, selves, func() string { return unsavedStay(e.path, e.branch, reads.main, mergedHead) })
+	if who := reads.sitting().butCallers().in(e.path); who != "" && !strings.Contains(reason, liveSessionStay) {
 		reason = strings.TrimPrefix(reason+", "+who, ", ")
 	}
 	return reason
@@ -25,26 +25,66 @@ const folderGoneStay = "its folder is gone, moved or deleted by hand: git worktr
 
 const liveSessionStay = "a live session sits in it"
 
-// workStay answers why the tree's commits hold it: a named tree asks that they are saved, a swept one that they are merged
-func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() string) string {
-	if _, err := os.Stat(e.path); errors.Is(err, fs.ErrNotExist) {
+// one question that may hold a tree, "" for no; the dearest are asked last where one reason is enough
+type stayCheck struct {
+	ask  func() string
+	cost int
+}
+
+const (
+	costRead = iota
+	costGit
+	costGithub
+)
+
+func isFolderGone(tree string) bool {
+	_, err := os.Stat(tree)
+	return errors.Is(err, fs.ErrNotExist)
+}
+
+func (reads *laneReads) treeStayBy(e worktreeEntry, selves []string, workStay func() string) string {
+	if isFolderGone(e.path) {
 		return folderGoneStay
 	}
-	reason := treeDirt(e.path, main, selves, workStay)
-	reason = strings.TrimPrefix(reason+", "+leftCommitStay(e.path, e.branch, main), ", ")
-	reason = strings.TrimSuffix(reason, ", ")
-	if e.locked {
-		// git worktree lock: a session working in it, git refuses to remove it either way
-		reason = strings.TrimPrefix(reason+", "+lockSays(e), ", ")
+	var reasons []string
+	for _, check := range reads.stayChecks(e, selves, workStay) {
+		if why := check.ask(); why != "" {
+			reasons = append(reasons, why)
+		}
 	}
-	who, unread := liveSessionIn(e.path)
-	if who != "" {
-		reason = strings.TrimPrefix(reason+", "+liveSessionStay+": "+who, ", ")
+	return strings.Join(reasons, ", ")
+}
+
+// stayChecks is every reason a standing tree may have, in the order they are said. workStay answers why the tree's commits hold it: a named
+// tree asks that they are saved, a swept one that they are merged
+func (reads *laneReads) stayChecks(e worktreeEntry, selves []string, workStay func() string) []stayCheck {
+	when := func(is bool, why string) string {
+		if is {
+			return why
+		}
+		return ""
 	}
-	if unread != "" {
-		reason = strings.TrimPrefix(reason+", "+unread, ", ")
+	return []stayCheck{
+		{func() string { return when(slices.Contains(selves, resolved(e.path)), "x runs from it") }, costRead},
+		{func() string { return treeDirt(e.path, reads.main) }, costGit},
+		{func() string {
+			return when(holdsAFile(filepath.Join(e.path, ".scratch")), "holds a file in .scratch/")
+		}, costRead},
+		{func() string { return when(reads.stoppedOn(e.path) != "", "a rebase or bisect is stopped in it") }, costRead},
+		{workStay, costGithub},
+		{func() string { return leftCommitStay(e.path, e.branch, reads.main) }, costGit},
+		{func() string {
+			// git worktree lock: a session working in it, git refuses to remove it either way
+			if e.locked {
+				return lockSays(e)
+			}
+			return ""
+		}, costRead},
+		{func() string {
+			who, unread := reads.sessions().in(e.path)
+			return strings.Trim(when(who != "", liveSessionStay+": "+who)+", "+unread, ", ")
+		}, costRead},
 	}
-	return reason
 }
 
 // the ignored paths an install, a build, a seed or a known job (the hotkey scan) makes again, from frame's and bytes'
@@ -110,11 +150,8 @@ func hiddenEdits(tree string) (edited []string, isRead bool) {
 
 const ignoredStay = "ignored files no build or seed makes: "
 
-func treeDirt(tree, main string, selves []string, workStay func() string) string {
+func treeDirt(tree, main string) string {
 	var reasons []string
-	if slices.Contains(selves, resolved(tree)) {
-		reasons = append(reasons, "x runs from it")
-	}
 	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree
 	status, changed, ignored := treeStatus(tree)
 	held := readIgnored(tree, main, ignored).held
@@ -126,15 +163,6 @@ func treeDirt(tree, main string, selves []string, workStay func() string) string
 	}
 	if len(held) > 0 {
 		reasons = append(reasons, ignoredStay+strings.Join(held, ", "))
-	}
-	if holdsAFile(filepath.Join(tree, ".scratch")) {
-		reasons = append(reasons, "holds a file in .scratch/")
-	}
-	if stoppedOn(tree) != "" {
-		reasons = append(reasons, "a rebase or bisect is stopped in it")
-	}
-	if why := workStay(); why != "" {
-		reasons = append(reasons, why)
 	}
 	return strings.Join(reasons, ", ")
 }

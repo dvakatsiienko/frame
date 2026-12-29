@@ -80,7 +80,8 @@ function world() {
           files.set(thread, [ ...(files.get(thread) ?? []), ...paths ]),
         of: (thread: string) =>
           (files.get(thread) ?? []).map((path) => ({ path })),
-        take: (thread: string) => files.delete(thread),
+        saved: async () => true,
+        take:  (thread: string) => files.delete(thread),
       } as never,
       editorMode:   () => null,
       fileNow:      (file) => at.moved.get(file) ?? file,
@@ -473,6 +474,10 @@ describe('words unloaded into the chat are never lost', () => {
     await idle();
     w.at.moved.set(A, B);
     w.at.file = B;
+    await chat.settle(NONE);
+    // the file the stash hands back goes first, in his order with the notes
+    expect(chat.text(B)).toBe('');
+    vi.setSystemTime(Date.now() + JOIN_TAKE_MS);
     await chat.settle(NONE);
     expect([ chat.text(B), rowsOf(w) ]).toEqual([ 'for the next turn', []]);
   });

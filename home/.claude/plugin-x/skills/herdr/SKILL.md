@@ -67,7 +67,7 @@ printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building'
 
 **move a part between the sidebar and the deck** — `bun scripts/layout-part-move.ts antenna deck --before orbit --size px:279`, then `glide deck --before orbit`; back: `antenna sidebar --size weight:1`, then `glide sidebar`. one part a call, the shown layout unless `--layout <name>`
 
-**change a key** — only `bun scripts/keys-change.ts set|remove <global|terminal> <key> [command|json]`, or `reload` after a save elsewhere: a bare `keys.json` save kills x-herdr mods' keys
+**change a key** — `bun scripts/keys-change.ts set|remove <global|terminal|layout:name> <key> [command|json]`, or `reload` after another save: a bare `keys.json` save kills our mods' keys
 
 ## traps
 

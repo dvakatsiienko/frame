@@ -235,16 +235,25 @@ test.each([ 'mark_taken', 'code_string', 'chip_ground', 'done', 'hover' ])(
 test('each text view reports the words it drew, and its place', () => {
   const { view } = createRows();
   const said: [number, string][] = [];
-  view.texts(reply('a', 'one\n\n```ts\ntwo\n```') as never, t, 'p', true, ((
-    drawn: unknown,
-    block: number,
-    source: string,
-  ) => {
-    said.push([ block, source ]);
+  const tripled: [number, string][] = [];
+  const into =
+    (told: [number, string][]) =>
+    (drawn: unknown, block: number, source: string) => {
+      told.push([ block, source ]);
 
-    return drawn;
-  }) as never);
+      return drawn;
+    };
+  view.texts(
+    reply('a', 'one\n\n```ts\ntwo\n```') as never,
+    t,
+    'p',
+    true,
+    into(said) as never,
+    into(tripled) as never,
+  );
   expect(said).toEqual([[ 0, expect.stringContaining('one') ]]);
+  // a code block tells no selection, but a triple click on it, or F6 there would say nothing
+  expect(tripled).toEqual([[ 1, '```ts\ntwo\n```' ]]);
 });
 
 // FRM-585 B4
@@ -256,6 +265,7 @@ test('words selected in a text view keep its markdown as drawn, painted still; t
     {
       id:      'n',
       passage: {
+        row:   { kind: 'reply' },
         parts: [
           {
             block: 0,
@@ -292,6 +302,7 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
   const note = (id: string, state: string) => ({
     id,
     passage: {
+      row:   { kind: 'reply' },
       parts: [
         {
           block: 0,
@@ -346,7 +357,12 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
 test('the list draws a note’s row under its message', () => {
   const { notes, view } = createRows();
   notes.set('new', [
-    { id: 'n1', passage: { parts: [] }, state: 'joined', text: 'why?' },
+    {
+      id:      'n1',
+      passage: { parts: [], row: { kind: 'reply' } },
+      state:   'joined',
+      text:    'why?',
+    },
   ]);
   const ids = view.shown(rows, { tools: 'show' } as never).map((r) => r.id);
   expect(ids.slice(-2)).toEqual([ 'new', 'new#note-n1' ]);
@@ -362,7 +378,12 @@ test.each([
   (state, emoji, word, hue) => {
     const { notes, view } = createRows();
     notes.set('new', [
-      { id: 'n1', passage: { parts: [] }, state, text: 'why?' },
+      {
+        id:      'n1',
+        passage: { parts: [], row: { kind: 'reply' } },
+        state,
+        text:    'why?',
+      },
     ]);
     const note = view
       .shown(rows, { tools: 'show' } as never)
@@ -393,7 +414,13 @@ test.each([
 ])('a note graded %s shows its thumb on its card', (grade, thumbs) => {
   const { notes, view } = createRows();
   notes.set('new', [
-    { grade, id: 'n1', passage: { parts: [] }, state: 'joined', text: 'x' },
+    {
+      grade,
+      id:      'n1',
+      passage: { parts: [], row: { kind: 'reply' } },
+      state:   'joined',
+      text:    'x',
+    },
   ]);
   const card = view.shown(rows, { tools: 'show' } as never).at(-1);
   gpui.words.length = 0;
@@ -450,7 +477,7 @@ test('a note in Claude’s queue has its ↩️ under its card, gone at the pres
   noted.add(text);
   const note = {
     id:      'n1',
-    passage: { parts: [] },
+    passage: { parts: [], row: { kind: 'reply' } },
     state:   'sent',
     text:    'why?',
   };
@@ -497,6 +524,7 @@ test('a folded reply paints no mark past its first lines', () => {
     {
       id:      'n',
       passage: {
+        row:   { kind: 'reply' },
         parts: [
           {
             block: 0,
@@ -527,6 +555,7 @@ const noteOn = (source: string, words: string, block = 0, from = 0) => {
   return {
     id:      'n',
     passage: {
+      row:   { kind: 'reply' },
       parts: [
         {
           block,
@@ -630,6 +659,7 @@ test('a note’s words in a code block are painted in its own lines alone', () =
     {
       id:      'n',
       passage: {
+        row:   { kind: 'reply' },
         parts: [
           {
             block: 1,
@@ -687,7 +717,12 @@ describe('a click on a message’s pictures', () => {
 test('find paints the reply that holds the word, never the rows under it that do not', () => {
   const { find, notes, view } = createRows();
   notes.set('r', [
-    { id: 'n1', passage: { parts: [] }, state: 'joined', text: 'why?' },
+    {
+      id:      'n1',
+      passage: { parts: [], row: { kind: 'reply' } },
+      state:   'joined',
+      text:    'why?',
+    },
   ]);
   const joined = reply('r#1', 'nothing here');
   const shown = view.shown(

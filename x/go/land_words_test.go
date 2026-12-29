@@ -9,10 +9,10 @@ import (
 func TestIsLandNamedFirst(t *testing.T) {
 	t.Parallel()
 	for words, want := range map[string]bool{
-		"lane land-on-main 5 --release-brake --dima-ok 5":  true,
-		"--json lane --board merge-auto 5 --release-brake": true,
-		"lane --dima-ok 5 land-on-main 5 --release-brake":  false,
-		"--dima-ok 5 lane land-on-main 5 --release-brake":  false,
+		"lane land-on-main 5 --release-brake --dima-ok 5":    true,
+		"--json lane --board land-on-main 5 --release-brake": true,
+		"lane --dima-ok 5 land-on-main 5 --release-brake":    false,
+		"--dima-ok 5 lane land-on-main 5 --release-brake":    false,
 		"--release-brake": false,
 	} {
 		if got := isLandNamedFirst(strings.Fields(words)); got != want {

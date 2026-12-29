@@ -56,6 +56,7 @@ x-mod-stash	tests/lanes-shelf.test.ts	1
 x-mod-stash	tests/meters.test.ts	1	
 x-mod-stash	tests/names-pin.test.ts	0	
 x-mod-stash	tests/operator-override.test.ts	1	
+x-mod-stash	tests/orbit-posted.test.ts	1	
 x-mod-stash	tests/orbit-presses.test.ts	1	
 x-mod-stash	tests/orbit-steps.test.ts	0	
 x-mod-stash	tests/orbit-tool.test.ts	1	

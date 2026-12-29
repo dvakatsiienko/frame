@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { expect, test } from 'vitest';
 
 // the plugin ships to ~/.claude/plugins/cache/x/x/<version>/ without the rest of frame, so a bin that imports a path
-// outside plugin-x dies there with ERR_MODULE_NOT_FOUND (scratch-edit, edit-anchored and edit-batch did, 2026-10-09)
+// outside plugin-x dies there with ERR_MODULE_NOT_FOUND (three did, 2026-10-09)
 const root = resolve(import.meta.dirname, '../../home/.claude/plugin-x');
 
 test('every plugin bin imports only files inside the plugin', () => {

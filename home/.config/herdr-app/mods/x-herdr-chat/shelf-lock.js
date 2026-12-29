@@ -43,10 +43,10 @@ async function takeStaleLock(io, lock) {
  * a file rewritten under its lock dir: «none» when there is nothing to write; «held» when the lock stays held past ~2 s
  * or the write fails, nothing written then
  * @param {LockIo} io @param {string} path @param {(was: string | null) => string | null} edit null: nothing to write
+ * @param {string} [lock] another file's, for one its writers share
  * @returns {Promise<'written' | 'none' | 'held'>}
  */
-export async function editLocked(io, path, edit) {
-  const lock = `${ path }.lock`;
+export async function editLocked(io, path, edit, lock = `${ path }.lock`) {
   const until = io.now() + LOCK_WAIT_MS;
 
   while (!(await io.lock(lock)) && !(await takeStaleLock(io, lock))) {

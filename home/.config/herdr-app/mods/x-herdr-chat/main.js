@@ -38,6 +38,7 @@ import { loadEmoji } from './emoji.js';
 import { createFindBar } from './find-bar.js';
 import { hitOffset } from './find.js';
 import { onFolderChange } from './folder-change.js';
+import { createHandedBackView } from './handed-back-view.js';
 import { createHeardAsks } from './heard-asks.js';
 import { createHeights } from './heights.js';
 import { joinIo, keepGrade, linesWith, logTrial, newId } from './join-io.js';
@@ -68,6 +69,7 @@ import { JOINS_DIR, SESSIONS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import { isShownIn, shownThread } from './shown.js';
 import { createTabMember } from './tab-loop.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { createThreadFeed, START_ROW } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
 import { createTypingInto, typerOf } from './typing-into.js';
@@ -308,6 +310,17 @@ export default class Chat extends View {
     sendPath: this.sendPath,
     sent:     this.sent,
   });
+  /** the words an ended thread never read (FRM-810) */
+  handedBack = createHandedBackView({
+    column:       () => this.list.column(),
+    feed:         this.feed,
+    notes:        this.notes,
+    notesChanged: (cx) => this.quillMini.noteChanged(cx),
+    say:          (note, cx) => this.say(note, cx),
+    sendPath:     this.sendPath,
+    store:        localStorage,
+    threadName:   () => this.threadName(),
+  });
   /** his reactions: the picker on a bubble, and where his pick is kept (FRM-582 B) */
   picks = createReactPicks({
     file:        () => this.feed.file(),
@@ -320,6 +333,7 @@ export default class Chat extends View {
   /** the box a note is written in, over the list */
   quillMini = createQuillMini({
     back:        (id) => this.repliesUnder(id),
+    flash:       (note, ms, cx) => this.flashNote(note, cx, ms),
     focusQuill:  (isSending) => this.quill.focus(isSending),
     isIdle:      () => this.band.isIdle(),
     notes:       this.notes,
@@ -329,11 +343,12 @@ export default class Chat extends View {
     say:         (note, cx) => this.say(note, cx),
     sendNote:    (id, back, cx) =>
       this.sendPath.sendNote(this.notes, id, back, cx),
-    settle:     (cx) => this.feed.settleNotes(cx),
-    store:      localStorage,
-    tab:        this.tab,
-    thread:     () => this.feed.file(),
-    threadName: () => this.threadName(),
+    settle:        (cx) => this.feed.settleNotes(cx),
+    store:         localStorage,
+    tab:           this.tab,
+    thread:        () => this.feed.file(),
+    threadName:    () => this.threadName(),
+    tripleRefusal: () => this.list.tripleRefusal(),
   });
   /** what other mods ask of the chat, and where the keyboard goes as a thread opens */
   heard = createHeardAsks({
@@ -374,6 +389,7 @@ export default class Chat extends View {
    */
   ageFacts(cx) {
     this.band.age(cx);
+    this.handedBack.age(cx);
     cx.spawn(async (cx) => {
       const claude = await readTextFile(
         `${ home() }/.claude/settings.json`,
@@ -428,6 +444,8 @@ export default class Chat extends View {
     this.quill.showDraft();
     this.quillMini.comeBack();
     this.list.reset();
+    // the thread it opens may be the one some words wait for; its file is named by now
+    this.handedBack.age(cx);
   }
 
   // the seven reactions' popup says when it goes, so its bubble's next press opens it again
@@ -509,7 +527,7 @@ export default class Chat extends View {
     cx.timer.every(CODE_PREPARE_MS, (later) => this.codeBlocks.prepare(later));
     // a check draws one frame and must read no thread
     if (checking()) return;
-    cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
+    everyWhileAlive(cx, ASK_READ_MS, (later) => this.blocked.read(later));
     const syncApplied = createAppliedSync((body) =>
       notify({
         body,
@@ -517,14 +535,15 @@ export default class Chat extends View {
         title: 'settings not synced with Claude Code',
       }),
     );
-    cx.timer.every(APPLIED_SYNC_MS, () => {
+    everyWhileAlive(cx, APPLIED_SYNC_MS, () => {
       syncApplied(agents().some((a) => a.app === 'claude-code')).catch((e) =>
         console.log(`applied rows: ${ e?.message ?? e }`),
       );
     });
     this.ageFacts(cx);
-    cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
+    everyWhileAlive(cx, BAND_AGE_MS, (later) => this.ageFacts(later));
     this.feed.start(cx);
+    this.handedBack.start(cx);
     cx.timer.after(0, (later) => this.picks.load(later));
   }
 
@@ -634,6 +653,8 @@ export default class Chat extends View {
     if (pickNote) root.child(noteLine(pickNote, t.accent, column));
     const confirm = this.pickers.confirmView(t);
     if (confirm) root.child(confirm);
+    const unread = this.handedBack.view(t);
+    if (unread) root.child(unread);
     const drawn = this.band.drawn(Date.now());
 
     return (

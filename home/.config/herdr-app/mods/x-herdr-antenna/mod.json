@@ -26,6 +26,7 @@
     "settings-file.js",
     "shelf-paths.js",
     "tab-loop.js",
+    "thread-alive.js",
     "thread-facts.js",
     "thread-keys.js",
     "tint.js",

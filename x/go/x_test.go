@@ -60,6 +60,8 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	isInProcessTest = true
+	allowed, local, _ := strings.Cut(localGitOnly, "=")
+	_ = os.Setenv(allowed, local)
 	dir, err := os.MkdirTemp("", "x-test-")
 	if err != nil {
 		panic(err)

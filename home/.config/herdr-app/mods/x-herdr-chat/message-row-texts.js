@@ -43,16 +43,23 @@ export function createMessageRowTexts(deps) {
   /**
    * a message's text views, under one another
    * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} [isShown]
-   * @param {import('./message-body.js').Reporting} [reporting]
+   * @param {import('./message-body.js').Reporting} [reporting] @param {import('./message-body.js').Tripling} [tripling]
    */
-  function texts(row, t, pre, isShown = true, reporting = (view) => view) {
+  function texts(
+    row,
+    t,
+    pre,
+    isShown = true,
+    reporting = (view) => view,
+    tripling = (view) => view,
+  ) {
     const id = stampOf(row, pre);
     /** @param {number} block @param {string} source */
     const viewAt = (block, source) =>
       reporting(
         textView(row, t, {
           block,
-          id: row.kind === 'mine' ? id : `${ id }-${ block }`,
+          id: row.kind === 'mine' && !block ? id : `${ id }-${ block }`,
           isShown,
           source,
         }),
@@ -62,7 +69,13 @@ export function createMessageRowTexts(deps) {
       );
     if (row.kind === 'side' || row.kind === 'relay') return viewAt(0, row.text);
     if (row.kind === 'mine')
-      return v_flex().child(viewAt(0, drawnBlocks(row)[ 0 ] ?? ''));
+      return v_flex().children(
+        drawnBlocks(row).map((source, i) =>
+          div()
+            .mt(i ? PARAGRAPH_GAP : 0)
+            .child(viewAt(i, source)),
+        ),
+      );
     const { size } = deps.look();
     // find's hits and his notes paint only plain words: a block they mark draws its own rows, not the editor
     const isMarked =
@@ -81,18 +94,26 @@ export function createMessageRowTexts(deps) {
           : div()
               .mt(gap)
               .child(
-                deps.code.view(block, `${ row.id }-${ i }`, t, {
-                  isPlain: !isShown || isMarked,
-                  paints:  codePaints(row, i, block, t),
-                }),
+                tripling(
+                  deps.code.view(block, `${ row.id }-${ i }`, t, {
+                    isPlain: !isShown || isMarked,
+                    paints:  codePaints(row, i, block, t),
+                  }),
+                  i,
+                  blockSource(block),
+                ),
               );
       }),
     );
   }
 
   /** how many text views a message draws @param {Row} row */
-  const textsCount = (row) =>
-    row.kind === 'reply' ? (foldOf(row)?.shown ?? replyBlocks(row)).length : 1;
+  function textsCount(row) {
+    if (row.kind === 'reply')
+      return (foldOf(row)?.shown ?? replyBlocks(row)).length;
+
+    return row.kind === 'mine' ? drawnBlocks(row).length : 1;
+  }
 
   /** what a row's body draws from: while it stays the same, so does what it draws @param {Row} row @param {Theme} t @param {string} pre */
   function bodyLook(row, t, pre) {

@@ -32,7 +32,8 @@ import { wordsAfter } from './words-after.js';
  *   | { type: 'shown', id: string, said?: string }
  *   | { type: 'unmarked', id: string }
  *   | { type: 'sent', said: string }
- *   | { type: 'returned', said: string }} QuillEvent
+ *   | { type: 'returned', said: string }
+ *   | { type: 'handedBack', said: string }} QuillEvent
  */
 /** @typedef {{ set_value: (text: string) => unknown, value: () => string }} Box */
 
@@ -96,6 +97,14 @@ export function next(quill, event) {
       return {
         ...quill,
         text: quill.text ? `${ event.said }\n\n${ quill.text }` : event.said,
+      };
+    // words of a thread that ended: he may be in the middle of others, so they stand below
+    case 'handedBack':
+      if (!event.said) return quill;
+
+      return {
+        ...quill,
+        text: quill.text ? `${ quill.text }\n\n${ event.said }` : event.said,
       };
     default:
       return unhandled(event);
@@ -199,11 +208,11 @@ export function createQuills(store, onWrite = () => {}) {
     },
     /**
      * words that come back from a place of their own, which lets go of them only once the draft that holds them is on disk
-     * @param {string} thread @param {string} said
+     * @param {string} thread @param {string} said @param {'returned' | 'handedBack'} [type]
      * @returns {boolean} false: the store refused the draft, so the quill stays as it was
      */
-    takeKept(thread, said) {
-      const event = /** @type {const} */ ({ said, type: 'returned' });
+    takeKept(thread, said, type = 'returned') {
+      const event = { said, type };
       const { text } = next(get(thread), event);
       keepDraft(thread, text);
       if (readDraft(thread) !== text) return false;
@@ -212,6 +221,11 @@ export function createQuills(store, onWrite = () => {}) {
       return true;
     },
     get,
+    /** the pending mark a join row is of @param {string} id @returns {Mark | null} */
+    markById: (id) =>
+      [ ...quills.values() ].find(
+        ({ mark }) => mark?.id === id && mark.state === 'pending',
+      )?.mark ?? null,
     /** @param {string | null} thread @returns {Mark | null} */
     markOf: (thread) => (thread === null ? null : get(thread).mark),
     /**

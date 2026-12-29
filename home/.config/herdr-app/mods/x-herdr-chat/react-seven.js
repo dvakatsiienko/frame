@@ -1,6 +1,5 @@
 // the smiley's popup (FRM-582, dima's tick 3 Dec): his seven alone, each with his word on hover; no search, no
-// categories, no «frequently used». a popup of this mod, its pick on the shared `chat.reactreq` as herdr's own picker
-// (`chat-react`) answers, so the chat reads either the same way; the full picker stays behind a setting
+// categories, no «frequently used». a popup of this mod, its pick on the shared `chat.reactreq`
 
 import { h_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
@@ -22,7 +21,7 @@ import {
  * @property {readonly [string, string][]} words each of the seven and his word for it, in order
  */
 
-/** his pick, as `chat-react` sends it @param {SevenProps} p @param {string} emoji @param {string} overlay */
+/** his pick, as the chat reads it @param {SevenProps} p @param {string} emoji @param {string} overlay */
 export function pickSeven(p, emoji, overlay) {
   setShared('chat.reactreq', {
     at:     Date.now(),

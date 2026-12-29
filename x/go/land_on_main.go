@@ -12,22 +12,6 @@ import (
 
 const landDoor = "x lane land-on-main"
 
-// a renamed verb answers as the verb it became, and says the new name on stderr alone, so its json stays whole
-func init() {
-	for _, verb := range verbs {
-		if verb.RenamedTo == "" {
-			continue
-		}
-		renamed := impls[verb.RenamedTo]
-		plan := renamed.Plan
-		renamed.Plan = func(r *Run, args []string, flags Flags) (any, error) {
-			fmt.Fprintln(os.Stderr, "x "+verb.Name+" is now x "+verb.RenamedTo)
-			return plan(r, args, flags)
-		}
-		impls[verb.Name] = renamed
-	}
-}
-
 // landOnMain applies either plan: a branch by fast-forward, a pull request by github's merge
 func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 	waits := flags["wait-ci"] == true

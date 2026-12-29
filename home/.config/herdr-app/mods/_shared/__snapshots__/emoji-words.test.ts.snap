@@ -78,7 +78,6 @@ exports[`every settings word, state and pushed line reads as it did before the e
     "react.👀.label: 👀 mood | ",
     "react.🤔.label: 🤔 mood | ",
     "react.🎉.label: 🎉 mood | ",
-    "react.fullPicker: every emoji | off: only these seven",
     "🧩 claude code mods",
     "🐦‍🔥 second wind",
     "stash.second-wind: second wind | threads refresh their own context",

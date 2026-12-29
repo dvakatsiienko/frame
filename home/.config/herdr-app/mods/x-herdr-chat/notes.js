@@ -24,7 +24,8 @@ import {
   nextNote,
   pastText,
 } from './note-states.js';
-import { GRADE_LEAD, quoteOf, shortId } from './note-text.js';
+import { GRADE_LEAD, NOTE_LEAD, quoteOf, shortId } from './note-text.js';
+import { createRowEnds } from './row-ends.js';
 import { joinedWords } from './row-model.js';
 import { sidOf } from './thread.js';
 
@@ -51,8 +52,7 @@ const isEmptyDraft = (note) => note.state === 'draft' && isEmpty(note);
 /** what the thread's row of a line holds; the reader takes the stash's «»\n«» between two for the next one's start @param {string} line */
 const drawnOf = (line) => joinedWords(line.split('»\n«')[ 0 ] ?? '');
 
-// a note's line, a grade's too, as the message it opens or as a paragraph folded on top of one
-const NOTE_LEAD = new RegExp(`^(?:dima on "|${ GRADE_LEAD })`, 'u');
+// a note's line as a paragraph folded on top of a message
 const FOLDED_LEAD = new RegExp(`(?:^|\\n\\n)(?:dima on "|${ GRADE_LEAD })`, 'u');
 
 /** the shapes a line may stand in on top of a prompt: whole, since only a prompt's own last lines read as paths, or as a row of its own holds it @param {string} line */
@@ -122,6 +122,7 @@ export function createNotes({
   /** @type {Map<string, Note[]>} */
   const threads = new Map();
   const rows = createJoinRows({ dir, io });
+  const ends = createRowEnds(store);
   /** each note's work, its row's and its grade's, one after the other */
   const work = createKeyedTurns();
   /** notes looked for in their transcript now @type {Set<string>} */
@@ -470,7 +471,29 @@ export function createNotes({
      * place it shows, from his press on (FRM-768:W11); a message that only reads like one is his words as typed
      * @param {string} thread @param {{ at: string | null, text: string, isJoin?: boolean, isWaiting?: boolean }} row
      */
-    isNote:   (thread, row) => notesLike(thread, row).length > 0,
+    isNote: (thread, row) => notesLike(thread, row).length > 0,
+    /** what is kept of a row the ended thread handed back @param {string} thread @param {string} joinId @returns {import('./handed-back.js').HeldRow | null} */
+    heldRow(thread, joinId) {
+      const note = notesOf(thread).find((n) => n.joinId === joinId);
+
+      return note
+        ? {
+            files:  [],
+            forget: () =>
+              keep(
+                thread,
+                notesOf(thread).filter((n) => n.id !== note.id),
+              ),
+            said: note.grade
+              ? lineOf(note)
+              : `on "${ quoteOf(
+                  note.passage.parts.map((part) => part.words),
+                  Infinity,
+                ) }": ${ note.text.trim() }`,
+            wasRead: async () => !isInFile(note) || hasJoined(thread, note),
+          }
+        : null;
+    },
     /** herdr took the prompt of a note @param {string} thread @param {string} id */
     landed:   (thread, id) => tell(thread, id, { type: 'landed' }),
     /** a 👎🏼's level; halt is none @param {string} thread @param {string} id @param {import('./note-states.js').Level} level @returns {boolean} whether the note changed */
@@ -681,11 +704,14 @@ export function createNotes({
       });
   }
 
-  /** a note the state lists nowhere, looked for in its transcript @param {string} thread @param {Note} note */
-  async function look(thread, note) {
+  /**
+   * whether the transcript shows a turn got a note, which joins it then; null when it could not be searched
+   * @param {string} thread @param {Note} note
+   */
+  async function hasJoined(thread, note) {
     const head = `(${ note.passage.row.kind === 'mine' ? 'message' : 'reply' } ${ shortId(note.passage.row.id) }`;
     const lines = await linesWith(thread, head);
-    if (!lines) return false;
+    if (!lines) return null;
     const texts = lines.flatMap((line) => {
       try {
         const entry = JSON.parse(line);
@@ -705,29 +731,36 @@ export function createNotes({
 
       return at !== null;
     });
-    if (said) {
-      const isNew = tell(thread, note.id, {
-        line: said.line,
-        type: 'arrived',
-      });
-      log(thread, note.id, at);
+    if (!said) return false;
+    tell(thread, note.id, { line: said.line, type: 'arrived' });
+    log(thread, note.id, at);
 
-      return isNew;
-    }
+    return true;
+  }
+
+  /** a note the state lists nowhere, looked for in its transcript @param {string} thread @param {Note} note */
+  async function look(thread, note) {
+    const isJoined = await hasJoined(thread, note);
+    if (isJoined !== false) return Boolean(isJoined);
 
     // its row leaves the file before his words are his again, so a stash that comes back never hands it in late
     return work.run(note.id, async () => {
       if (!note.joinId || !isLost(thread, note)) return false;
       const answer = await rowOut(thread, note.joinId);
+      if (
+        answer === 'held' ||
+        (answer !== 'out' &&
+          (await rows.isHandedBack(sidOf(thread), note.joinId))) ||
+        !isLost(thread, note)
+      )
+        return false;
+      // its thread may have ended and handed the row back already
+      ends.add([ note.joinId ]);
 
-      return (
-        answer !== 'held' &&
-        isLost(thread, note) &&
-        tell(thread, note.id, {
-          reason: 'not taken, still yours',
-          type:   'takenBack',
-        })
-      );
+      return tell(thread, note.id, {
+        reason: 'not taken, still yours',
+        type:   'takenBack',
+      });
     });
   }
 }

@@ -148,6 +148,17 @@ describe('the box comes and goes (FRM-585 C2)', () => {
 });
 
 describe('F6 (FRM-585 A4)', () => {
+  // FRM-723:W41: a triple click that found no words did nothing, for no reason he could see
+  test('on a triple click that takes no note it says why, and opens no box', () => {
+    const w = world();
+    w.now.tripleRefusal = 'a code block takes no note';
+    w.f6(null);
+    expect([ w.mini.isOpen(), w.said.chat ]).toEqual([
+      false,
+      [ 'a code block takes no note' ],
+    ]);
+  });
+
   test('with words selected, the box opens on them with the cursor in it', () => {
     const w = world();
     w.f6();

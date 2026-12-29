@@ -63,6 +63,24 @@ export function askTitle({ kind, title, areaEmoji }, looks = CARD_DEFAULTS) {
   return `${ looks[ kind ].emoji } ${ withoutArea(wordsOf(words), areaEmoji) }`.trim();
 }
 
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+/** when an ask was posted, on his clock: «11:40» today, «28 Dec 02:10» any other day, its year when that is another; null
+ * for no time @param {number | null} openedAt @param {number} now */
+export function askTime(openedAt, now) {
+  if (!openedAt) return null;
+  const at = new Date(openedAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const today = new Date(now);
+  const clock = at.toTimeString().slice(0, 5);
+  if (at.toDateString() === today.toDateString()) return clock;
+  const day = `${ at.getDate() } ${ MONTHS[ at.getMonth() ] }`;
+
+  return at.getFullYear() === today.getFullYear()
+    ? `${ day } ${ clock }`
+    : `${ day } ${ at.getFullYear() } ${ clock }`;
+}
+
 /** the pick as drawn: grey words behind one ➡️ @param {string} pick */
 export const askPick = (pick) => `➡️ ${ pick.replace(/^\s*➡️?\s*/u, '') }`;
 
@@ -147,14 +165,16 @@ export const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
 
 /**
  * a title's own emoji apart from its words, as T8 draws it: the emoji in its 19 px column, the words wrapping beside it;
- * a round from two on leads with 🔁 in its place (T11) @param {string} title @param {number | null} round
+ * a round from two on leads with 🔁 in its place (T11), a look or a test with its own and 🔁 (FRM-798:W7)
+ * @param {string} title @param {number | null} round @param {'look' | 'test' | null} [kind]
  * @returns {{ emoji: string | null, words: string }}
  */
-export function titleSplit(title, round) {
+export function titleSplit(title, round, kind = null) {
   const lead = leadEmoji(title);
+  const own = lead?.emoji ?? null;
 
   return {
-    emoji: round ? '🔁' : (lead?.emoji ?? null),
+    emoji: round ? (kind && own ? `${ own } 🔁` : '🔁') : own,
     words: lead?.words ?? title,
   };
 }

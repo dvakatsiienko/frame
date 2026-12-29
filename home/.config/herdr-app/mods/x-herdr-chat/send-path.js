@@ -27,6 +27,11 @@ import {
   unwrapPastes,
 } from './queued.js';
 import { createRested } from './rested.js';
+import {
+  createKeptFiles,
+  createRowEnds,
+  createTakenMarks,
+} from './row-ends.js';
 import { hasLandedSince } from './send-landed.js';
 import { sendBlocked } from './send.js';
 import { JOINS_DIR } from './shelf-paths.js';
@@ -45,7 +50,7 @@ const RELOADED = 'the chat reloaded as it went: look before you send it again';
  * right before a step that would type or keep his words behind the new build's back
  * @param {Pick<Context, 'notify'>} cx
  */
-function isLive(cx) {
+export function isLive(cx) {
   try {
     cx.notify();
 
@@ -120,19 +125,16 @@ export function createSendPath({
   const onWay = new Set();
   const keptSends = createKeptSends(store, newId);
   const rested = createRested();
+  const ends = createRowEnds(store);
+  const takenMarks = createTakenMarks(store);
+  const keptFiles = createKeptFiles(store);
   /** his words that left the quill for the chat, waiting there for a turn */
   const waitingWords = createWaitingWords({
-    giveBack(file, said, files) {
-      if (said.length && !quills.takeKept(file, said.join('\n\n')))
-        return false;
-      if (files.length) attachments.add(file, files);
-
-      return true;
-    },
+    giveBack: (file, said, files) => takeKept(file, said, files, 'returned'),
     linesOfHis,
     newId,
-    now:  joinIo.now,
-    rows: createJoinRows({ dir: `${ home() }/${ JOINS_DIR }`, io: joinIo }),
+    now:      joinIo.now,
+    rows:     createJoinRows({ dir: `${ home() }/${ JOINS_DIR }`, io: joinIo }),
     store,
   });
   /** a thread's quill unloads one press at a time */
@@ -146,13 +148,84 @@ export function createSendPath({
     typerOf,
     typingInto: sendingInto,
   });
+  /**
+   * words and files into a quill, both in the store first: the files' own save lands later, and their record is gone by then
+   * @param {string} file @param {string[]} said @param {string[]} files @param {'returned' | 'handedBack'} type
+   * @returns {boolean} false: it could not keep the words, so it took none
+   */
+  function takeKept(file, said, files, type) {
+    if (said.length && !quills.takeKept(file, said.join('\n\n'), type))
+      return false;
+    if (files.length) {
+      keptFiles.add(file, files);
+      addKept(file, files);
+    }
+
+    return true;
+  }
+
+  /** @param {string} file @param {string[]} files */
+  function addKept(file, files) {
+    attachments.add(file, files);
+    attachments
+      .saved()
+      .then((isSaved) => isSaved && keptFiles.drop(file, files));
+  }
+
+  /** what is kept of words an ended thread handed back: unloaded into the chat, or marked in its quill @param {string} id @returns {import('./handed-back.js').HeldRow | null} */
+  function heldRow(id) {
+    const mark = magic.markById(id);
+    const taken = mark ? null : takenMarks.of(id);
+    if (taken)
+      return {
+        files:   taken.files ?? [],
+        forget:  () => takenMarks.drop(id),
+        said:    taken.said,
+        wasRead: () => waitingWords.wasMarkHanded(taken),
+      };
+
+    return mark
+      ? {
+          files:  mark.files ?? [],
+          forget: (to) => {
+            const isMoved = to !== mark.thread;
+            magic.handedBack(mark, isMoved);
+
+            for (const path of isMoved ? (mark.files ?? []) : [])
+              attachments.remove(mark.thread, path);
+          },
+          said:     mark.said,
+          standsIn: mark.thread,
+          wasRead:  async () => {
+            const isRead = await waitingWords.wasMarkHanded(mark);
+            if (isRead) {
+              magic.handedBack(mark, true);
+
+              for (const path of mark.files ?? [])
+                attachments.remove(mark.thread, path);
+            }
+
+            return isRead;
+          },
+        }
+      : waitingWords.heldRow(id);
+  }
+
   /** the mark of the shown thread against its state: taken by a turn, or by none in a minute @param {Context} cx */
   function settle(cx) {
     const file = shownFile();
     if (!file) return;
     showSettled(magic.settle(file, joins), cx);
+    cx.spawn(async (cx) => {
+      const left = await magic.giveUp(file, joinsWhile(file, cx));
+      if (isLive(cx)) showSettled(left, cx);
+    });
     settleWaiting(file, cx);
   }
+
+  /** the thread's joins for as long as it is shown and this build runs @param {string} file @param {Context} cx */
+  const joinsWhile = (file, cx) => () =>
+    isLive(cx) && shownFile() === file ? joins : undefined;
 
   /** @param {string} file the thread shown @param {Context} cx */
   function settleWaiting(file, cx) {
@@ -160,7 +233,7 @@ export function createSendPath({
       const { isWaited, returned } = await waitingWords.settle(
         file,
         fileNow,
-        () => (isLive(cx) && shownFile() === file ? joins : undefined),
+        joinsWhile(file, cx),
       );
       if (!isLive(cx)) return;
       if (isWaited) settleInAMinute(cx);
@@ -268,6 +341,9 @@ export function createSendPath({
     const file = shownFile();
     if (!settled || !file) return;
     say(settled.note, cx);
+    // its thread may end before the turn does, and hand the row back
+    if (settled.taken) takenMarks.add(settled.taken);
+    else ends.add([ settled.id ]);
 
     // the files its row carried went with the words
     for (const path of settled.files ?? []) attachments.remove(file, path);
@@ -444,6 +520,8 @@ export function createSendPath({
    * @param {Context} cx
    */
   function restore(cx) {
+    for (const { file, files } of keptFiles.all()) addKept(file, files);
+
     for (const { file, id } of waitingWords.unwritten())
       cx.spawn((cx) => writeWaiting(id, file, cx, true));
     const claimed = keptSends.claim();
@@ -780,6 +858,9 @@ export function createSendPath({
     applySettings: hold.applySettings,
     click,
     filesUnderMark,
+    /** an ended thread's words and files into a quill, below what stands there @param {string} file @param {string[]} said @param {string[]} files */
+    handBack:      (file, said, files) => takeKept(file, said, files, 'handedBack'),
+    heldRow,
     hold,
     /** words of his are on their way to the shown thread */
     isPushing:     () =>

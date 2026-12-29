@@ -11,11 +11,11 @@ func isLaneBranch(ref string) bool {
 	return strings.HasPrefix(ref, "codie/")
 }
 
-func branchStands(main, ref string) bool {
+func branchStands(main, ref string, origin originRead) bool {
 	if ok(gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+ref)) {
 		return true
 	}
-	sha, err := remoteBranch(main, ref)
+	sha, err := origin(ref)
 	return sha != "" || err != nil
 }
 
@@ -31,12 +31,16 @@ func stoppedOn(tree string) string {
 
 // why a branch must stay, "" when it may go: a tree on it, or a commit carried does not vouch for
 func branchStay(main, ref, uncarried string, carried func(sha string) bool) (string, branchTips) {
-	return branchStayUnless(main, ref, uncarried, carried, nil, originNow(main))
+	return newLaneReads(main).branchStayUnless(ref, uncarried, carried, nil, originNow(main))
 }
 
 func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
 	if tips == (branchTips{}) {
 		return "⚠ " + ref + " stays: no tip of it was read", false
+	}
+	// github was asked between the read and here, and update-ref takes a branch a tree stands on
+	if why := newLaneReads(main).treeHolding(ref, nil); tips.local != "" && why != "" {
+		return "⚠ " + ref + " stays: " + why, false
 	}
 	// the reflog that names them goes with the branch
 	away := ""
@@ -68,24 +72,24 @@ func isGoneFromOrigin(main, ref string) bool {
 }
 
 // an open pr based on the branch would close with it
-func laneBranchWhy(as, main, slug, ref, head string) (string, branchTips) {
-	if why := stashStay(main, ref); why != "" {
+func (reads *laneReads) laneBranchWhy(as, slug, ref, head string, origin originRead) (string, branchTips) {
+	if why := reads.stashStay(ref); why != "" {
 		return why, branchTips{}
 	}
 	if why := openPrOnBase(as, slug, ref); why != "" {
 		return why, branchTips{}
 	}
-	return branchStay(main, ref, "the merge did not carry", func(sha string) bool {
-		return sha == head || isAncestor(main, sha, head)
-	})
+	return reads.branchStayUnless(ref, "the merge did not carry", func(sha string) bool {
+		return sha == head || isAncestor(reads.main, sha, head)
+	}, nil, origin)
 }
 
 // one line on the merged branch, "" when no lane branch stands
 func laneBranchNote(as, main, slug, ref, head string) (note string, gone bool) {
-	if !isLaneBranch(ref) || !branchStands(main, ref) {
+	if !isLaneBranch(ref) || !branchStands(main, ref, originNow(main)) {
 		return "", false
 	}
-	why, tips := laneBranchWhy(as, main, slug, ref, head)
+	why, tips := newLaneReads(main).laneBranchWhy(as, slug, ref, head, originNow(main))
 	if why != "" {
 		return ref + " stays: " + why, false
 	}

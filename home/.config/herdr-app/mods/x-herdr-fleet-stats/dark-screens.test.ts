@@ -572,6 +572,29 @@ test('a kept file gone in the dark leaves the light to the last way back, and an
   expect(late.world.panels.b).toEqual(dark());
 });
 
+test('with no thread left to take the off the light comes back, a refused screen is tried again, then nothing is looked at', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit() };
+  await r.pass();
+  r.at.isAtRest = true;
+  r.at.touched = r.at.now;
+  r.at.fails = (args) =>
+    args.join(' ').startsWith('set --hardwareBrightness') &&
+    args.at(-1) === '--UUID=b';
+  await r.pass(3);
+  const isRefused = r.world.panels.b?.light === 0;
+  r.at.fails = () => false;
+  await r.pass(10);
+  expect([ isRefused, r.world.panels, r.world.kept ]).toEqual([
+    true,
+    { a: lit(), b: lit() },
+    null,
+  ]);
+  const looked = r.keptReads.length;
+  await r.pass(10);
+  expect(r.keptReads).toHaveLength(looked);
+});
+
 test('a clock set back lights the screens, since no touch can be told from before the dark', async () => {
   const r = rig();
   r.world.panels = { a: lit() };

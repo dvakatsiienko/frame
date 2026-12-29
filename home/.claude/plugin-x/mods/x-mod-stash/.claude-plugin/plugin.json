@@ -1,6 +1,6 @@
 {
     "name": "x-mod-stash",
-    "version": "0.5.23",
+    "version": "0.5.25",
     "description": "dima's command center above the prompt, one row: orbit 🪐 (the session's asks, ticked in the deck instead of pasted, and its 🌔 phases), the 5h and ctx meters, afk (one switch every session obeys), keep-hot, the 🔋 waker, and the /deck fleet deck",
     "types": "./types/stash.d.ts"
 }

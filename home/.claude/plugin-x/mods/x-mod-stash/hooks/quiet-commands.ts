@@ -38,9 +38,12 @@ export async function quietCommand($: EngineInterface, args: string) {
     };
   }
   const isOn = await readSwitch($, 'quiet');
+  const held = await quietOf($)
+    .then((q) => String(q.held.length))
+    .catch(() => 'an unread number');
   const kindsOff = isOn ? (await quietKindsOff($)).map((k) => `[${ k }]`) : [];
 
   return {
-    text: `quiet comms ${ isOn ? 'on' : 'off' }, ${ (await quietOf($)).held.length } held${ kindsOff.length ? `; ${ kindsOff.join(', ') } switched off, held like an untagged line` : '' }; /quiet on | off${ arg ? ` («${ arg }» is neither)` : '' }`,
+    text: `quiet comms ${ isOn ? 'on' : 'off' }, ${ held } held${ kindsOff.length ? `; ${ kindsOff.join(', ') } switched off, held like an untagged line` : '' }; /quiet on | off${ arg ? ` («${ arg }» is neither)` : '' }`,
   };
 }

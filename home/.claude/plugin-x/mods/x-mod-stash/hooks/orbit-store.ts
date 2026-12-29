@@ -103,6 +103,7 @@ export async function saveOrbit(
           ...(a.mark ? { mark: a.mark } : {}),
           ...(a.steer ? { steer: a.steer } : {}),
           ...(a.isLocked ? { isLocked: true } : {}),
+          openedAt: a.openedAt,
           ...((a.round ?? 1) > 1
             ? { asked: a.asked, before: a.before, round: a.round }
             : {}),
