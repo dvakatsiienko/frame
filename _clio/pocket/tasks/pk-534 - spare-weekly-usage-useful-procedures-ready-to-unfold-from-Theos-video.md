@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:05:02Z'
+updated_date: '2026-12-29T14:08:07Z'
 field_updated_at:
-  content: '2026-12-29T14:05:02.764Z'
+  content: '2026-12-29T14:08:07.048Z'
 labels:
   - s
 dependencies: []
@@ -268,4 +268,16 @@ PK-534:W124 (2026-12-29 14:49, dima): I assume it is because we put some fat fil
 PK-534:W125 (2026-12-29 14:49, dima): along with that, I suppose I have a lot of large stuff of different kinds, in frame at least, and most of it should actually be tracked. How to solve it gracefully? ❓
 
 PK-534:W126 (2026-12-29 14:49, dima): my Wispr Pro plan finished and I have no free usage left. I've switched to Handy and I'm test driving it; it works well so far. Update your resident memories for everyone: currently I use Handy, but keep a Wispr line as well, saying that Wispr is parked until I change it myself.
+
+PK-534:W127 (2026-12-29 14:57, dima): the check of every repo at your boot: is it an automated check? ❓ I think it's mechanical stuff.
+
+PK-534:W128 (2026-12-29 14:57, dima): the five old drafts: delete all.
+
+PK-534:W129 (2026-12-29 15:02, dima): I finished Against the Storm yesterday and now play GTA 4, so delete every single tail of Against the Storm: all test folders, scratches and backup save files, everything around it, the leftovers, the artifacts.
+
+PK-534:W130 (2026-12-29 15:02, dima): my main save file is in the Steam cloud, and my CLI is in Firelink: do not delete it. Against the Storm has its own verb there, and it's probably archived; it's an fl thread to-do.
+
+PK-534:W131 (2026-12-29 15:03, dima): let's close the Browserbase account. Tell me how, guide me through closing it.
+
+PK-534:W132 (2026-12-29 15:07, dima): I'm lazy to write the closing email, so I just stop using Browserbase and let my account exist silently. Clean out everything else.
 <!-- SECTION:NOTES:END -->
