@@ -28,6 +28,7 @@ import {
   type Note,
   packetCarriedHeld,
 } from './notes.ts';
+import { publishTip } from './tips.ts';
 import { newestTranscript, readTurn, type Run } from './transcript.ts';
 
 // spawned detached by wake.ts, stdio ignored: every outcome goes to harvest.log
@@ -102,8 +103,10 @@ async function harvestSession(wake: Wake, arm: Arm) {
     // a lane's packet holds none of clio's leaves, so a fresh crow is still owed them
     leavesFor: wake.mode === 'lane' ? state.leavesFor : turn.path,
   });
-  appendNoteOnce(NOTES_PATH, noteOf(wake, arm, 'session', turn.run));
+  const note = noteOf(wake, arm, 'session', turn.run);
+  appendNoteOnce(NOTES_PATH, note);
   log(`session: note logged (${ turn.run.seconds } s)`);
+  publishTip(note);
 }
 
 async function harvestOneShot(wake: Wake, arm: Arm) {

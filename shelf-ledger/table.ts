@@ -103,8 +103,13 @@ export const SHELF_PLACES: readonly Place[] = [
   shelf('herdr-joins', 'board', 'words dima sent from herdr’s chat', {
     reads: [ `${ STASH }/joins.ts`, `${ HERDR }/shelf-paths.js` ],
   }),
-  shelf('herdr-state', 'board', 'each thread’s drawn state, for herdr', {
-    reads: [ `${ STASH }/session-record.ts`, `${ HERDR }/shelf-paths.js` ],
+  shelf('herdr-state', 'board', 'each thread’s drawn state, crow’s tips', {
+    reads: [
+      `${ STASH }/session-record.ts`,
+      `${ STASH }/roster.ts`,
+      `${ HERDR }/shelf-paths.js`,
+      'home/.claude/plugin-x/skills/crew-adviser/scripts/tips.ts',
+    ],
   }),
   shelf('herdr-settings', 'board', 'herdr’s settings rows', {
     reads: [ `${ STASH }/settings-store.ts`, `${ HERDR }/shelf-paths.js` ],
