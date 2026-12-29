@@ -162,7 +162,7 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 func TestALaneFileNamesItsRest(t *testing.T) {
 	t.Parallel()
 	at := func(m int64) string { return time.UnixMilli(t0 + m*minuteMs).Format("2 Jan 15:04") }
-	past, unread := "is past", "no day and hour"
+	past, unread, far := "is past", "no day and hour", "over 14 days"
 	for _, c := range []struct {
 		name, body string
 		want       string
@@ -175,8 +175,12 @@ func TestALaneFileNamesItsRest(t *testing.T) {
 		{"nothing after it, a time on the next line", "rests until:\n" + at(300), "20:" + unread + " 140:" + unread + " 260:" + unread},
 		{"an hour with no day", "rests until: " + time.UnixMilli(t0+300*minuteMs).Format("15:04"), "20:" + unread + " 140:" + unread + " 260:" + unread},
 		{"a day that is none", "rests until: 32 Dec 06:30", "20:" + unread + " 140:" + unread + " 260:" + unread},
+		{"an emoji and bold before the colon", "🅿️ **rests until**: " + at(60), "60:" + past + " 180:" + past + " 300:" + past},
+		{"thirteen days ahead", "rests until: " + at(13*24*60), ""},
+		{"a hundred days ahead", "rests until: " + at(100*24*60), "20:" + far + " 140:" + far + " 260:" + far},
 		{"told in passing", "📌 the alarm reads `rests until: " + at(300) + "` from here", "20: 140: 260:"},
 		{"a forgotten line above a new one", "rests until: " + at(-600) + "\nrests until: " + at(200), "200:" + past + " 320:" + past},
+		{"a new line under one that names a later day", "rests until: " + at(3*24*60) + "\nrests until: " + at(60), "60:" + past + " 180:" + past + " 300:" + past},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -190,7 +194,7 @@ func TestALaneFileNamesItsRest(t *testing.T) {
 				facts := laneFacts{laneFile: func(lane string) string { return map[string]string{"one": c.body}[lane] }}
 				hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, text string) {
 					said := ""
-					for _, why := range []string{past, unread} {
+					for _, why := range []string{past, unread, far} {
 						if strings.Contains(text, why) {
 							said = why
 						}
@@ -218,16 +222,28 @@ func TestARestWrittenAfterTheAlarmEndsTheQuestion(t *testing.T) {
 	prev, body := hangStatus{Awake: t0 - hourMs}, ""
 	var got []string
 	facts := laneFacts{laneFile: func(string) string { return body }, wakeCrow: func(string, string, string) string { return "" }}
-	for m := int64(0); m <= 60; m++ {
+	for m := int64(0); m <= 305; m++ {
 		if m == 25 {
 			body = "rests until: " + time.UnixMilli(t0+300*minuteMs).Format("2 Jan 15:04")
 		}
 		next := hangStatus{Awake: prev.Awake, Deliver: true, Rows: []hangRow{{SID: "s1", Name: "🔧 one", Role: "codie", Lane: "one", Coordinator: "tilde", State: "idle", Since: t0}}}
-		hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, _ string) { got = append(got, fmt.Sprintf("%d→%s", m, hangTo(r))) })
+		if m >= 100 {
+			next.Rows[0].Since = t0 + 100*minuteMs // a keep-hot ping's turn
+		}
+		hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, text string) {
+			_, text, _ = strings.Cut(text, "nobody has worked on it for ")
+			text, _, _ = strings.Cut(text, ",")
+			got = append(got, fmt.Sprintf("%d→%s: %s", m, hangTo(r), text))
+		})
+		// x-mod-stash holds a line back for as long as `since` says the lane stands
+		if stands := next.Rests[0].Since > 0; stands != (m < 25 || m >= 300) {
+			t.Fatalf("minute %d: it stands: %v", m, stands)
+		}
 		prev = next
 	}
-	if line := strings.Join(got, " "); line != "20→tilde" {
-		t.Errorf("told at %s, want only 20→tilde", line)
+	want := "20→tilde: 20 min 300→tilde: 5 h 00 min"
+	if line := strings.Join(got, " "); line != want {
+		t.Errorf("told at %s, want %s", line, want)
 	}
 }
 

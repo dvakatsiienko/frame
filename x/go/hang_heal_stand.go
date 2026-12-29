@@ -22,6 +22,8 @@ type laneRest struct {
 	Lane string `json:"lane"`
 	// when the last of them stopped; a keep-hot ping's turn moves it for nobody
 	Since int64 `json:"since"`
+	// `Since` put aside while its lane.md names a rest: whoever reads `since` alone sees no standing lane
+	PutAside int64 `json:"putAside,omitempty"`
 	// when it was last told, 0 for never
 	ToldAt int64 `json:"toldAt,omitempty"`
 	// told as waiting on dima: said once, until somebody works on it again
@@ -49,6 +51,8 @@ const (
 	parkGraceMin = 20
 	ciWaitMin    = 40
 	jobWaitMin   = 90
+	// a rest named further ahead is a slip or a line of another year
+	restAheadMaxMin = 14 * 24 * 60
 )
 
 // why a resting member may rest: its words, and the time they are believed until; `onDima` ends by his word alone
@@ -119,7 +123,7 @@ func restReasonOf(says threadSays, since, waitSince, now int64) (restReason, boo
 }
 
 var (
-	restLine = regexp.MustCompile("(?im)^[ \t*`-]*rests until:(.*)$")
+	restLine = regexp.MustCompile("(?im)^[^\\pL\n]*rests until[*_`]*:(.*)$")
 	restTime = regexp.MustCompile(`(?i)\b(\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)),? (\d{1,2}:\d{2})\b`)
 )
 
@@ -129,20 +133,23 @@ func readLaneFile(lane string) string {
 	return string(raw)
 }
 
-// the lane's own reason, a `rests until: 29 Dec 06:30, <what>` in its lane.md: whether one names a time still ahead, else why
-// it counts for nothing. an hour with no day is no time: it would be ahead again every morning
+// the lane's own reason, a `rests until: 29 Dec 06:30, <what>` in its lane.md, the last such line: whether it names a time still
+// ahead, else why it counts for nothing. an hour with no day is no time: it would be ahead again every morning
 func laneFileRest(body string, now int64) (isAhead bool, why string) {
-	for _, line := range restLine.FindAllStringSubmatch(body, -1) {
-		until, ok := restTimeIn(line[1], now)
-		if ok && until > now {
-			return true, ""
-		}
-		why = "its lane.md names no day and hour after «rests until:», like 29 Dec 06:30"
-		if ok {
-			why = "the time its lane.md rests until is past"
-		}
+	lines := restLine.FindAllStringSubmatch(body, -1)
+	if len(lines) == 0 {
+		return false, ""
 	}
-	return false, why
+	until, ok := restTimeIn(lines[len(lines)-1][1], now)
+	switch {
+	case !ok:
+		return false, "its lane.md names no day and hour after «rests until:», like 29 Dec 06:30"
+	case until <= now:
+		return false, "the time its lane.md rests until is past"
+	case until-now > restAheadMaxMin*minuteMs:
+		return false, "the time its lane.md rests until is over 14 days ahead, too far to believe"
+	}
+	return true, ""
 }
 
 // the first day and hour named, in the year that puts it nearest to now
@@ -198,7 +205,7 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 			continue
 		}
 		last := slices.MaxFunc(rows, func(a, b hangRow) int { return cmp.Compare(a.Since, b.Since) })
-		rest.Since = cmp.Or(rest.Since, last.Since)
+		rest.Since, rest.PutAside = cmp.Or(rest.Since, rest.PutAside, last.Since), 0
 		waits := map[string]laneWait{}
 		for _, r := range rows {
 			said := f.threads[r.SID]
@@ -215,6 +222,7 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 		if isAhead {
 			// crow's silence is no news once whoever runs the lane has answered in its file
 			rest.AskedAt, rest.Said = 0, ""
+			rest.Since, rest.PutAside = 0, rest.Since
 			next.Rests = append(next.Rests, rest)
 			continue
 		}
