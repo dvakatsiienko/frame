@@ -26,6 +26,17 @@ func TestVerifyRedFollowsLinksIntoTheCopy(t *testing.T) {
 			}
 			return "src/lib.js", "./linked/lib.js"
 		}},
+		{"an absolute link, beside a node_modules link whose target is gone", func(t *testing.T, dir string) (string, string) {
+			for link, target := range map[string]string{"linked": "src", "old/node_modules": "gone"} {
+				if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, link)), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(filepath.Join(dir, target), filepath.Join(dir, link)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return "src/lib.js", "./linked/lib.js"
+		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

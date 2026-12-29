@@ -444,6 +444,10 @@ func intoCopy(root, to, target string) string {
 // in place is the copy's own: .bin a real dir of its shims, and each plain file, pnpm's state files among them, a clone
 func linkEntries(root, to, modules, dest string) error {
 	real, err := filepath.EvalSymlinks(modules)
+	if errors.Is(err, fs.ErrNotExist) {
+		// a link whose target is gone holds no package
+		return nil
+	}
 	if err != nil {
 		return err
 	}

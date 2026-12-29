@@ -102,7 +102,10 @@ def body(path):
 fresh = []
 for d in reversed(dirs):
     # exact case only: macOS case-folds, so a scraped `agents.md` would pass isfile as AGENTS.md
-    names = set(os.listdir(d)) if os.path.isdir(d) else set()
+    try:
+        names = set(os.listdir(d))
+    except OSError:  # macOS refuses ~/.Trash and other apps' containers even to their owner
+        continue
     found = next((os.path.realpath(os.path.join(d, n)) for n in MEMORY if n in names and os.path.isfile(os.path.join(d, n))), None)
     if found and found not in seen:
         fresh.append(found)

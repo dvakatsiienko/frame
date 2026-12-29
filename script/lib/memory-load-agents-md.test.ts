@@ -143,6 +143,15 @@ it("a cat of a file outside the project attaches that folder's AGENTS.md", () =>
   ]).toEqual([ true, false ]);
 });
 
+it('a folder macOS refuses to list costs the other paths nothing', () => {
+  const { bash, home } = session();
+  mkdirSync(join(home, 'closed'), { mode: 0o000 });
+
+  expect(bash(`ls ${ home }/closed/ ${ home }/frame/recipes`)).toContain(
+    '# recipe rules',
+  );
+});
+
 it('a second cat in the same session attaches nothing', () => {
   const s = session();
   s.bash('cat ../recipes/r.md');
