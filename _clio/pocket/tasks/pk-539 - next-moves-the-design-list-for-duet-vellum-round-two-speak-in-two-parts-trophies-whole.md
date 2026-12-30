@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:13:04Z'
+updated_date: '2026-12-30T15:24:04Z'
 field_updated_at:
-  content: '2026-12-30T15:13:04.571Z'
+  content: '2026-12-30T15:24:04.324Z'
 labels:
   - s
 dependencies: []
@@ -178,4 +178,6 @@ PK-539:W73 (2026-12-30 17:04, dima): do you fully understand what we are current
 PK-539:W74 (2026-12-30 17:12, dima, on the week mode in memory): go. The 85 to 90 % number is one that may change, on my side.
 
 PK-539:W75 (2026-12-30 17:13, dima): the mode can shift. Sometimes I may skip Monday or even Tuesday and start everyone on Wednesday, so the window moves. It works like this now simply because I have a lot of time; it is not set in stone. Don't be confused if I start you on Wednesday and skip Monday.
+
+FRM-777:W16 (2026-12-30 17:25, dima, on o11): 125 GB of trash lane artifacts? ❓ It does not look like properly working auto-cleaning.
 <!-- SECTION:NOTES:END -->
