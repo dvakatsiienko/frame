@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T16:02:29Z'
+updated_date: '2026-12-30T16:10:29Z'
 field_updated_at:
-  content: '2026-12-30T16:02:29.274Z'
+  content: '2026-12-30T16:10:29.739Z'
 labels:
   - s
 dependencies: []
@@ -200,4 +200,8 @@ PK-539:W89 (2026-12-30 17:45, dima, on the lid test): ideally you are mid-turn w
 PK-539:W90 (2026-12-30 17:57, dima): don't forget to wire a habit with x-fleet-week-start right away, so it is fully ready.
 
 PK-539:W91 (2026-12-30 18:02, dima): how long did the recent commit take? ❓ I spotted you committed in a blocking manner again, but we agreed you run commits and pushes in the background. ❓
+
+PK-539:W92 (2026-12-30 18:05, dima, on commits by the guard): a guard is an option, but I don't like that you have to resort to this mechanical kind of fix: it's messy, and it means some wisp in the memories breaks your initial habit. Why does it exist? ❓ Is it a memory that forces you to wait for your commit, or your overall behaviour from the system prompt? ❓ In short, is it fixable with the memories or skills? ❓
+
+PK-539:W93 (2026-12-30 18:10, dima, on the lid test): I thought the closed lid would put the entire system to sleep, but with an external monitor connected the Mac just folds its own display, keeps the Alienware as the output and keeps working. So no action is needed, I can close the lid any time and it just works? ❓
 <!-- SECTION:NOTES:END -->
