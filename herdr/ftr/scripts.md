@@ -14,7 +14,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given he dictates (a microphone is open; macOS's screen recorder alone, as while he watches the Mac from his iPad, is none) or the Mac's load is over 15, then the copy waits, and after a minute the run exits 3 with an orbit ask's text and nothing landed; under 💨, his press or the Mac's clock, it waits for nothing
   - given his tick, then `--now` skips the wait; `--watch` never waits, since he watches
   - given the new chat drew no thread within 4.5 s of the copy while one is shown, then it is reloaded once, never twice, and a line says which
-  - given any land that restarts his chat, `--watch` and `--now` too, then his unsent words (quill, notes, words on their way) are first copied from the chat's own store to `~/.local/state/x/herdr-land/chat-words/`; no copy, no land; after it the last line says whether each still stands, and nothing is written back (tilde, 30 Dec)
+  - given any land that restarts his chat, `--watch` and `--now` too, then his unsent words (quill, notes, words on their way) are first copied from the chat's own store to `~/.local/state/x/herdr-land/chat-words/`; no copy, no land; after it the last line says how many no longer stand unsent in their own place, and nothing is written back (tilde, 30 Dec)
 - ✅ `bun run herdr-mods:land --layout playground` lands frame's one layout
   - given no `playground.json` in herdr's layouts, then it is copied there; the same file there already writes nothing
   - and one there with other content, or any other layout's name, is refused and left as it is

@@ -19,6 +19,8 @@ const NOTES = 'notes:';
 const UNSENT_NOTES = [ 'draft', 'waiting', 'taken', 'sending' ];
 
 const FEW_LETTERS = 12;
+/** where a text stood that was found already */
+const TAKEN = '\0';
 
 /** the chat's stores as they are now; throws when there is none or one does not read, so nothing is taken for «no words» */
 export function readChatStores(dir: string): Stores {
@@ -76,47 +78,67 @@ export function keepUnsent(unsent: Stores, dir: string, at: Date) {
 }
 
 /**
- * his words of before that stand nowhere now. words that moved, from the quill into a note or a join, are found; few
- * letters stand in many a text, so they count only as a whole one
+ * his words of before that no unsent text of the same place holds now: one a thread had long ago, or one of another
+ * place, does not stand for them, and each text now stands for one of before. words that moved, from the quill into a
+ * note or a join, are found; few letters stand in many a text, so they count only as a whole one
  */
 export function lostWords(before: Stores, now: Stores): string[] {
-  const all = wordsOfHis(now);
+  const unsentNow = unsentIn(now);
 
-  return wordsOfHis(before).filter(
-    (words) =>
-      !all.some(
-        (text) =>
-          text === words ||
-          (words.length >= FEW_LETTERS && text.includes(words)),
-      ),
-  );
+  return Object.entries(before).flatMap(([ place, store ]) => {
+    const left = wordsOfHis(unsentNow[ place ] ?? {});
+    // the longest first, so a short one never takes the text a long one stands in
+    const wanted = wordsOfHis(store).toSorted((a, b) => b.length - a.length);
+
+    return wanted.filter((words) => {
+      const whole = left.indexOf(words);
+      const at =
+        whole < 0 && words.length >= FEW_LETTERS
+          ? left.findIndex((text) => text.includes(words))
+          : whole;
+      if (at < 0) return true;
+      left[ at ] = (left[ at ] ?? '').replace(words, () => TAKEN);
+
+      return false;
+    });
+  });
 }
 
-/** a draft whole; of a record, the fields he wrote */
-function wordsOfHis(stores: Stores) {
-  return Object.values(stores)
-    .flatMap(Object.entries<string>)
+/** a draft whole; of a record, the fields he wrote; what does not read, as it stands */
+function wordsOfHis(store: Record<string, string>) {
+  return Object.entries(store)
     .flatMap(([ key, value ]) => {
-      if (key.startsWith('draft:')) return [ value ];
-      if (![ ...UNSENT_KEYS, NOTES ].some((start) => key.startsWith(start)))
-        return [];
+      const records = key.startsWith('draft:') ? null : recordsIn(value);
 
-      return (recordsIn(value) ?? []).flatMap(({ said, text }) => [
-        text,
-        // a note keeps each line written for it
-        ...(Array.isArray(said) ? said.map((line) => line?.text) : [ said ]),
-      ]);
+      return records ? records.flatMap(wordsOfRecord) : [ value ];
     })
-    .filter((words): words is string => typeof words === 'string')
     .filter((words) => words.trim());
+}
+
+function wordsOfRecord({ said, text }: Record<string, unknown>) {
+  const words = [
+    text,
+    // a note keeps each line written for it
+    ...(Array.isArray(said) ? said.map((line) => line?.text) : [ said ]),
+  ].filter((field) => typeof field === 'string');
+
+  // a line its own text holds moves with it
+  return words.filter(
+    (field, at) =>
+      !words.some(
+        (other, i) =>
+          i !== at && other.includes(field) && (other !== field || i < at),
+      ),
+  );
 }
 
 function recordsIn(value: string): Record<string, unknown>[] | null {
   try {
     const records: unknown = JSON.parse(value);
 
-    return Array.isArray(records)
-      ? records.filter((record) => typeof record === 'object' && record)
+    return Array.isArray(records) &&
+      records.every((record) => typeof record === 'object' && record)
+      ? records
       : null;
   } catch {
     return null;

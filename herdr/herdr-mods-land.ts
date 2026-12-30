@@ -327,7 +327,11 @@ function isLanded(name: string) {
 async function land(mod: string, isDry: boolean, isChecked = false) {
   const source = join(sourceRoot, mod);
   const target = join(targetRoot, mod);
-  if (mod !== basename(mod) || !existsSync(join(source, 'mod.json'))) {
+  // the name as the folder has it: this disk opens «X-Herdr-Chat» too, and the chat's own rules would not know it
+  if (
+    !readdirSync(sourceRoot).includes(mod) ||
+    !existsSync(join(source, 'mod.json'))
+  ) {
     console.error(`herdr-mods:land: no mod.json in ${ source }`);
 
     return false;

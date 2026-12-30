@@ -345,14 +345,19 @@ describe('a land of the chat keeps his unsent words first', () => {
     expect(readFileSync(join(copies, copy), 'utf8')).toContain('half a line');
   });
 
+  const CUT = '{"draft:/t.jsonl":"half';
   test.each([
-    [ 'no store', null ],
-    [ 'a store cut short', '{"draft:/t.jsonl":"half' ],
-  ])('with %s nothing lands, by a name the shell completed too', (_, store) => {
+    [ 'no store', null, 'x-herdr-chat', 'no copy' ],
+    [ 'a store cut short', CUT, 'x-herdr-chat', 'no copy' ],
+    [ 'a name the shell completed', CUT, 'x-herdr-chat/', 'no copy' ],
+    // this disk opens it too
+    [ 'a name in other letters', CUT, 'X-herdr-chat', 'no mod.json' ],
+    [ 'a path', CUT, './x-herdr-chat', 'no mod.json' ],
+  ])('with %s nothing lands', (_, store, name, why) => {
     const { env, live } = chat(store);
-    const out = run(env, 'x-herdr-chat/', '--now');
+    const out = run(env, name, '--now');
     expect(out.status).toBe(1);
-    expect(out.stderr).toContain('no copy');
+    expect(out.stderr).toContain(why);
     expect(readFileSync(live, 'utf8')).toBe('old');
   });
 });

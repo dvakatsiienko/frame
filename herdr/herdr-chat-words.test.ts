@@ -15,6 +15,22 @@ const before = {
   },
 };
 
+test('words on their way are unsent in each key and state that holds them', () => {
+  const onTheirWay = {
+    's.json': {
+      'back:taken':  JSON.stringify([{ said: 'handed back' }]),
+      'joins:marks': JSON.stringify([{ said: 'joined to a turn' }]),
+      'notes:/a':    JSON.stringify([
+        note('waiting', 'waits'),
+        note('taken', 'taken'),
+        note('sending', 'goes'),
+      ]),
+      'sends:going': JSON.stringify([{ message: 'sent', said: 'sent' }]),
+    },
+  };
+  expect(unsentIn(onTheirWay)).toEqual(onTheirWay);
+});
+
 test('unsent are the quill, the words on their way and the notes no thread has', () => {
   const unsent = JSON.stringify(unsentIn(before));
 
@@ -60,8 +76,69 @@ test.each([
   expect(lostWords(unsentIn(before), now as never)).toEqual(lost);
 });
 
-test('notes that do not read are copied as they stand', () => {
-  const store = { 's.json': { 'notes:/a': '[{"text":"half' } };
-  expect(unsentIn(store)).toEqual(store);
-  expect(lostWords(unsentIn(store), {})).toEqual([]);
+// each stands somewhere after the land, and is no sign that his unsent one does
+const WORDS = 'make the card scroll';
+test.each([
+  [
+    'in a note a thread had long ago',
+    { a: { 'draft:/a': WORDS } },
+    {
+      a: { 'notes:/a': JSON.stringify([ note('joined', `please ${ WORDS }`) ]) },
+    },
+    [ WORDS ],
+  ],
+  [
+    'in the store of another place',
+    { a: { 'draft:/a': WORDS }, b: { 'draft:/a': WORDS } },
+    { a: { 'draft:/a': WORDS }, b: {} },
+    [ WORDS ],
+  ],
+  [
+    'in one of two equal notes',
+    {
+      a: {
+        'notes:/a': JSON.stringify([
+          note('draft', WORDS),
+          note('draft', WORDS),
+        ]),
+      },
+    },
+    { a: { 'notes:/a': JSON.stringify([ note('draft', WORDS) ]) } },
+    [ WORDS ],
+  ],
+  [
+    'inside a longer unsent one that stood before too',
+    { a: { 'draft:/a': WORDS, 'draft:/b': `${ WORDS } today` } },
+    { a: { 'draft:/b': `${ WORDS } today` } },
+    [ WORDS ],
+  ],
+  [
+    'nowhere, notes that did not read',
+    { a: { 'notes:/a': '[{"text":"half' } },
+    { a: {} },
+    [ '[{"text":"half' ],
+  ],
+  [
+    'in one join with another: both found',
+    {
+      a: {
+        'draft:/a': WORDS,
+        'notes:/a': JSON.stringify([
+          {
+            said:  [{ text: 'and its foot too' }],
+            state: 'draft',
+            text:  'and its foot too',
+          },
+        ]),
+      },
+    },
+    {
+      a: {
+        'joins:marks': JSON.stringify([{ said: `and its foot too\n${ WORDS }` }]),
+      },
+    },
+    [],
+  ],
+])('words that stand %s', (_, was, now, lost) => {
+  expect(lostWords(unsentIn(was as never), now as never)).toEqual(lost);
 });

@@ -331,6 +331,13 @@ const STATE_PLACES: readonly Place[] = [
     keep('the way back, until dima says it can go'),
     [ 'shelf-ledger/move.ts' ],
   ),
+  place(
+    `${ X }/herdr-land/chat-words`,
+    'dima’s unsent words, copied before each restart of his chat',
+    20,
+    age(30),
+    [ 'herdr/herdr-mods-land.ts' ],
+  ),
   place(`${ X }/credit`, 'cards run on the free credit', 50, LIVE, [
     'script/credit-run.sh',
   ]),
