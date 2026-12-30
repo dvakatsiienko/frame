@@ -109,7 +109,7 @@ async function isPaceParked(
 async function watcherNow($: EngineInterface) {
   const home = await homeDir($).catch(() => undefined);
   if (!home) return undefined;
-  const dir = `${ home }/.claude/shelf/hang-heal`;
+  const dir = `${ home }/.claude/shelf/logs/hang-heal`;
   const read = parsed(
     await $.fs.read(`${ dir }/status.json`).catch(() => undefined),
   ) as WatcherStatus | undefined;

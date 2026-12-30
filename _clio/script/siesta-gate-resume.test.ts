@@ -39,14 +39,14 @@ describe('a resume reads the 5h window', () => {
   test.each([
     {
       input: {
-        command: 'jq .five_hour ~/.claude/shelf/cc-usage-window.json',
+        command: 'jq .five_hour ~/.claude/shelf/fleet/cc-usage-window.json',
       },
       name: 'Bash',
     },
     { input: {}, name: 'mcp__ccd_session_mgmt__get_usage' },
     {
       input: {
-        file_path: '/Users/dima/.claude/shelf/cc-usage-window.json',
+        file_path: '/Users/dima/.claude/shelf/fleet/cc-usage-window.json',
       },
       name: 'Read',
     },

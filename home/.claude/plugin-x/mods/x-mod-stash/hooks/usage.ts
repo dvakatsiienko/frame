@@ -36,7 +36,7 @@ export async function drawFillAfterCompact($: EngineInterface) {
   );
 }
 async function usagePath($: EngineInterface) {
-  return `${ await homeDir($) }/.claude/shelf/cc-usage-window.json`;
+  return `${ await homeDir($) }/.claude/shelf/fleet/cc-usage-window.json`;
 }
 // the usage file every session shares, undefined until a turn wrote one; a file that will not parse is no reading
 // (the hunt's B1-10)

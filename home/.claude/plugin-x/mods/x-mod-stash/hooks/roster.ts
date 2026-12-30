@@ -203,7 +203,7 @@ export async function crowTip(
 ) {
   try {
     const { tips } = JSON.parse(
-      await $.fs.read(`${ home }/.claude/shelf/herdr-state/crow/tips.json`),
+      await $.fs.read(`${ home }/.claude/shelf/board/herdr-state/crow/tips.json`),
     ) as { tips: { at: string; thread: string; tip: string }[] };
     const newest = tips[ 0 ];
     const day = new Date(Date.parse(newest?.at ?? '')).toDateString();

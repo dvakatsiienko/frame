@@ -336,13 +336,14 @@ for (const [ name, steer ] of [
       text:   'status?',
       wait:   false,
     });
-    files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] = `${ JSON.stringify({
-      at:      w.clock.now() + 1,
-      id:      'plan',
-      steer,
-      text:    'now: a',
-      verdict: 'tick',
-    }) }\n`;
+    files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
+      `${ JSON.stringify({
+        at:      w.clock.now() + 1,
+        id:      'plan',
+        steer,
+        text:    'now: a',
+        verdict: 'tick',
+      }) }\n`;
     await orbit($, { lines: [ 'now: c' ], op: 'plan' });
     const ls = async () =>
       ((await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? []).join(

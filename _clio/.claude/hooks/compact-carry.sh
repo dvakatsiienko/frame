@@ -6,12 +6,12 @@ t=$(jq -r '.transcript_path // empty' 2>/dev/null)
 # a lane past its round cap: its stop survives this compact, read from the mod's shelf store (FRM-504); only a lane that still
 # runs is named (FRM-729): its card has no end, parked included, or its codie is a live session
 shelf="$HOME/.claude/shelf"
-s="$shelf/lane-rounds.json"
+s="$shelf/fleet/lane-rounds.json"
 live=$(for f in "$HOME"/.claude/sessions/*.json; do
   [ -r "$f" ] && jq -r 'select(.pid) | "\(.pid) \(.sessionId)"' "$f" 2>/dev/null
 done | while read -r pid sid; do kill -0 "$pid" 2>/dev/null && echo "$sid"; done)
 [ -r "$s" ] && jq -r --arg live "$live" \
-  --slurpfile lanes <(cat "$shelf/lanes.json" 2>/dev/null) --slurpfile threads <(cat "$shelf/threads.json" 2>/dev/null) '
+  --slurpfile lanes <(cat "$shelf/fleet/lanes.json" 2>/dev/null) --slurpfile threads <(cat "$shelf/fleet/threads.json" 2>/dev/null) '
   ($live | split("\n")) as $up
   | [$threads[0] | (.threads? // .) | .[]? | select(type == "object" and .role == "codie")] as $codies
   | [$lanes[0].lanes[]? | select(.endedAt | not)] as $cards

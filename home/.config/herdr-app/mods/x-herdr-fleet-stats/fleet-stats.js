@@ -124,7 +124,7 @@ export function bandParts(list, data) {
 /**
  * the words his «leave out of parked» row names, read off the settings file's text; a missing or empty row is crow, the
  * one thread that waits by design (dima's o2, 3 Dec)
- * @param {string | null} settingsText `~/.claude/shelf/herdr-settings/settings.json`
+ * @param {string | null} settingsText `~/.claude/shelf/board/herdr-settings/settings.json`
  */
 export function skipWords(settingsText) {
   const row = settingRowsIn(settingsText)?.[ 'fleetStats.skip' ];

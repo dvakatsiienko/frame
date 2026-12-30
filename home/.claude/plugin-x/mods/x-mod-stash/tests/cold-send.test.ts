@@ -8,7 +8,7 @@ import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
 // FRM-784:W9: a message to a cold thread comes back; a warm one refused would stall a lane in the night
 
 const TOOL = 'mcp__x-mod-stash__orbit';
-const TICKS = `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl`;
+const TICKS = `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl`;
 const CODIE = '⚡ 🔧 mods | FRM-1';
 const TILDE = '🪼 tilde';
 const CLIO = '🦉 clio';

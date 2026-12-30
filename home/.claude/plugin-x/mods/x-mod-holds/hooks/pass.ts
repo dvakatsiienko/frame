@@ -60,7 +60,7 @@ export async function passOn(
       .map((s) => s.slice(sid.length + 1));
     const home = await $.env.get('HOME').catch(() => undefined);
     const presses = await $.fs
-      .read(`${ home }/.claude/shelf/orbit-ticks/${ sid }.jsonl`)
+      .read(`${ home }/.claude/shelf/board/orbit-ticks/${ sid }.jsonl`)
       .catch(() => '');
 
     for (const t of [ ...ticks ].reverse()) {

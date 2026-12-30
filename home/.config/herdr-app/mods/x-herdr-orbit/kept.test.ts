@@ -69,13 +69,13 @@ const KEPT = {
 function landed(plan: string[] = [], kept: Record<string, string> = KEPT) {
   const shelf = '/Users/me/.claude/shelf';
   at.files.set(
-    `${ shelf }/threads.json`,
+    `${ shelf }/fleet/threads.json`,
     JSON.stringify({
       threads: [{ name: 'clio', pid: 7, sessionId: 'a' }],
     }),
   );
   at.files.set(
-    `${ shelf }/herdr-state/a.json`,
+    `${ shelf }/board/herdr-state/a.json`,
     JSON.stringify({
       asks: [{ id: 'o1', kind: 'look', pick: 'yes', text: 'look: the card' }],
       at:   1,
@@ -141,7 +141,7 @@ describe.each([
   [ 'half-written', true ],
   [ 'in a folder that did not answer', false ],
 ])('a state file %s', (_what, isHalf) => {
-  const STATE = '/Users/me/.claude/shelf/herdr-state/a.json';
+  const STATE = '/Users/me/.claude/shelf/board/herdr-state/a.json';
   const readAgain = async (deck: unknown) => {
     (deck as { reload: (c: unknown) => void }).reload(cx);
     await settled();
@@ -204,9 +204,9 @@ test('a thread back under a new pid, its state file half-written, loses no box a
     verdict: 'tick',
   });
   const shelf = '/Users/me/.claude/shelf';
-  at.files.set(`${ shelf }/herdr-state/a.json`, '{"asks":[{"id":');
+  at.files.set(`${ shelf }/board/herdr-state/a.json`, '{"asks":[{"id":');
   at.files.set(
-    `${ shelf }/threads.json`,
+    `${ shelf }/fleet/threads.json`,
     JSON.stringify({
       threads: [{ name: 'clio', pid: 8, sessionId: 'a' }],
     }),
@@ -220,10 +220,10 @@ test('a thread back under a new pid, its state file half-written, loses no box a
 // the hunt's bugs-herdr 14 and 18
 describe('what he typed and pasted on an ask outlives', () => {
   const shelf = '/Users/me/.claude/shelf';
-  const STATE = `${ shelf }/herdr-state/a.json`;
+  const STATE = `${ shelf }/board/herdr-state/a.json`;
   const threads = (...pids: number[]) =>
     at.files.set(
-      `${ shelf }/threads.json`,
+      `${ shelf }/fleet/threads.json`,
       JSON.stringify({
         threads: pids.map((pid) => ({
           name:      'clio',
@@ -319,7 +319,7 @@ test('an ask that left for real takes its steer, its files and its 🆕 with it'
   const deck = landed([]);
   await settled();
   at.files.set(
-    '/Users/me/.claude/shelf/herdr-state/a.json',
+    '/Users/me/.claude/shelf/board/herdr-state/a.json',
     JSON.stringify({ asks: [], at: 2, pid: 7, sid: 'a' }),
   );
   (deck as unknown as { reload: (c: unknown) => void }).reload(cx);
@@ -346,7 +346,7 @@ test('words kept for an ask that left with herdr closed, or for a thread a week 
 });
 
 test('a card’s audio opens in the app his settings name', async () => {
-  const settings = '/Users/me/.claude/shelf/herdr-settings/settings.json';
+  const settings = '/Users/me/.claude/shelf/board/herdr-settings/settings.json';
   at.files.set(
     settings,
     JSON.stringify({ rows: { 'chatter.audio.app': 'VLC' } }),

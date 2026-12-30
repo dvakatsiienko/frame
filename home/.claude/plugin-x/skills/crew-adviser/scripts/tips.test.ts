@@ -288,7 +288,7 @@ test('a harvest of her own session’s turn leaves the tip on the shelf', () => 
   expect(run.status).toBe(0);
   const { tips } = JSON.parse(
     readFileSync(
-      join(home, '.claude/shelf/herdr-state/crow/tips.json'),
+      join(home, '.claude/shelf/board/herdr-state/crow/tips.json'),
       'utf8',
     ),
   );

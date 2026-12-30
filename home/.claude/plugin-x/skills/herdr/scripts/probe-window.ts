@@ -36,7 +36,10 @@ const HERDR_APP = '/Applications/Herdr.app';
 const SOCKET_WAIT_MS = 10_000;
 const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 // dima's 💨 afk as x-mod-stash mirrors it for herdr: on, by his press or the idle clock, is his yes to a real-pointer click (FRM-723:W42)
-const FLEET_FILE = join(homedir(), '.claude/shelf/herdr-state/fleet.json');
+const FLEET_FILE = join(
+  homedir(),
+  '.claude/shelf/board/herdr-state/fleet.json',
+);
 
 /** the AFK line a press prints before it goes: on, the click is his yes and nobody asks */
 export function afkLine(fleet: string | undefined) {

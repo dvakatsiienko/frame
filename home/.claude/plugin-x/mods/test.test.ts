@@ -194,7 +194,7 @@ describe('untested', () => {
     expect(untested(record, 'm', 'ccc', [], isMdOfTheLast)).toEqual([]);
   });
   it.each([
-    [ 'an .md alone', [ 'FTR.md', 'docs/a.md' ], 0 ],
+    [ 'what no test reads', [ 'FTR.md', 'docs/a.md', 'orbit-areas.txt' ], 0 ],
     [ 'an .md and a hook', [ 'FTR.md', 'hooks/a.ts' ], 1 ],
   ])('a green of bytes differing in %s', (_, paths, refusals) => {
     expect(untested(greens, 'm', 'ccc', [], () => paths)).toHaveLength(
@@ -657,7 +657,11 @@ describe('touchedMods', () => {
       [ 'stash-entry.test.ts', 'test.ts', 'tsconfig.json' ],
       [],
     ],
-    [ 'an .md', [ 'x-mod-guard/FTR.md' ], []],
+    [
+      'what no test reads',
+      [ 'x-mod-guard/FTR.md', 'x-mod-stash/orbit-areas.txt' ],
+      [],
+    ],
     [ 'nothing staged', [ '' ], []],
   ])('%s', (_name, changed, want) => {
     expect(touchedMods(changed, all)).toEqual(want);

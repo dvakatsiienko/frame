@@ -21,7 +21,7 @@ const USAGE =
 const SESSIONS = join(homedir(), '.claude/sessions');
 const PROJECTS = join(homedir(), '.claude/projects');
 // `x hang-heal` reads a member that left as a crash, unless it was told to stop here
-const STOPPED = join(homedir(), '.claude/shelf/hang-heal/stopped.jsonl');
+const STOPPED = join(homedir(), '.claude/shelf/logs/hang-heal/stopped.jsonl');
 const EXIT_WAIT_MS = 20_000;
 // cc drops its session file as it starts to leave: a file still there this long after was never told
 const HEARD_WAIT_MS = 2_000;

@@ -958,6 +958,15 @@ function ended(state: State) {
 }
 
 if (import.meta.main) {
+  const unknown = process.argv
+    .slice(2)
+    .find((flag) => ![ '--dry', '--undo' ].includes(flag));
+  if (unknown !== undefined) {
+    console.log(
+      `🔴 nothing done: ${ unknown } is no flag of it. bun ~/frame/shelf-ledger/switch.ts moves the shelf for real, --dry only says what it would do, --undo takes the move back`,
+    );
+    process.exit(2);
+  }
   // his hand ends the wait, never a step halfway; a closed Rex tab ends nothing: what a step runs stands in a group of its own
   process.on('SIGINT', () => {
     isStopAsked = true;

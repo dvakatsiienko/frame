@@ -90,7 +90,7 @@ else {
 
 /** the wait of `herdr-chat-land.ts` on this Mac; it ends the run when the minute passes */
 async function holdForHim() {
-  const fleet = join(homedir(), '.claude/shelf/herdr-state/fleet.json');
+  const fleet = join(homedir(), '.claude/shelf/board/herdr-state/fleet.json');
   const why = await waitForChat({
     now: Date.now,
     see: () => ({

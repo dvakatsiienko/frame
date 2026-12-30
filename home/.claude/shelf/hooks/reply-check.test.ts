@@ -190,8 +190,8 @@ describe('the never-reached text', () => {
 // a home whose thread record gives this session its role
 const homeOf = (role: string) => {
     const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
-    mkdirSync(join(home, '.claude/shelf'), { recursive: true });
-    writeFileSync(join(home, '.claude/shelf/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
+    mkdirSync(join(home, '.claude/shelf/fleet'), { recursive: true });
+    writeFileSync(join(home, '.claude/shelf/fleet/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
     return home;
 };
 

@@ -20,7 +20,7 @@ vi.mock('herdr', () => ({
   theme:        () => ({}),
   watchFolder:  (dir: string) =>
     new Promise<string[]>((done) => {
-      if (dir.endsWith('/.claude/shelf')) herdr.shelfWatch = done;
+      if (dir.endsWith('/.claude/shelf/fleet')) herdr.shelfWatch = done;
     }),
   writeTextFile: vi.fn(),
 }));
@@ -43,8 +43,8 @@ vi.stubGlobal('localStorage', {
 
 const { default: Deck } = await import('./main.js');
 
-const USAGE = '/Users/me/.claude/shelf/cc-usage-window.json';
-const REAL = '/Users/me/frame/home/.claude/shelf/cc-usage-window.json';
+const USAGE = '/Users/me/.claude/shelf/fleet/cc-usage-window.json';
+const REAL = '/Users/me/frame/home/.claude/shelf/fleet/cc-usage-window.json';
 const settle = () => new Promise((done) => setTimeout(done, 20));
 
 const cx: Record<string, unknown> = {

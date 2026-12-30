@@ -8,8 +8,9 @@
 # reporting the run it replaced); "no run at all" is NOT covered here.
 
 MODE=${1:---boot}
-SEEN="$HOME/.claude/shelf/ci-seen.json"
+SEEN="$HOME/.claude/shelf/seen/ci-seen.json"
 REPOS="dvakatsiienko/frame dvakatsiienko/bytes"
+mkdir -p "${SEEN%/*}"
 [ -s "$SEEN" ] || echo '[]' > "$SEEN"
 
 reds() {

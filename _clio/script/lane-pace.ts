@@ -603,7 +603,7 @@ export function lanePaceSection(
   reads: Reads = { commits: commitsSince, size: sizeOf },
 ) {
   const frame = path.join(home, 'frame');
-  const records = path.join(home, '.claude/shelf/threads.json');
+  const records = path.join(home, '.claude/shelf/fleet/threads.json');
   if (!existsSync(records))
     return { exit: 0, name: 'lane pace', output: 'no thread records' };
   let threads: Thread[];

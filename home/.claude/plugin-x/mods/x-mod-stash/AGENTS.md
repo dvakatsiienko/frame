@@ -90,7 +90,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — keys shared by layers, each saying why
 - `tick-reads.ts` — one read a tick
-- `turn-log.ts` — turn log rows (`shelf/events`)
+- `turn-log.ts` — turn log rows (`shelf/board/events`)
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `usage.ts` — 5h usage mirror, context fill, word count
 - `wind-store.ts` — `second-wind.json`

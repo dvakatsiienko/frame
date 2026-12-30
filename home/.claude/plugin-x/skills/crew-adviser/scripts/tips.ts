@@ -24,7 +24,7 @@ import { parseEntry } from './transcript.ts';
 // a fixture's run keeps its tips beside its notes, off the real shelf (FRM-339)
 const TIPS_PATH = process.env.CROW_STATE_DIR
   ? join(STATE_DIR, 'tips.json')
-  : join(homedir(), '.claude/shelf/herdr-state/crow/tips.json');
+  : join(homedir(), '.claude/shelf/board/herdr-state/crow/tips.json');
 const KEPT = 3;
 
 // what may stand under her tip in a note: her next label, or her own bookkeeping

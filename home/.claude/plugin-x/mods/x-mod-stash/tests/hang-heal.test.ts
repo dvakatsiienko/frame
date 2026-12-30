@@ -4,7 +4,7 @@ import { type Engine, expect, test } from './shared-boot.ts';
 import { THREADS_FILE, threadsFile } from './threads.ts';
 
 // FRM-696 slice A: x's watcher writes its events to the shelf; the main clio delivers them behind the `deliver` switch
-const HANG_DIR = '/home/.claude/shelf/hang-heal';
+const HANG_DIR = '/home/.claude/shelf/logs/hang-heal';
 const event = (id: number, to: string, extra: Record<string, unknown> = {}) =>
   JSON.stringify({
     id,
@@ -284,7 +284,7 @@ test('a spent window holds two dialogs; at its reset one turn names the one stil
   const s = await mainClio($, on);
   const resetsAt = s.clock.now() + 60_000;
   s.files.set(
-    '/home/.claude/shelf/cc-usage-window.json',
+    '/home/.claude/shelf/fleet/cc-usage-window.json',
     JSON.stringify({
       rate_limits: {
         five_hour: { resets_at: resetsAt / 1000, used_percentage: 100 },

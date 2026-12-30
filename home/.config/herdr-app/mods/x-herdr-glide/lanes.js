@@ -1,4 +1,4 @@
-// the glide cards as the deck reads them from `~/.claude/shelf/lanes.json`, which x-mod-stash writes; both sides test
+// the glide cards as the deck reads them from `~/.claude/shelf/fleet/lanes.json`, which x-mod-stash writes; both sides test
 // one fixture (x-mod-stash/tests/lanes-shelf.ts, FRM-659)
 
 import { freshThreads } from './thread-facts.js';

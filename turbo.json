@@ -22,6 +22,7 @@
         "_clio/**",
         "!_clio/pocket/**",
         "script/**",
+        "!script/jev/*.log",
         "home/.claude/plugin-x/mods/x-mod-guard/hooks/**",
         "home/.claude/plugin-x/mods/tsconfig.json",
         "schedule/jobs/**",
@@ -42,6 +43,7 @@
       "inputs": [
         "design/**",
         "shelf-ledger/**",
+        "home/.claude/shelf/MAP.md",
         "hotkeys/**",
         "import/raycast/extensions/x-ray/**",
         "recipes/nurture-memory/scripts/**",
@@ -142,6 +144,7 @@
         "home/.claude/plugin-x/skills/herdr/scripts/thread-stop.ts",
         "x/go/testdata/holds/**",
         "script/**",
+        "!script/jev/*.log",
         "bunfig.toml",
         "script/test-bun.ts",
         "tsconfig.json",

@@ -395,8 +395,8 @@
       "steps": ["read", "write"],
       "touches": [
         "linear — each ticket's signed label, state, delegate and sign block, written",
-        "~/.claude/shelf/cc-usage-window.json — the 5h window, read",
-        "~/.claude/shelf/threads.json — the record of each thread it names, written"
+        "~/.claude/shelf/fleet/cc-usage-window.json — the 5h window, read",
+        "~/.claude/shelf/fleet/threads.json — the record of each thread it names, written"
       ]
     },
     {
@@ -449,9 +449,9 @@
         "<frame main checkout>/.scratch/<feature>/ — moved into .scratch/_archive/ once every chunk merged",
         "<frame main checkout>/docs/test-drive/review-rounds.md — read",
         "<lane repo>/.claude/worktrees/<tree> — a lane or verify tree clean by the root rule, decamped",
-        "~/.claude/shelf/threads.json — the landed ticket cleared off each record that names it, written",
-        "~/.claude/shelf/delivery-ledger/ — a quick lane's unread messages, read on --apply",
-        "~/.claude/shelf/events/ — their turn rows, read on --apply"
+        "~/.claude/shelf/fleet/threads.json — the landed ticket cleared off each record that names it, written",
+        "~/.claude/shelf/board/delivery-ledger/ — a quick lane's unread messages, read on --apply",
+        "~/.claude/shelf/board/events/ — their turn rows, read on --apply"
       ]
     },
     {
@@ -479,7 +479,7 @@
       "purpose": "print one lane's scope, mode, ticket, coordinator and members by session id, derived from its live threads' records",
       "touches": [
         "~/.claude/sessions/ — the registry, read",
-        "~/.claude/shelf/threads.json — the store, rewritten ($X_THREADS in tests)"
+        "~/.claude/shelf/fleet/threads.json — the store, rewritten ($X_THREADS in tests)"
       ]
     },
     {
@@ -498,7 +498,7 @@
       "needsApply": false,
       "purpose": "put your running app's link on your lane's glide card; it leaves by itself once the server stops",
       "touches": [
-        "~/.claude/shelf/threads.json — the calling thread's record, written ($X_THREADS in tests)"
+        "~/.claude/shelf/fleet/threads.json — the calling thread's record, written ($X_THREADS in tests)"
       ]
     },
     {
@@ -526,7 +526,7 @@
       "needsApply": false,
       "purpose": "move a lane's coordinator to another clio or tilde session, so its members' alarms and its unread messages reach it",
       "touches": [
-        "~/.claude/shelf/threads.json — each lane member's coordinator, written ($X_THREADS in tests)",
+        "~/.claude/shelf/fleet/threads.json — each lane member's coordinator, written ($X_THREADS in tests)",
         "~/.local/state/x/lanes/<lane>/lane.md — tilde's lane file, named when it stands"
       ]
     },
@@ -665,10 +665,10 @@
       "touches": [
         "github — the pr's merge, as dima's gh login",
         "the main checkout — its main, fast-forwarded to a branch in the checkout's turn, then pushed",
-        "~/.claude/shelf/pr-verified.json — the verified clean per pr and who read it (`:by`, none is sixth sense), read",
-        "~/.claude/shelf/delivery-ledger/ — the merger's and the lane coordinator's unread messages, read",
-        "~/.claude/shelf/events/ — their turn rows, read",
-        "~/.claude/shelf/threads.json — the lane coordinator's record, refreshed by the unread check",
+        "~/.claude/shelf/fleet/pr-verified.json — the verified clean per pr and who read it (`:by`, none is sixth sense), read",
+        "~/.claude/shelf/board/delivery-ledger/ — the merger's and the lane coordinator's unread messages, read",
+        "~/.claude/shelf/board/events/ — their turn rows, read",
+        "~/.claude/shelf/fleet/threads.json — the lane coordinator's record, refreshed by the unread check",
         "<clone>/.claude/worktrees/<tree> — a merged lane's clean tree at the landed head, decamped",
         "~/.claude/sessions/ — who sits in a tree, read",
         "linear — a self-edit's chunk ticket, its ## signed block read",
@@ -916,7 +916,7 @@
         "ps — the age of each claude bg-spare, read",
         "a bytes home's script/apps-essentials.ts --app <app> — the app's essentials, run",
         "~/.claude/sessions/ — the registry, read for --session and the caller's session",
-        "~/.claude/shelf/threads.json — the thread record under the printed or --session id, written by --apply only"
+        "~/.claude/shelf/fleet/threads.json — the thread record under the printed or --session id, written by --apply only"
       ]
     },
     {
@@ -1580,8 +1580,8 @@
       "purpose": "the fleet's last 24 hours from the turn log: winds, pushes, keep-hot, parked time, empty wakes, cards, ask wait",
       "touches": [
         "~/.local/state/x/tilde/would.jsonl — tilde's would-do log, its kinds and clio–tilde handoffs, read ($X_TILDE_WOULD in tests)",
-        "~/.claude/shelf/events/<utc day>/ and events/open/ — x-mod-stash's turn log, read ($X_EVENTS in tests)",
-        "~/.claude/shelf/fleet-stats.json — the last default run's answer, served for 30 s and rebuilt one run at a time ($X_FLEET_STATS in tests)"
+        "~/.claude/shelf/board/events/<utc day>/ and events/open/ — x-mod-stash's turn log, read ($X_EVENTS in tests)",
+        "~/.claude/shelf/fleet/fleet-stats.json — the last default run's answer, served for 30 s and rebuilt one run at a time ($X_FLEET_STATS in tests)"
       ]
     },
     {
@@ -1660,7 +1660,7 @@
       "purpose": "list every live session with its role, lane and ticket, and rewrite the store a display reads with no spawn",
       "touches": [
         "~/.claude/sessions/ — the registry, read",
-        "~/.claude/shelf/threads.json — the store, rewritten ($X_THREADS in tests)"
+        "~/.claude/shelf/fleet/threads.json — the store, rewritten ($X_THREADS in tests)"
       ]
     },
     {
@@ -1711,7 +1711,7 @@
       "purpose": "what a thread said, did and was told, by a word or by time, a stopped one too; dima's own words by --who dima",
       "touches": [
         "~/.claude/projects/ — the transcripts, read ($X_PROJECTS in tests)",
-        "~/.claude/shelf/threads.json — the store, read ($X_THREADS in tests)"
+        "~/.claude/shelf/fleet/threads.json — the store, read ($X_THREADS in tests)"
       ]
     },
     {
@@ -1737,7 +1737,7 @@
       "needsApply": false,
       "purpose": "rename a recorded thread on dima's word, or with --role move the main seat to it; by id, display or main, wing1",
       "touches": [
-        "~/.claude/shelf/threads.json — the record's title or role, written ($X_THREADS in tests)",
+        "~/.claude/shelf/fleet/threads.json — the record's title or role, written ($X_THREADS in tests)",
         "~/.local/state/clio/main-session — the main seat's pid and session, written by --role ($X_MAIN_SESSION in tests)",
         "~/.local/state/clio/seat-notes/<session id> — each moved thread's line for its next prompt, written by --role (beside $X_MAIN_SESSION in tests)",
         "herdr-app — the thread's tab, renamed (a terminal with none gets a new last one, by hc label)",
@@ -1791,7 +1791,7 @@
       "needsApply": false,
       "purpose": "a thread's tab and cc name take its record's name once idle; landed and dispatch start it, so help hides it",
       "touches": [
-        "~/.claude/shelf/threads.json — the record's ticket, written by --ticket ($X_THREADS in tests)",
+        "~/.claude/shelf/fleet/threads.json — the record's ticket, written by --ticket ($X_THREADS in tests)",
         "linear — that ticket's title and project, read by --ticket",
         "herdr-app — the thread's tab, renamed",
         "hc — the thread's herdr terminal, sent /rename when idle"
@@ -2206,14 +2206,14 @@
       "purpose": "one watcher tick, run each minute by its launchd job: read every recorded thread, write down what got stuck",
       "touches": [
         "~/.claude/sessions/ — the registry, read ($X_SESSIONS in tests)",
-        "~/.claude/shelf/threads.json — the records, read ($X_THREADS in tests)",
+        "~/.claude/shelf/fleet/threads.json — the records, read ($X_THREADS in tests)",
         "~/.claude/projects/*/<sid>.jsonl — each transcript's end, read ($X_PROJECTS in tests)",
-        "~/.claude/shelf/hang-heal/status.json and events.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
-        "~/.claude/shelf/hang-heal/stopped.jsonl — the threads `thread:stop` ended, read ($X_HANG_HEAL in tests)",
-        "~/.claude/shelf/herdr-state/<sid>.json — each thread's wait and round, read ($X_HERDR_STATE in tests)",
-        "~/.claude/shelf/herdr-settings/settings.json — his «lane idle alarm after» row, read ($X_HERDR_SETTINGS in tests)",
-        "~/.claude/shelf/lanes.json — the glide cards, read ($X_LANES in tests)",
-        "~/.claude/shelf/quiet-log/<day>.jsonl — the tagged, held and flushed pings, read ($X_QUIET_LOG in tests)",
+        "~/.claude/shelf/logs/hang-heal/status.json and events.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
+        "~/.claude/shelf/logs/hang-heal/stopped.jsonl — the threads `thread:stop` ended, read ($X_HANG_HEAL in tests)",
+        "~/.claude/shelf/board/herdr-state/<sid>.json — each thread's wait and round, read ($X_HERDR_STATE in tests)",
+        "~/.claude/shelf/board/herdr-settings/settings.json — his «lane idle alarm after» row, read ($X_HERDR_SETTINGS in tests)",
+        "~/.claude/shelf/fleet/lanes.json — the glide cards, read ($X_LANES in tests)",
+        "~/.claude/shelf/logs/quiet-log/<day>.jsonl — the tagged, held and flushed pings, read ($X_QUIET_LOG in tests)",
         "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read",
         "crow's inbox socket and ~/.local/state/crow/ — one wake a standing lane, by crew-adviser's wake-lane.ts (never under X_TEST without X_FRAME_ROOT)"
       ]
@@ -2224,7 +2224,7 @@
       "needsApply": false,
       "purpose": "every recorded thread as the last watcher tick saw it, and how old that tick is",
       "touches": [
-        "~/.claude/shelf/hang-heal/status.json — read ($X_HANG_HEAL in tests)"
+        "~/.claude/shelf/logs/hang-heal/status.json — read ($X_HANG_HEAL in tests)"
       ]
     },
     {
@@ -2240,7 +2240,7 @@
       "needsApply": false,
       "purpose": "what the watcher saw stuck, a dialog, a hang, a crash or a hint, each with who hears it, from a cursor",
       "touches": [
-        "~/.claude/shelf/hang-heal/events.jsonl — read ($X_HANG_HEAL in tests)"
+        "~/.claude/shelf/logs/hang-heal/events.jsonl — read ($X_HANG_HEAL in tests)"
       ]
     },
     {

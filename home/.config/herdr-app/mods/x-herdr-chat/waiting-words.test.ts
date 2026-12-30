@@ -16,7 +16,7 @@ import { createSendPath } from './send-path.js';
 
 const A = '/t/a.jsonl';
 const B = '/t/b.jsonl';
-const JOINS = '/h/.claude/shelf/herdr-joins/a.jsonl';
+const JOINS = '/h/.claude/shelf/board/herdr-joins/a.jsonl';
 const NONE = { joined: [], taken: [], waiting: [] };
 type Joins = { joined: string[]; taken: string[]; waiting: string[] };
 

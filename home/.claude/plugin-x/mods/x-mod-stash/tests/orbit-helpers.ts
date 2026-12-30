@@ -27,9 +27,11 @@ export const texts = async (ui: Deck) =>
   (await ui.findAll({ type: 'Text' })).map((t) => t.text ?? '').join('\n');
 
 // the list of areas an ask may name (FRM-670)
-export const AREAS = '/home/.claude/shelf/orbit-areas.txt';
+export const AREAS =
+  '/home/frame/home/.claude/plugin-x/mods/x-mod-stash/orbit-areas.txt';
 
-export const SETTINGS = '/home/.claude/shelf/herdr-settings/settings.json';
+export const SETTINGS =
+  '/home/.claude/shelf/board/herdr-settings/settings.json';
 
 export const typed = (rows: Record<string, string>) => ({
   [ SETTINGS ]: JSON.stringify({ rows, v: 1 }),
@@ -113,7 +115,7 @@ export async function reload(
   await ui.redraw();
 }
 
-export const LANES = '/home/.claude/shelf/lanes.json';
+export const LANES = '/home/.claude/shelf/fleet/lanes.json';
 
 export const glide = (members: Record<string, string> = {}, id = 'l9') => ({
   [ LANES ]: JSON.stringify({
@@ -189,7 +191,7 @@ export const askOf = (race: ReturnType<typeof pressRace>, id: string) =>
   race.orbit?.asks.find((a) => a.id === id);
 
 // FRM-552: herdr's deck writes one press per line of the session's ticks file, and stash keeps how far it read
-export const HERDR_FILE = `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl`;
+export const HERDR_FILE = `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl`;
 
 // a press herdr's deck appends to this session's ticks file
 export const herdrPress = (
@@ -290,7 +292,7 @@ export const lockDirs = (
   { alive = [] as number[], isHeld = false, onUnlock = () => {} } = {},
 ) => {
   const dirs = new Set<string>(
-    isHeld ? [ '/home/.claude/shelf/ask-counter.lock' ] : [],
+    isHeld ? [ '/home/.claude/shelf/board/ask-counter.lock' ] : [],
   );
   heldReader(on, () => alive.join('\n'));
   on('process.run', (_$, e) => {

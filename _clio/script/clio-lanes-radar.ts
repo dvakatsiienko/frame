@@ -194,7 +194,7 @@ function placeFlyways() {
 }
 
 function placeCards() {
-  const board = readJson(join(claudeDir, 'shelf', 'lanes.json')) as
+  const board = readJson(join(claudeDir, 'shelf', 'fleet/lanes.json')) as
     | { lanes: Card[] }
     | undefined;
 
@@ -211,10 +211,10 @@ function placeCards() {
 // dispatched on, and a glide card still titled for the ticket or the area before (FRM-783)
 function staleLaneLines() {
   const shelf = join(claudeDir, 'shelf');
-  if (!existsSync(join(shelf, 'threads.json'))) {
+  if (!existsSync(join(shelf, 'fleet/threads.json'))) {
     return [];
   }
-  const records = readJson(join(shelf, 'threads.json')) as
+  const records = readJson(join(shelf, 'fleet/threads.json')) as
     | { threads?: ThreadRecord[] }
     | undefined;
   const coders = (records?.threads ?? []).filter((record) => {
@@ -228,7 +228,7 @@ function staleLaneLines() {
     return [];
   }
   const committed = committedTickets();
-  const board = readJson(join(shelf, 'lanes.json')) as
+  const board = readJson(join(shelf, 'fleet/lanes.json')) as
     | { lanes?: Card[] }
     | undefined;
   const cards = (board?.lanes ?? []).filter((card) => !card.endedAt);

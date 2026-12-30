@@ -37,9 +37,9 @@ keys and the call path: `x-fleet` service account → vault `dev` → `script/op
 - the docs suggest 50–100 labelled prompts before trusting a threshold
 
 **the vet — a flow earns trust** (dima's model, 2026-09-20)
-- every flow sits in `shelf/jev/vet.json`: `vetting` until 14 clean days, then `green`; a miss
+- every flow sits in `script/jev/vet.json`: `vetting` until 14 clean days, then `green`; a miss
   restarts the window from that day, and a green flow that misses drops back. verdicts are
-  `bun run jev:vet ok|miss <flow> [lane=<x>] [spot] <note>` (a lane tag credits that lane's precision; `spot` stamps a weekly spot-check on a green flow, the boot says when one is due), logged per flow in `shelf/jev/<flow>.log`; the boot
+  `bun run jev:vet ok|miss <flow> [lane=<x>] [spot] <note>` (a lane tag credits that lane's precision; `spot` stamps a weekly spot-check on a green flow, the boot says when one is due), logged per flow in `script/jev/<flow>.log`; the boot
   digest prints every streak.
 - **dima's policy (2026-09-20): a vetting flow is observed, never trusted — every answer gets my
   read. a green flow is trusted: acted on without a second read, and I stop observing it; the

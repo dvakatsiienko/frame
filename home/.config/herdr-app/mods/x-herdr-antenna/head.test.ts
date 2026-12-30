@@ -59,7 +59,7 @@ vi.stubGlobal('localStorage', memoryStore(kept));
 const { default: Antenna, saveSettings } = await import('./main.js');
 const { NAMES } = await import('./thread-names.js');
 
-const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
+const SETTINGS = '/Users/me/.claude/shelf/board/herdr-settings/settings.json';
 
 const cx = {
   bind_keys:    vi.fn(),
@@ -157,7 +157,7 @@ test('the next-thread keys walk the rows as drawn: pins first, then each space',
 test('the context meter turns on the lines the stash applies, whichever editor set them', async () => {
   at.shared.clear();
   at.files.set(
-    '/Users/me/.claude/shelf/second-wind.json',
+    '/Users/me/.claude/shelf/board/second-wind.json',
     JSON.stringify({ applied: { 'wind-at': 55, 'wind-notice': 45 } }),
   );
   at.files.set(

@@ -50,7 +50,7 @@ dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting hea
 
 ## park and resume
 
-- the window door is `~/.claude/shelf/cc-usage-window.json`; pace = (now − (reset − 5h)) ÷ 5h, ahead = used − pace; read it with one `jq` → clio only: `memory/habit-ctx-load-balancing.md`
+- the window door is `~/.claude/shelf/fleet/cc-usage-window.json`; pace = (now − (reset − 5h)) ÷ 5h, ahead = used − pace; read it with one `jq` → clio only: `memory/habit-ctx-load-balancing.md`
 - read it at every summon, member's done and resume; the number never goes to dima
 - the plan's load is the coordinator plus one side or quick lane, two while the 2x usage lasts (dima, 2026-12-22, PK-349:W3239); more burns the window too fast
 - 🎑 all-in, on dima's word: the day's last 5h window burns whole, no pace stop, only the 95 % pause; every other window keeps the line below

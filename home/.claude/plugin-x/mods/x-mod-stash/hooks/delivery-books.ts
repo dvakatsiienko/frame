@@ -12,7 +12,7 @@ import {
 } from './session-identity.ts';
 import { errorText } from './util.ts';
 
-const LEDGER_DIR = '.claude/shelf/delivery-ledger';
+const LEDGER_DIR = '.claude/shelf/board/delivery-ledger';
 export type LedgerLine = {
   at:       number;
   from:     string;

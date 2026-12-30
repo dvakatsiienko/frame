@@ -35,7 +35,7 @@ async function herdrPresses($: EngineInterface) {
   const home = await $.env.get('HOME').catch(() => undefined);
   if (!sid || !home) return { asks: [], text: '' };
   const text = await $.fs
-    .read(`${ home }/.claude/shelf/orbit-ticks/${ sid }.jsonl`)
+    .read(`${ home }/.claude/shelf/board/orbit-ticks/${ sid }.jsonl`)
     .catch(() => '');
   const { value: orbit } = await $.state
     .get(STASH_ORBIT)
