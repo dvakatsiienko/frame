@@ -42,6 +42,7 @@ it is refused.
 - `x-shelf-ledger-clean` — daily 13:00, lists what is past its age or belongs to a closed lane, by the rows of `shelf-ledger/table.ts`; it moves nothing to the Trash until its flag is on
 - `x-lane-sweep` — daily 13:20, removes finished lanes' worktrees and branches in frame and bytes (`x lane decamp --sweep`), its last run in `~/.local/state/x/lane-sweep.json`
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day
+- `x-fleet-week-start` — off until `bun run x-fleet-week-start arm`: starts «🦉 clio» with a saved plan once the weekly usage window refills, then turns itself off
 - `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed, silent or parked with work left, or its ping stuck, and writes it to `~/.claude/shelf/logs/hang-heal/`
 
 each plist opens with a comment describing itself; the raycast `schedule` command renders it.

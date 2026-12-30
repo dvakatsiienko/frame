@@ -147,6 +147,7 @@ the draft gets wishkeeper's checkpoint read before it is saved, the day's backst
 - crow-receipts trial, until 2026-11-17: each `#dima-caught` line of today's flawlog is checked against `notes.jsonl` for a crow note on it that came first; the count goes as a round in `docs/test-drive/crow-receipts.md`
 a first-act that is a memory line is applied now, never left for a boot.
 **his word on wings at the next boot** (PK-351:W80) goes in as a first-act, `summon wings: <which>`; no word, no line.
+⏰ **the week starts itself, on his yes** (dima, 2026-12-30, PK-539:W84): the halt that closes the week's planning, right after the CST is saved: `bun --cwd ~/frame x-fleet-week-start arm --handoff <slug> --plan <lane-plan.md>`, `status` read back, its start time told him in one line with each ⚠️ it printed. a yes he hasn't given is asked before this halt ends; no yes, nothing armed. a changed plan: `disarm`, then `arm` again.
 🌔 **the last act: phases reset to the next session's moves** (orbit op `plan`), the CST's first-acts as `tomorrow:` lines, so dima sees the plan on the board, never today's finished steps.
 
 ## phase 6 — no boot prompt

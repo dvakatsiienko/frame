@@ -8,6 +8,7 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 - his «start» opens it, usually on Monday: one lane, day and night, to 90 % of the week, about two days later, three at the latest; the number is his, he may change it
 - 📌 every stop is graceful, always: at the week's number, a wind-down, a night he leaves me alone. a lane finishes the meaningful part it is in, then stops, never mid-task or mid-slice
   - a slight drift for that, 91 or 92 %, is fine in some cases, never a new piece past 90. only his «now» stops at once; a 5h pace park is a pause (`clio:shift`)
+- the plan settled and his yes said, on whichever day → the week starts by itself at the refill: `x-fleet-week-start`, armed at that halt (`clio:halt` phase 5), off otherwise; I offer it unasked
 - the start day is not set in stone: he may skip Monday or Tuesday and start on Wednesday, then the whole week shifts with it, and a quiet Monday is no miss
 - the rest: planning the next week in the two days after the lanes stop, design tails, chores; never burned just to burn it
 - low effort for him: he picks what and how it looks, I carry the rest

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  🌅 x-fleet-week-start — starts «🦉 clio» with a saved plan once the weekly usage window refills.
+
+  - why — the week is planned and approved before dima sleeps; the window refills about 06:00 and nobody is up to start it
+  - runs — `x-fleet-week-start.ts tick`: nothing before the start time, then up to 6 h of tries; a proven start turns the job off
+  - off by default — `bun run x-fleet-week-start arm` arms one start and loads the job; `status`, `disarm`. loaded with nothing armed, it boots itself out
+  - schedule — every 5 min and once at load; a slept mac runs at the next wake
+  - output — ~/.local/state/x/x-fleet-week-start.log; the last outcome in x-fleet-week-start-last.json beside it
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dima.x-fleet-week-start</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-lc</string>
+        <string>exec bun /Users/dima/frame/schedule/jobs/x-fleet-week-start/x-fleet-week-start.ts tick</string>
+    </array>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StartInterval</key>
+    <integer>300</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <key>StandardOutPath</key>
+    <string>/Users/dima/.local/state/x/x-fleet-week-start.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dima/.local/state/x/x-fleet-week-start.log</string>
+</dict>
+</plist>
