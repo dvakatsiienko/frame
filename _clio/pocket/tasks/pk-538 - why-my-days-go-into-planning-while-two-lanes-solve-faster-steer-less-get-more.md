@@ -61,5 +61,5 @@ PK-538:W14 (2026-12-30 12:31, dima): go, tell the updates first. I want you tail
 PK-538:W15 (2026-12-30 12:37, dima): the mode change is mostly about me, how I prompt you. I want to prompt in the second mode (a whole result), and I think I use the first (small steps) too much, not intentionally: I steer when I see something off. I can't analyze myself on it, nobody reviews me, I have no colleagues and don't want reviewers. I lean to details because I'm nearly sure a vague ask loses the precision. The more I think, the more I see it's one or the other: I can't do both the second mode and the precise one.
 PK-538:W16 (2026-12-30 12:38, dima): ✓ on the split «I just do it when it's small, can be undone and doesn't change what you're building».
 
-PK-538:W17 (2026-12-30 12:38, dima, on «what we build next»): a possible hiccup point. Ask only about new big stuff, never re-ask what's already agreed. If I told you «let's build trophy sys v2», we build it in full with no re-ask. But you don't start speak v3 without me.
+PK-538:W17 (2026-12-30 12:39, dima, on «what we build next»): a possible hiccup point. Ask only about new big stuff, never re-ask what's already agreed. If I told you «let's build trophy sys v2», we build it in full with no re-ask. But you don't start speak v3 without me.
 <!-- SECTION:NOTES:END -->
