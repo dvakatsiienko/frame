@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T12:00:32Z'
+updated_date: '2026-12-30T12:34:06Z'
 field_updated_at:
-  content: '2026-12-30T12:00:32.385Z'
+  content: '2026-12-30T12:34:06.478Z'
 labels:
   - s
 dependencies: []
@@ -88,4 +88,11 @@ PK-538:W38 (2026-12-30 13:55, dima): what I want anyway: at least one «main» a
 answered 30 Dec 14:00 in the thread: why the CV battle was bare, how the 100 were made, a two-page test of his one short sentence (~/.local/share/research-lanes/operator-planning/2026-12-30-cv-short-ask/), a memory line
 
 kept: 2026-12-30 — stays open: his two asks of 14:00 (the two pages, the short-ask trial) and the less-steering trial until 6 Jan
+
+PK-538:W39 (2026-12-30 14:32, dima, on the brief B wrote for itself): is that brief kind of what 018-paper-cut-diorama.txt is, that well-structured prompt? ❓
+PK-538:W40 (2026-12-30 14:32, dima, on the navy and lime CV that «won»): it was just the best of all of them, I didn't really like it fully.
+PK-538:W41 (2026-12-30 14:32, dima, on the 100): an open question for me. The Foxglove Hollow diorama is very refined, I like it very much, and I assume it's SVG. I have SVG drawings too: on my GitHub profile, and the itrout logo, first raw SVG, now a slightly richer Blender one. Even so, that first SVG logo is basic, without the depth and rich detail of Foxglove Hollow, both being SVG. What do I prompt wrong, which details or instructions do I not give you that would make you draw a truly detailed, beautiful SVG? ❓
+PK-538:W42 (2026-12-30 14:32, dima, on the three things of a short ask): I like this simplicity, but will it really work? ❓ When I ask like this next time, will you draw something truly good? ❓ I think I asked for the itrout logo in much the same way, so why was it kind of bare, what did I prompt wrong? ❓ And you proposed this mode after you fixed some of your resident memory: did you include my recent ask, or do you propose it in general? ❓
+PK-538:W43 (2026-12-30 14:32, dima, o6 steer): how, via resident memory or a skill? ❓ Let's shape how you'll have this first.
+PK-538:W44 (2026-12-30 14:32, dima, o5 steer): well yes, B is more interesting overall.
 <!-- SECTION:NOTES:END -->
