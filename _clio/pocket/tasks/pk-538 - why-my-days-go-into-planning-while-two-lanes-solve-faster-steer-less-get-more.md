@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T12:00:32Z'
+updated_date: '2026-12-30T12:43:52Z'
 field_updated_at:
-  content: '2026-12-30T12:00:32.385Z'
+  content: '2026-12-30T12:43:52.421Z'
 labels:
   - s
 dependencies: []
@@ -88,4 +88,22 @@ PK-538:W38 (2026-12-30 13:55, dima): what I want anyway: at least one «main» a
 answered 30 Dec 14:00 in the thread: why the CV battle was bare, how the 100 were made, a two-page test of his one short sentence (~/.local/share/research-lanes/operator-planning/2026-12-30-cv-short-ask/), a memory line
 
 kept: 2026-12-30 — stays open: his two asks of 14:00 (the two pages, the short-ask trial) and the less-steering trial until 6 Jan
+
+PK-538:W39 (2026-12-30 14:32, dima, on the brief B wrote for itself): is that brief kind of what 018-paper-cut-diorama.txt is, that well-structured prompt? ❓
+PK-538:W40 (2026-12-30 14:32, dima, on the navy and lime CV that «won»): it was just the best of all of them, I didn't really like it fully.
+PK-538:W41 (2026-12-30 14:32, dima, on the 100): an open question for me. The Foxglove Hollow diorama is very refined, I like it very much, and I assume it's SVG. I have SVG drawings too: on my GitHub profile, and the itrout logo, first raw SVG, now a slightly richer Blender one. Even so, that first SVG logo is basic, without the depth and rich detail of Foxglove Hollow, both being SVG. What do I prompt wrong, which details or instructions do I not give you that would make you draw a truly detailed, beautiful SVG? ❓
+PK-538:W42 (2026-12-30 14:32, dima, on the three things of a short ask): I like this simplicity, but will it really work? ❓ When I ask like this next time, will you draw something truly good? ❓ I think I asked for the itrout logo in much the same way, so why was it kind of bare, what did I prompt wrong? ❓ And you proposed this mode after you fixed some of your resident memory: did you include my recent ask, or do you propose it in general? ❓
+PK-538:W43 (2026-12-30 14:32, dima, o6 steer): how, via resident memory or a skill? ❓ Let's shape how you'll have this first.
+PK-538:W44 (2026-12-30 14:32, dima, o5 steer): well yes, B is more interesting overall.
+
+PK-538:W45 (2026-12-30 14:34, dima, on the finish line and the silence until it's done): how would it fit into our flow? ❓
+
+PK-538:W46 (2026-12-30 14:35, dima, on where his note is saved): where? ❓ Maybe place a fleet story about this? I think it's worth it. How to name it? ❓ Maybe «dima's micromanagement»?
+
+PK-538:W47 (2026-12-30 14:37, dima, on the brief): so in the new mode, after the memory updates, you'll have something similar, a detailed brief with instructions that lets you draw deeper, more detailed, unique and beautiful stuff, right? ❓ I'm still interested in how you'd place it: your own memory, your own skill, something global for every thread, or the designer's part? ❓
+
+PK-538:W48 (2026-12-30 14:41, dima, on where the short-ask way lives): it matters where this sits in the fleet's memory, since it affects the output a lot. It's an open question, resident memory or a skill. It's related to the designer but not unique to him: coders should reach this mode too. So maybe one global, universal skill that holds the «magic prompt» asking you for something bigger, extraordinary. If I ask codie for a beautiful mock-up, say of Speak v3 when I don't know what to start with, the first thing he codes should already be a very decent one. The designer flow is good now, but it applies there too: he should be flexible, able to draw something simple and spacious with a lot of breathing room, and something richly detailed; sometimes one is better, sometimes the other, it depends.
+
+PK-538:W49 (2026-12-30 14:42, dima, on the steps going into shape-idea): will you not forget to use shape-idea before such drawings? ❓ The itrout logo, for example, should have been drawn with this «I want beautiful» want in mind, but I assume you did not shape it through shape-idea when I asked for it? ❓
+→ checked 14:50: right, he asked on 28 Dec 17:04 and the wish was folded straight into FRM-807 («the same scene at the same places»), no shape-idea. The coder opened the front page of art-kit at 20:41 that day; no sign in its transcript that illustration.md, the page with the recipe, was opened
 <!-- SECTION:NOTES:END -->
