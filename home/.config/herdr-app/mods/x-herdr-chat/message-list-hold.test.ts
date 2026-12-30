@@ -193,12 +193,13 @@ describe.each([
   const marked = (w: ReturnType<typeof createWindow>) =>
     w.selectedAt(Date.now())?.passage.parts[ 0 ]?.words;
 
-  test('outlive its first growth since he scrolled up', () => {
+  test('outlive its first growth since he scrolled up, their text under its old id', () => {
     const w = reading(true);
     mark(w);
+    const before = w.bodies.pres.get('r4');
     w.grow(4, 3040);
     w.run(300);
-    expect(marked(w)).toBe(words);
+    expect([ marked(w), w.bodies.pres.get('r4') ]).toEqual([ words, before ]);
   });
 
   test('outlive a growth right after the click, at the newest', () => {

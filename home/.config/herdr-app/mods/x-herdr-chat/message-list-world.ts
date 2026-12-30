@@ -65,6 +65,8 @@ export function createWindow(
     /** the square each click on a row opens */
     opened:       [] as (string | null)[],
     /** a drawn body's selection handler, by row */
+    /** what each row's text ids open with, as last drawn */
+    pres:         new Map<string, string>(),
     reports:      new Map<string, Handler>(),
     /** the note whose row under a message is `r4` */
     rowNote:      'n1',
@@ -107,6 +109,7 @@ export function createWindow(
       ) => {
         // a cut row's half off the screen is no row he presses
         const id = pre.endsWith('s-') ? `${ row.id }#spare` : row.id;
+        bodies.pres.set(id, pre);
         (pressing as Handler)(
           {
             on_mouse_down: (_button: string, press: Handler) =>
