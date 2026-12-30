@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:32:54Z'
+updated_date: '2026-12-30T15:38:24Z'
 field_updated_at:
-  content: '2026-12-30T15:32:54.677Z'
+  content: '2026-12-30T15:38:24.278Z'
 labels:
   - s
 dependencies: []
@@ -190,4 +190,6 @@ PK-539:W84 (2026-12-30 17:32, dima): you should be aware of this mechanic. It is
 PK-539:W85 (2026-12-30 17:32, dima): propose top seven names; I think about this one: x-fleet-week-start.
 
 PK-539:W86 (2026-12-30 17:32, dima): are there any other unobvious parts that can break this or interfere? ❓ I assume herdr should be open at this moment. Can the flow be automated as much as possible: if herdr is closed, it opens? ❓ Do you need Rex open for this? ❓ What else can go wrong? ❓ Go through all the possible fault places, so it is fully automated, with fallbacks.
+
+PK-539:W87 (2026-12-30 17:37, dima): what happens currently when I close the lid of my laptop? ❓ Will it stop everyone if I do it right now, or will you be alive? ❓ I never tried it.
 <!-- SECTION:NOTES:END -->
