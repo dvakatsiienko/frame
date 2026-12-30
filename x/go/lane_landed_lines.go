@@ -208,11 +208,11 @@ func treesLine(reads *laneReads, repo string, plan *landedPlan, refs laneRefs) l
 		switch {
 		case tree.reason == "" && tree.staleLock != "":
 			plan.clean = append(plan.clean, tree)
-			notes = append(notes, home(tree.path)+" is clean, its stale lock ("+tree.staleLock+") unlocked and the tree decamped on --apply")
+			notes = append(notes, home(tree.path)+" is clean, its stale lock ("+tree.staleLock+") unlocked and the tree decamped on --apply"+tree.note)
 			continue
 		case tree.reason == "":
 			plan.clean = append(plan.clean, tree)
-			notes = append(notes, home(tree.path)+" is clean, decamped on --apply")
+			notes = append(notes, home(tree.path)+" is clean, decamped on --apply"+tree.note)
 			continue
 		}
 		stays := landedLine{name: "trees", detail: home(tree.path) + " stays: " + tree.reason,
@@ -231,7 +231,7 @@ func treesLine(reads *laneReads, repo string, plan *landedPlan, refs laneRefs) l
 	}
 	plan.swept = swept
 	for _, tree := range swept {
-		infos = append(infos, home(tree.path)+" is done, swept on --apply")
+		infos = append(infos, home(tree.path)+" is done, swept on --apply"+tree.note)
 	}
 	switch {
 	case terr != nil:

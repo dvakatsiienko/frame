@@ -6,9 +6,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -132,7 +134,29 @@ func (reads *laneReads) unendedBranchStay(ref string) string {
 			return ""
 		}
 	}
-	return "its lane has not begun: no commit of its own"
+	return unbegunStay
+}
+
+const unbegunStay = "its lane has not begun: no commit of its own"
+
+var refMovedAt = regexp.MustCompile(`@\{(\d+)\}$`)
+
+// why a branch whose lane has not begun stays: main holds all it has, so only a lane still to come would miss it. its ticket says
+// whether one may, its age whether one just made it. a tree keeps the plain reason, its changes are nowhere else
+func (reads *laneReads) unbegunBranchStay(ref string) string {
+	if why := reads.notLandedStay(worktreeEntry{branch: ref}); why != "" {
+		return unbegunStay + ", " + why
+	}
+	log, _ := gitIn(reads.main, "reflog", "show", "-1", "--date=unix", "--format=%gd", "refs/heads/"+ref, "--")
+	moved := refMovedAt.FindStringSubmatch(log.out)
+	if moved == nil {
+		return unbegunStay + ", and when it was made did not read"
+	}
+	seconds, _ := strconv.ParseInt(moved[1], 10, 64)
+	if clock().Sub(time.Unix(seconds, 0)) < touchFence {
+		return unbegunStay + ", made or moved inside " + touchFence.String()
+	}
+	return ""
 }
 
 // a stash outlives its branch, but only the branch says what it was made on

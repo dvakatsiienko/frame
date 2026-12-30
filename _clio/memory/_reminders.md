@@ -19,7 +19,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ rerun `refresh-lint-format`: is `bun lint` worth it a month after its release? — due: 2027-01-21
 ⏰ 🦉 his track record, weekly, never dies: read the week by the head of `~/projects/lookout/track-record.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2027-01-06
 ⏰ 🦉 the 5.6 model refresh again, all lanes, 14 days in, at normal limits (dima, 29 Dec) — due: 2027-01-04
-⏰ the shelf's folder move, one command he types, every thread comes back by itself (FRM-777) — due: 2026-12-30
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-31
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-03
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-05

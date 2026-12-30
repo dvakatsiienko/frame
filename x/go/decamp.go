@@ -72,14 +72,28 @@ func hooksHome(main, tree string) (string, error) {
 // every door removes through here. git deletes ignored files without a word, so what is neither built nor a seed's copy goes
 // to the Trash first, then stays, the door's own whole read, runs once more, and the files are read last, since stays may wait
 // on github: what came since the plan or meanwhile keeps the tree
-// said is what went to the Trash, for the door's own line
-func removeTree(main, tree string, stays func() string) (said []string, err error) {
-	_, _, ignored := treeStatus(tree)
+// a door whose read lets a changed tree go, the sweep's alone, has the changes in a proven copy first (tree_copy.go).
+// said is what went to the Trash and where the copy stands, for the door's own line
+func removeTree(main, tree string, stays func() string) (said string, err error) {
+	if why := repoInside(tree); why != "" {
+		return "", &Fail{Refused: true, Msg: why, Next: settledThenDecamp(tree, why)}
+	}
+	_, changed, ignored := treeStatus(tree)
+	copied, err := copyBefore(main, tree, changed, stays)
+	if err != nil {
+		return "", err
+	}
+	isTouched := false
+	defer func() {
+		if !isTouched {
+			copied.drop(main)
+		}
+	}()
 	first := readIgnored(tree, main, ignored)
 	stamps := stampsOf(tree, first.trashed)
 	if len(first.trashed) > 0 {
 		if err := trashCopies(tree, first.trashed); err != nil {
-			return nil, &Fail{Msg: err.Error(), Next: "x lane decamp " + home(tree) + " --apply"}
+			return "", &Fail{Msg: err.Error(), Next: "x lane decamp " + home(tree) + " --apply"}
 		}
 	}
 	why := stays()
@@ -95,20 +109,30 @@ func removeTree(main, tree string, stays func() string) (said []string, err erro
 	if !isRead {
 		came = append(came, "git status failed")
 	}
+	force := []string{}
+	if copied.path != "" {
+		// git refuses a changed tree, and here the copy holds the changes
+		force = append(force, "--force")
+		if !copied.isStill(tree) {
+			came = append(came, "its changes")
+		}
+	}
 	next := settledThenDecamp(tree, why)
 	if len(came) > 0 {
-		return nil, &Fail{Refused: true, Msg: "written to while it was read: " + strings.Join(came, ", "), Next: next}
+		return "", &Fail{Refused: true, Msg: "written to while it was read: " + strings.Join(came, ", "), Next: next}
 	}
 	if why != "" {
-		return nil, &Fail{Refused: true, Msg: why, Next: next}
+		return "", &Fail{Refused: true, Msg: why, Next: next}
 	}
-	// no --force: git refuses a tree with changes, and that refusal is the answer
+	// from here git may have deleted half of the tree, so the copy stays whatever comes
+	isTouched = true
+	// no --force but on a copy: git refuses a tree with changes, and that refusal is the answer
 	// git's untracked cache stays off for its last read: it names a folder whose files are gone as untracked
-	removed, _ := gitIn(main, "-c", "core.untrackedCache=false", "worktree", "remove", tree)
+	removed, _ := gitIn(main, slices.Concat([]string{"-c", "core.untrackedCache=false", "worktree", "remove"}, force, []string{tree})...)
 	if !removed.ok && exists(tree) {
-		return nil, &Fail{Msg: "git kept the worktree: " + removed.log[strings.LastIndex(removed.log, "\n")+1:], Next: "commit or stash in " + home(tree) + ", then x lane decamp " + home(tree) + " --apply", Log: nonBlank(removed.log)}
+		return "", &Fail{Msg: "git kept the worktree: " + removed.log[strings.LastIndex(removed.log, "\n")+1:] + copied.note(), Next: "commit or stash in " + home(tree) + ", then x lane decamp " + home(tree) + " --apply", Log: nonBlank(removed.log)}
 	}
-	return first.trashedSaid, nil
+	return trashedNote(first.trashedSaid) + copied.note(), nil
 }
 
 // a pipe typed inside the tree is a process of the tree too, so the next try starts outside it
@@ -126,7 +150,7 @@ func removeTreeHooksHome(main string, tree laneTree) (string, error) {
 		return "", err
 	}
 	shims, err := hooksHome(main, tree.path)
-	return shims + trashedNote(said), err
+	return shims + said, err
 }
 
 func trashedNote(said []string) string {
@@ -360,7 +384,7 @@ func decamp(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	trashed := ""
 	if err := r.Step("remove", "git worktree remove", func() (string, error) {
 		said, err := removeTree(main, tree, treeAgain(main, tree, func(e worktreeEntry) string { return namedTreeStay(e, main) }))
-		trashed = trashedNote(said)
+		trashed = said
 		return "removed" + trashed, err
 	}); err != nil {
 		return nil, err

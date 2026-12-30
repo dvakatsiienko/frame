@@ -133,7 +133,7 @@ func isSwept(main string, e worktreeEntry) bool {
 // main or in a merged pr, never only pushed; no process sits in it; no stash names its branch; its lane has begun; its age
 func (reads *laneReads) sweptTree(e worktreeEntry) laneTree {
 	main := reads.main
-	reasons := []string{reads.treeStayBy(e, sweepSelves(), func() string { return unmergedStay(e.path, e.branch, main) })}
+	reasons := []string{reads.treeStayBy(e, sweepSelves(), func() string { return reads.sweptDirt(e) }, func() string { return unmergedStay(e.path, e.branch, main) })}
 	if who := reads.sitting().in(e.path); who != "" && !strings.Contains(reasons[0], liveSessionStay) {
 		reasons = append(reasons, who)
 	}
@@ -148,7 +148,7 @@ func (reads *laneReads) sweptTree(e worktreeEntry) laneTree {
 	if row.reason == "" || strings.HasPrefix(row.reason, ignoredStay) {
 		_, _, ignored := treeStatus(e.path)
 		read := readIgnored(e.path, main, ignored)
-		row.trashed = read.trashedSaid
+		row.note = trashedNote(read.trashedSaid) + changesNote(e.path)
 		row.isIgnoredAlone = row.reason == ignoredStay+strings.Join(read.held, ", ")
 	}
 	return row
@@ -182,7 +182,7 @@ func (rows sweepRows) split(goes string) (going, staying []string) {
 		case tree.reason != "":
 			staying = append(staying, home(tree.path)+" stays: "+tree.reason)
 		default:
-			going = append(going, home(tree.path)+" "+goes+trashedNote(tree.trashed))
+			going = append(going, home(tree.path)+" "+goes+tree.note)
 		}
 	}
 	for _, branch := range rows.branches {
@@ -219,7 +219,7 @@ func takeSweep(main string, approved sweepRows, isUnattended bool) (taken sweepR
 			return row.reason
 		})
 		if row.reason = again(); row.reason == "" {
-			if row.trashed, err = removeTree(main, row.path, again); err != nil {
+			if row.note, err = removeTree(main, row.path, again); err != nil {
 				var fail *Fail
 				isGone := again() == treeIsGone
 				row.reason = err.Error()

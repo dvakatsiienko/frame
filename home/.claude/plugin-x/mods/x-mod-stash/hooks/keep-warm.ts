@@ -305,7 +305,7 @@ async function isEndedByItself($: EngineInterface) {
 }
 // his typing at `typedAt` ends 💨 when its grace has passed, inside the grace it is kept as his last typing; whether
 // 💨 went off
-async function endAfkByTyping($: EngineInterface, typedAt: number) {
+export async function endAfkByTyping($: EngineInterface, typedAt: number) {
   try {
     if (!(await partsShown($))('stash.afk')) return false;
     const a = await awayOf($);

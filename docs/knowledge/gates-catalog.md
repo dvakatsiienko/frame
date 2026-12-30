@@ -31,10 +31,9 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 - **crew-contract**: a crew skill or rule names only the message tags the mods know, and asks no member for receipts or step lines
 - **fleet-hazards**: a new hazard note names what guards it
 - **lint-memory**: memory files stay within their size, 2 s
-- **code-size**: no code file grows past 1,200 lines without a `size:` line, or past its giant's cap; on a month's trial (`docs/test-drive/size-cap.md`)
+- **repo-rules**: the small tests that hold one rule over the whole repo pass, 0.6 s for all: a spawn has its timeout, node starts only where it is kept, no code file grows past 1,200 lines without a `size:` line or past its giant's cap (on a month's trial, `docs/test-drive/size-cap.md`), no x-mod-stash hooks file holds a module variable a quit does not give back; the list stands in `lefthook.yaml`, a commit of only pocket notes runs none
 - **shelf-ledger**: a new loose file or folder on the shelf's root, frame's root or `docs/` with no row in `shelf-ledger/table.ts`, or a commit that takes a row's reader away; it judges only what the commit changes
 - **mods-boots**: a mods test file starts no more hosts than its row in `boots.tsv`, a raised row stands on a logged tick of dima's (`home/.claude/plugin-x/mods/boots.ts`)
-- **stash-resets**: no x-mod-stash hooks file holds a module variable a quit does not give back (`script/lib/stash-resets.test.ts`)
 - **git-crypt-rename**: a moved secret file stays encrypted, 2 s
 - **speak-daemon-test** (bytes): speak's swift tests, the normalizer's golden cases and the argv parser, run on the mac where `swiftc` exists
 

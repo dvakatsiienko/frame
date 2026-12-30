@@ -14,7 +14,8 @@ import (
 // why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session or any other process in it, since a dev server
 // or a test run would lose its folder
 func (reads *laneReads) treeStay(e worktreeEntry, selves []string, mergedHead string) string {
-	reason := reads.treeStayBy(e, selves, func() string { return unsavedStay(e.path, e.branch, reads.main, mergedHead) })
+	dirt := func() string { return treeDirt(e.path, reads.main) }
+	reason := reads.treeStayBy(e, selves, dirt, func() string { return unsavedStay(e.path, e.branch, reads.main, mergedHead) })
 	if who := reads.sitting().butCallers().in(e.path); who != "" && !strings.Contains(reason, liveSessionStay) {
 		reason = strings.TrimPrefix(reason+", "+who, ", ")
 	}
@@ -42,12 +43,12 @@ func isFolderGone(tree string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-func (reads *laneReads) treeStayBy(e worktreeEntry, selves []string, workStay func() string) string {
+func (reads *laneReads) treeStayBy(e worktreeEntry, selves []string, dirt, workStay func() string) string {
 	if isFolderGone(e.path) {
 		return folderGoneStay
 	}
 	var reasons []string
-	for _, check := range reads.stayChecks(e, selves, workStay) {
+	for _, check := range reads.stayChecks(e, selves, dirt, workStay) {
 		if why := check.ask(); why != "" {
 			reasons = append(reasons, why)
 		}
@@ -56,8 +57,8 @@ func (reads *laneReads) treeStayBy(e worktreeEntry, selves []string, workStay fu
 }
 
 // stayChecks is every reason a standing tree may have, in the order they are said. workStay answers why the tree's commits hold it: a named
-// tree asks that they are saved, a swept one that they are merged
-func (reads *laneReads) stayChecks(e worktreeEntry, selves []string, workStay func() string) []stayCheck {
+// tree asks that they are saved, a swept one that they are merged; dirt answers which files hold it
+func (reads *laneReads) stayChecks(e worktreeEntry, selves []string, dirt, workStay func() string) []stayCheck {
 	when := func(is bool, why string) string {
 		if is {
 			return why
@@ -66,7 +67,7 @@ func (reads *laneReads) stayChecks(e worktreeEntry, selves []string, workStay fu
 	}
 	return []stayCheck{
 		{func() string { return when(slices.Contains(selves, resolved(e.path)), "x runs from it") }, costRead},
-		{func() string { return treeDirt(e.path, reads.main) }, costGit},
+		{dirt, costGit},
 		{func() string {
 			return when(holdsAFile(filepath.Join(e.path, ".scratch")), "holds a file in .scratch/")
 		}, costRead},
@@ -159,7 +160,7 @@ func treeDirt(tree, main string) string {
 	case !status:
 		reasons = append(reasons, "git status failed")
 	case len(changed) > 0:
-		reasons = append(reasons, "changes in "+strings.Join(changed, ", "))
+		reasons = append(reasons, changedStay+strings.Join(changed, ", "))
 	}
 	if len(held) > 0 {
 		reasons = append(reasons, ignoredStay+strings.Join(held, ", "))

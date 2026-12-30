@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -45,7 +46,7 @@ func newLandedWorld(t *testing.T) landedWorld {
 			return chunkStatesAnswer(call, w.states)
 		}
 		body, _ := json.Marshal(*w.body)
-		return `{"data":{"issue":{"id":"uuid-1","projectMilestone":` + *w.milestone + `,"description":` + string(body) + `,"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":` + *w.comments + `},"relations":{"nodes":` + *w.relations + `}}}}`
+		return `{"data":{"issue":{"id":"uuid-1","state":{"type":"` + cmp.Or(w.states[call.Variables["id"].(string)], "started") + `"},"projectMilestone":` + *w.milestone + `,"description":` + string(body) + `,"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":` + *w.comments + `},"relations":{"nodes":` + *w.relations + `}}}}`
 	})
 	return w
 }
