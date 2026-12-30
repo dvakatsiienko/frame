@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:12:33Z'
+updated_date: '2026-12-30T15:13:04Z'
 field_updated_at:
-  content: '2026-12-30T15:12:33.012Z'
+  content: '2026-12-30T15:13:04.571Z'
 labels:
   - s
 dependencies: []
@@ -176,4 +176,6 @@ PK-539:W72 (2026-12-30 17:04, dima): can you shape this operational mode for you
 PK-539:W73 (2026-12-30 17:04, dima): do you fully understand what we are currently doing and how, and my plans for this week, next week and the weeks after? ❓ Quickly pass through the previous two weeks, from where the 2x usage started, and tell if my description of the new mode aligns with what we were roughly doing. ❓ Ask about anything unclear, and propose a final memory update and the place for it. ❓
 
 PK-539:W74 (2026-12-30 17:12, dima, on the week mode in memory): go. The 85 to 90 % number is one that may change, on my side.
+
+PK-539:W75 (2026-12-30 17:13, dima): the mode can shift. Sometimes I may skip Monday or even Tuesday and start everyone on Wednesday, so the window moves. It works like this now simply because I have a lot of time; it is not set in stone. Don't be confused if I start you on Wednesday and skip Monday.
 <!-- SECTION:NOTES:END -->
