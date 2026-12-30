@@ -31,6 +31,7 @@
 
 ## asks — repeated until he verdicts them
 - **an ask stays in orbit until he approves, rejects or steers** («ask me infinitely until i approve/disapprove/steer»)
+- **a question typed with a tick is answered in words first**, then the work its tick started (dima, 2026-12-30: «why you skip my questions?»)
 - **a list inside an orbit ask one item per `-` line, always**
 - **an ask about outside state re-read the same turn** it is added or followed (a pr, ci, a session, a worktree)
 - **a close and a trash asked per target**, led by ⚠️ and naming it

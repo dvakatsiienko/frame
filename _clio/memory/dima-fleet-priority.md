@@ -25,9 +25,7 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## then
 
-- «We finish up with mod scope and finish Speak fully and then think about what we build next» (his o3, 3 Dec)
 - «in parallel, we finish up Herdr and at some point do the redesign for Herdr»
-- trophy-sys after the cv (dima, 10 Dec, on vellum: «later, cv website first, maybe after cv. or sys app goes after cv»)
 - next: «show & tell» (BYT-141), its steps in order (his o1, 25 Dec)
 
 ## parked
