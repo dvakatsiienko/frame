@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T12:37:06Z'
+updated_date: '2026-12-30T12:41:40Z'
 field_updated_at:
-  content: '2026-12-30T12:37:06.750Z'
+  content: '2026-12-30T12:41:40.425Z'
 labels:
   - s
 dependencies: []
@@ -101,4 +101,6 @@ PK-538:W45 (2026-12-30 14:34, dima, on the finish line and the silence until it'
 PK-538:W46 (2026-12-30 14:35, dima, on where his note is saved): where? ❓ Maybe place a fleet story about this? I think it's worth it. How to name it? ❓ Maybe «dima's micromanagement»?
 
 PK-538:W47 (2026-12-30 14:37, dima, on the brief): so in the new mode, after the memory updates, you'll have something similar, a detailed brief with instructions that lets you draw deeper, more detailed, unique and beautiful stuff, right? ❓ I'm still interested in how you'd place it: your own memory, your own skill, something global for every thread, or the designer's part? ❓
+
+PK-538:W48 (2026-12-30 14:41, dima, on where the short-ask way lives): it matters where this sits in the fleet's memory, since it affects the output a lot. It's an open question, resident memory or a skill. It's related to the designer but not unique to him: coders should reach this mode too. So maybe one global, universal skill that holds the «magic prompt» asking you for something bigger, extraordinary. If I ask codie for a beautiful mock-up, say of Speak v3 when I don't know what to start with, the first thing he codes should already be a very decent one. The designer flow is good now, but it applies there too: he should be flexible, able to draw something simple and spacious with a lot of breathing room, and something richly detailed; sometimes one is better, sometimes the other, it depends.
 <!-- SECTION:NOTES:END -->
