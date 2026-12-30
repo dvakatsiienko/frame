@@ -1,12 +1,13 @@
 ---
 id: PK-515
 title: 'wish: his CV refreshed on job sites by itself, Djinni first'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-25T10:35:35Z'
-updated_date: '2026-12-28T12:04:30Z'
+updated_date: '2026-12-30T10:40:12Z'
 field_updated_at:
-  content: '2026-12-28T12:04:30.293Z'
+  status: '2026-12-30T10:40:03.461Z'
+  content: '2026-12-30T10:40:12.629Z'
 labels:
   - s
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 13000
 workflow_history:
   - at: '2026-12-25T10:35:37Z'
     status: open
+  - at: '2026-12-30T10:40:03Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -36,4 +40,9 @@ probe, 28 Dec 14:1x, read only: Djinni has one «+ Upload CV» button on his acc
 PK-515:W3 (2026-12-28 14:13, dima): my CV changed rarely before, but now it changes pretty often. I wouldn't discard the automation idea fully. Maybe instead of true automation, keep a list of places where my CV is uploaded; each time I refresh it, you point me to the places to refresh, or do it yourself. Lookout is a good place, plus a habit.
 
 corrected 28 Dec 14:3x: the CV changes often now (W3), so the list of places and its habit stand in ~/projects/lookout/cv/places.md; the automation stays open; the first upload waits for the CV name
+
+ticket: BYT-36
+close: W1 to W3 moved to BYT-36 (W156 to W158); the list of places and its habit stand in ~/projects/lookout/cv/places.md; every place refreshed 28 Dec
+
+close: PK-515:W1–W3 moved to BYT-36
 <!-- SECTION:NOTES:END -->
