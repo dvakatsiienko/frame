@@ -355,3 +355,4 @@ Ticket: none
 - 2026-12-30 12:17, main, since 05:01, medium · ~219k tokens · 1 high (real), 2 medium (real), 1 low · 3 of 3 acted: the shift skill still told AFK by the clock apart from his own press
 - 2026-12-30 13:23, main, since 12:13, medium · ~253k tokens · 1 high (real), 2 medium (real), 2 low · 3 of 3 acted: the last read's fix was in the repo but never in the installed plugin
 - 2026-12-30 15:17, main, since 13:18, medium · ~179k tokens · 0 high, 7 medium (real), 3 low · 7 of 7 acted: a close left out the facts against it, a ticket still said red where dima heard warn
+- 2026-12-30 16:53, main, since 15:13, medium · ~238k tokens · 2 high (real), 3 medium (real), 4 low · 5 of 5 acted: «no chore waits» told to dima while a net was red, a ticket closed over a cleaner that only lists
