@@ -105,18 +105,22 @@ func saveChanges(main, tree string, changed []string) (saved treeCopy, err error
 		return treeCopy{}, err
 	}
 	defer os.RemoveAll(scratch)
-	if saved.holds, err = treeOnDisk(tree, scratch); err != nil {
+	made := storeIn(tree, scratch, "made")
+	if saved.holds, err = made.treeOnDisk(); err != nil {
 		return treeCopy{}, err
 	}
-	files, err := filesChanged(tree, saved.holds)
+	files, err := rawFiles(made.git("diff-tree", "-r", "--raw", "-z", "--no-renames", "HEAD", saved.holds))
 	if err != nil {
 		return treeCopy{}, err
 	}
-	if err := isWhole(changed, files); err != nil {
-		return treeCopy{}, err
-	}
-	if err := isStagedInIt(tree, saved.holds); err != nil {
-		return treeCopy{}, err
+	for _, isHeld := range []func() error{
+		func() error { return isWhole(changed, files) },
+		func() error { return made.isStagedIn(saved.holds) },
+		func() error { return isPlainlyWritten(tree, files) },
+	} {
+		if err := isHeld(); err != nil {
+			return treeCopy{}, err
+		}
 	}
 	head, err := mustGitIn(tree, "rev-parse", "rev-parse", "HEAD")
 	if err != nil {
@@ -124,19 +128,23 @@ func saveChanges(main, tree string, changed []string) (saved treeCopy, err error
 	}
 	name := filepath.Base(main) + "-" + filepath.Base(tree) + "-" + clock().UTC().Format("20060102-150405")
 	patch := filepath.Join(scratch, "patch")
-	if _, err := mustGitIn(tree, "diff-tree", "diff-tree", "-p", "-r", "--binary", "--full-index", "--no-renames", "--no-ext-diff", "--no-textconv",
-		"--src-prefix=a/", "--dst-prefix=b/", "--output="+patch, head, saved.holds); err != nil {
-		return treeCopy{}, err
+	if got, _ := made.git("diff-tree", "-p", "-r", "--binary", "--full-index", "--no-renames", "--no-ext-diff", "--no-textconv",
+		"--src-prefix=a/", "--dst-prefix=b/", "--output="+patch, head, saved.holds); !got.ok {
+		return treeCopy{}, errors.New("git diff-tree: " + got.log)
 	}
 	body, err := os.ReadFile(patch)
 	if err != nil {
 		return treeCopy{}, err
 	}
 	saved.path = filepath.Join(copiesDir(), name+".patch")
-	if err := errors.Join(os.MkdirAll(copiesDir(), 0o700), writeNew(saved.path, copyHead(tree, head, saved.path)+string(body))); err != nil {
+	if err := os.MkdirAll(copiesDir(), 0o700); err != nil {
 		return treeCopy{}, err
 	}
-	if err := isProven(tree, scratch, saved, files); err != nil {
+	if err := writeNew(saved.path, copyHead(tree, head, saved.path)+string(body)); err != nil {
+		return treeCopy{}, err
+	}
+	// a store of its own, or git would take a file's bytes from the first one and never read them from the patch
+	if err := storeIn(tree, scratch, "proof").isProven(saved, files); err != nil {
 		return treeCopy{}, errors.Join(err, os.Remove(saved.path))
 	}
 	// a squash leaves the commit on no branch, and git's gc would take the ground the patch stands on
@@ -148,6 +156,24 @@ func saveChanges(main, tree string, changed []string) (saved treeCopy, err error
 	return saved, nil
 }
 
+// gitStore is an index and an object store beside the tree's own, which it only reads
+type gitStore struct {
+	tree string
+	env  []string
+}
+
+func storeIn(tree, scratch, name string) gitStore {
+	at := filepath.Join(scratch, name)
+	env := []string{"GIT_INDEX_FILE=" + at + ".index", "GIT_OBJECT_DIRECTORY=" + at}
+	for _, objects := range gitPaths(tree, "objects") {
+		env = append(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+objects)
+	}
+	_ = os.Mkdir(at, 0o700)
+	return gitStore{tree, env}
+}
+
+func (s gitStore) git(args ...string) (result, error) { return run(s.tree, s.env, "", "git", args...) }
+
 // git skips every line before the first diff
 func copyHead(tree, head, path string) string {
 	return "x saved the uncommitted changes of " + home(tree) + " before it removed the tree.\n" +
@@ -155,33 +181,68 @@ func copyHead(tree, head, path string) string {
 		"  git apply --index --whitespace=nowarn " + quote(path) + "\n\n"
 }
 
-// what a patch can't carry: a merge half done, or files a sparse checkout left out, which would read as deleted
+// what a patch can't carry: a merge half done, its other sides in the index alone, or files a sparse checkout left out, which would
+// read as deleted
 func uncopiable(tree string) string {
-	if slices.ContainsFunc(gitPaths(tree, "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"), exists) {
+	sparse, _ := gitIn(tree, "config", "--bool", "core.sparseCheckout")
+	unmerged, _ := gitIn(tree, "ls-files", "-u")
+	switch {
+	case slices.ContainsFunc(gitPaths(tree, "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"), exists):
 		return "a merge, a cherry-pick or a revert is half done in it"
-	}
-	if sparse, _ := gitIn(tree, "config", "--bool", "core.sparseCheckout"); sparse.out == "true" {
+	case !unmerged.ok || unmerged.out != "":
+		return "a file in it is unmerged"
+	case sparse.out == "true":
 		return "its checkout is sparse"
 	}
 	return ""
 }
 
-// git would drop the \r of a line end where the config says so, and the copy keeps every byte
-var asIs = []string{"-c", "core.autocrlf=false"}
-
-// treeOnDisk is the git tree of all that stands on disk but the ignored files, read through an index of its own, so neither a stale date nor a
-// flag that hides an edit counts, and the tree's own index stays as it is
-func treeOnDisk(tree, scratch string) (string, error) {
-	index := []string{"GIT_INDEX_FILE=" + filepath.Join(scratch, "snapshot")}
-	defer os.Remove(filepath.Join(scratch, "snapshot"))
-	return indexTree(tree, index, []string{"-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", asIs[0], asIs[1], "add", "-A", "."})
+// a repo inside the tree goes with it, its commits and stashes too, and git names it neither in a folder it tracks nor, under
+// --force, as a submodule
+func repoInside(tree string) string {
+	for _, modules := range gitPaths(tree, "modules") {
+		if exists(modules) {
+			return "a submodule keeps its repo in it"
+		}
+	}
+	inside := ""
+	err := filepath.WalkDir(tree, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		at := filepath.Dir(path)
+		switch {
+		case entry.Name() == ".git" && at != tree:
+			inside, _ = filepath.Rel(tree, at)
+			return filepath.SkipAll
+		case entry.IsDir() && installed.MatchString(entry.Name()+"/"):
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	if err != nil {
+		return "its folders did not read"
+	}
+	if inside != "" {
+		return inside + " is a repo of its own"
+	}
+	return ""
 }
 
-// indexTree starts an index at the tree's commit, runs one git call on it and answers the git tree it holds
-func indexTree(tree string, index, change []string) (string, error) {
+// git would drop the \r of a line end where the config says so, and the copy keeps every byte
+const asIs = "core.autocrlf=false"
+
+// treeOnDisk is the git tree of all that stands on disk but the ignored files, read through an index that starts empty, so neither a
+// stale date nor a flag that hides an edit counts
+func (s gitStore) treeOnDisk() (string, error) {
+	return s.after("-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", asIs, "add", "-A", ".")
+}
+
+// after starts the index at the tree's commit, runs one git call on it and answers the git tree it holds
+func (s gitStore) after(change ...string) (string, error) {
 	var got result
 	for _, args := range [][]string{{"read-tree", "HEAD"}, change, {"write-tree"}} {
-		if got, _ = run(tree, index, "", "git", args...); !got.ok {
+		if got, _ = s.git(args...); !got.ok {
 			return "", errors.New("git " + strings.Join(args, " ") + ": " + oneLine(got.log))
 		}
 	}
@@ -193,12 +254,7 @@ type changedFile struct{ path, mode string }
 const (
 	modeGone = "000000"
 	modeLink = "120000"
-	modeRepo = "160000"
 )
-
-func filesChanged(tree, holds string) (files []changedFile, err error) {
-	return rawFiles(gitIn(tree, "diff-tree", "-r", "--raw", "-z", "--no-renames", "HEAD", holds))
-}
 
 // git's raw diff, `:<mode> <mode> <sha> <sha> <status>` and a path in turn; the mode is the later side's
 func rawFiles(got result, err error) (files []changedFile, _ error) {
@@ -212,7 +268,7 @@ func rawFiles(got result, err error) (files []changedFile, _ error) {
 	return files, nil
 }
 
-// each path git status calls changed must be in the patch, and no repo of its own, which git keeps as a bare commit id
+// each path git status calls changed must be in the patch
 func isWhole(changed []string, files []changedFile) error {
 	for _, path := range changed {
 		if !slices.ContainsFunc(files, func(f changedFile) bool {
@@ -221,21 +277,35 @@ func isWhole(changed []string, files []changedFile) error {
 			return errors.New("the copy would lack " + path)
 		}
 	}
+	return nil
+}
+
+// a filter may keep the bytes outside git, as lfs does, and new attributes change how git writes a file back
+func isPlainlyWritten(tree string, files []changedFile) error {
 	for _, file := range files {
-		if file.mode == modeRepo {
-			return errors.New(file.path + " is a repo of its own")
+		if filepath.Base(file.path) == ".gitattributes" {
+			return errors.New(file.path + " changes how git writes files")
+		}
+		said, err := gitIn(tree, "check-attr", "-z", "filter", "--", file.path)
+		fields := strings.Split(said.out, "\x00")
+		if err != nil || len(fields) < 3 || !slices.Contains([]string{"unspecified", "unset", "git-crypt"}, fields[2]) {
+			return errors.New(file.path + " goes through a filter that is not git-crypt's")
 		}
 	}
 	return nil
 }
 
 // what was staged one way and then edited another stands in the index alone, and goes with it
-func isStagedInIt(tree, holds string) error {
-	staged, err := rawFiles(gitIn(tree, "diff-index", "--cached", "--raw", "-z", "--no-renames", "HEAD"))
+func (s gitStore) isStagedIn(holds string) error {
+	against := func(tree string) ([]changedFile, error) {
+		// the tree's own index, over the store that has the copy's files
+		return rawFiles(run(s.tree, s.env[1:], "", "git", "diff-index", "--cached", "--raw", "-z", "--no-renames", tree))
+	}
+	staged, err := against("HEAD")
 	if err != nil {
 		return err
 	}
-	unlike, err := rawFiles(gitIn(tree, "diff-index", "--cached", "--raw", "-z", "--no-renames", holds))
+	unlike, err := against(holds)
 	if err != nil {
 		return err
 	}
@@ -247,9 +317,8 @@ func isStagedInIt(tree, holds string) error {
 	return nil
 }
 
-func isProven(tree, scratch string, saved treeCopy, files []changedFile) error {
-	index := []string{"GIT_INDEX_FILE=" + filepath.Join(scratch, "proof")}
-	back, err := indexTree(tree, index, []string{"apply", "--cached", "--whitespace=nowarn", saved.path})
+func (s gitStore) isProven(saved treeCopy, files []changedFile) error {
+	back, err := s.after("apply", "--cached", "--whitespace=nowarn", saved.path)
 	if err != nil {
 		return err
 	}
@@ -257,7 +326,7 @@ func isProven(tree, scratch string, saved treeCopy, files []changedFile) error {
 		return errors.New("applied back it gives other files")
 	}
 	for _, file := range files {
-		if err := isAsOnDisk(tree, back, file); err != nil {
+		if err := s.isAsOnDisk(back, file); err != nil {
 			return err
 		}
 	}
@@ -265,24 +334,23 @@ func isProven(tree, scratch string, saved treeCopy, files []changedFile) error {
 }
 
 // git writes a file through its filters, git-crypt's among them, so the bytes it would write are what is compared
-func isAsOnDisk(tree, holds string, file changedFile) error {
-	path := filepath.Join(tree, file.path)
-	switch file.mode {
-	case modeGone:
+func (s gitStore) isAsOnDisk(holds string, file changedFile) error {
+	path := filepath.Join(s.tree, file.path)
+	if file.mode == modeGone {
 		if _, err := os.Lstat(path); err == nil {
 			return errors.New(file.path + " stands on disk and not in the copy")
 		}
 		return nil
-	case modeLink:
-		target, err := os.Readlink(path)
-		held, heldErr := exactGit(tree, "cat-file", "blob", holds+":"+file.path)
-		if err != nil || heldErr != nil || string(held) != target {
-			return errors.New(file.path + " comes back another link")
-		}
-		return nil
 	}
-	onDisk, err := os.ReadFile(path)
-	held, heldErr := exactGit(tree, asIs[0], asIs[1], "cat-file", "--filters", holds+":"+file.path)
+	read, how := os.ReadFile, "--filters"
+	if file.mode == modeLink {
+		read, how = func(path string) ([]byte, error) {
+			target, err := os.Readlink(path)
+			return []byte(target), err
+		}, "blob"
+	}
+	onDisk, err := read(path)
+	held, heldErr := s.exact("-c", asIs, "cat-file", how, holds+":"+file.path)
 	if err != nil || heldErr != nil || !bytes.Equal(held, onDisk) {
 		return errors.New(file.path + " comes back with other bytes")
 	}
@@ -290,9 +358,9 @@ func isAsOnDisk(tree, holds string, file changedFile) error {
 }
 
 // run trims what a program prints, and here every byte counts
-func exactGit(dir string, args ...string) ([]byte, error) {
+func (s gitStore) exact(args ...string) ([]byte, error) {
 	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
+	cmd.Dir, cmd.Env = s.tree, append(os.Environ(), s.env...)
 	return cmd.Output()
 }
 
@@ -312,7 +380,7 @@ func (saved treeCopy) isStill(tree string) bool {
 		return false
 	}
 	defer os.RemoveAll(scratch)
-	now, err := treeOnDisk(tree, scratch)
+	now, err := storeIn(tree, scratch, "now").treeOnDisk()
 	return err == nil && now == saved.holds
 }
 
@@ -349,6 +417,10 @@ func (saved treeCopy) note() string {
 		return ""
 	}
 	return savedIn + home(saved.path)
+}
+
+func withCopy(lines []string) []string {
+	return slices.DeleteFunc(lines, func(line string) bool { return !strings.Contains(line, savedIn) })
 }
 
 func changesNote(tree string) string {

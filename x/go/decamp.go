@@ -75,6 +75,9 @@ func hooksHome(main, tree string) (string, error) {
 // a door whose read lets a changed tree go, the sweep's alone, has the changes in a proven copy first (tree_copy.go).
 // said is what went to the Trash and where the copy stands, for the door's own line
 func removeTree(main, tree string, stays func() string) (said string, err error) {
+	if why := repoInside(tree); why != "" {
+		return "", &Fail{Refused: true, Msg: why, Next: settledThenDecamp(tree, why)}
+	}
 	_, changed, ignored := treeStatus(tree)
 	copied, err := copyBefore(main, tree, changed, stays)
 	if err != nil {

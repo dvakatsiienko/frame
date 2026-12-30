@@ -196,6 +196,10 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	}
 	kept, saved, err := decampPlanned(r, plan)
 	if err != nil {
+		// a tree that went before the failure is named nowhere else
+		if fail, isFail := errors.AsType[*Fail](err); isFail {
+			fail.Msg = strings.Join(append([]string{fail.Msg}, withCopy(saved)...), "\n")
+		}
 		return nil, err
 	}
 	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
@@ -212,10 +216,8 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		extra = append(extra, landedLine{name: "sweep", ok: true, detail: strings.Join(held, "; ")})
 	}
 	going, _ := swept.split("gone")
-	for _, line := range slices.Concat(saved, going) {
-		if strings.Contains(line, savedIn) {
-			extra = append(extra, landedLine{name: "copy", ok: true, detail: line})
-		}
+	for _, line := range withCopy(slices.Concat(saved, going)) {
+		extra = append(extra, landedLine{name: "copy", ok: true, detail: line})
 	}
 	if left != "" {
 		extra = append(extra, landedLine{name: "unread", ok: true, detail: left})

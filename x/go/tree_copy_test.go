@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -19,11 +20,12 @@ func TestDecampSweepSavesWhatALandedLaneLeftAndTakesItsTree(t *testing.T) {
 	t.Parallel()
 	main := repo(t)
 	write(t, filepath.Join(main, ".gitignore"), ".claude/\n.scratch/\n*.log\n")
-	// veil stands in for git-crypt; lossy gives back other bytes than it took
-	write(t, filepath.Join(main, ".gitattributes"), "*.key filter=veil\n*.lossy filter=lossy\n")
+	// tr stands in for git-crypt, and gives a 9 back as an 8
+	write(t, filepath.Join(main, ".gitattributes"), "*.key filter=git-crypt\n*.psd filter=lfs\n")
+	write(t, filepath.Join(main, "kept/a.txt"), "a\n")
 	for name, value := range map[string]string{
-		"filter.veil.clean": "tr a-z n-za-m", "filter.veil.smudge": "tr a-z n-za-m", "filter.veil.required": "true",
-		"filter.lossy.clean": "cat", "filter.lossy.smudge": "tr a b", "diff.noprefix": "true", "apply.whitespace": "fix",
+		"filter.git-crypt.clean": "tr a-z n-za-m", "filter.git-crypt.smudge": "tr a-z9 n-za-m8", "filter.git-crypt.required": "true",
+		"diff.noprefix": "true", "apply.whitespace": "fix",
 	} {
 		gitT(t, main, "config", name, value)
 	}
@@ -98,8 +100,34 @@ func TestDecampSweepSavesWhatALandedLaneLeftAndTakesItsTree(t *testing.T) {
 			gitT(t, tree, "init", "-q", "inner")
 			gitT(t, filepath.Join(tree, "inner"), "add", "his.txt")
 			gitT(t, filepath.Join(tree, "inner"), "commit", "-q", "-m", "his")
-		}): "changes in inner/, and no copy holds them whole: inner is a repo of its own",
-		lane("FRM-1-lossy", func(tree string) { write(t, filepath.Join(tree, "x.lossy"), "aaa\n") }): "changes in x.lossy, and no copy holds them whole: x.lossy comes back with other bytes",
+		}): "inner is a repo of its own",
+		lane("FRM-1-lossy", func(tree string) { write(t, filepath.Join(tree, "x.key"), "9\n") }): "changes in x.key, and no copy holds them whole: x.key comes back with other bytes",
+		lane("FRM-1-tracked-repo", func(tree string) {
+			edit(tree)
+			gitT(t, tree, "init", "-q", "kept")
+		}): "kept is a repo of its own",
+		lane("FRM-1-submodule", func(tree string) {
+			edit(tree)
+			write(t, filepath.Join(gitDirOf(t, tree), "modules/his/HEAD"), "ref: refs/heads/main\n")
+		}): "a submodule keeps its repo in it",
+		lane("FRM-1-lfs", func(tree string) { write(t, filepath.Join(tree, "art.psd"), "art\n") }):                              "changes in art.psd, and no copy holds them whole: art.psd goes through a filter that is not git-crypt's",
+		lane("FRM-1-attributes", func(tree string) { write(t, filepath.Join(tree, "new/.gitattributes"), "*.txt eol=crlf\n") }): "changes in new/, and no copy holds them whole: new/.gitattributes changes how git writes files",
+		lane("FRM-1-unsettled", func(tree string) {
+			sides := ""
+			for i, side := range []string{"base\n", "ours\n", "theirs\n"} {
+				file := filepath.Join(t.TempDir(), "side")
+				write(t, file, side)
+				sides += "100644 " + gitT(t, tree, "hash-object", "-w", file) + " " + strconv.Itoa(i+1) + "\tedited.txt\n"
+			}
+			file := filepath.Join(t.TempDir(), "sides")
+			write(t, file, "0 0000000000000000000000000000000000000000\tedited.txt\n"+sides)
+			sh := exec.Command("sh", "-c", "git update-index --index-info < "+file)
+			sh.Dir, sh.Env = tree, cleanEnv()
+			if out, err := sh.CombinedOutput(); err != nil {
+				t.Fatalf("%v %s", err, out)
+			}
+			edit(tree)
+		}): "changes in edited.txt, and no copy holds them whole: a file in it is unmerged",
 		lane("FRM-1-picking", func(tree string) {
 			edit(tree)
 			write(t, filepath.Join(gitDirOf(t, tree), "MERGE_HEAD"), gitT(t, tree, "rev-parse", "HEAD")+"\n")
