@@ -353,3 +353,4 @@ Ticket: none
 - 2026-12-30 03:29, main, one piece before its merge (vellum 5a, both words read), medium · ~226k tokens · 0 high, 0 medium, 4 low · 4 sent to the lane, two of them due before the switch
 - 2026-12-30 05:05, main, since 03:14, medium · ~211k tokens · 1 high (real), 3 medium (real), 4 low · 4 of 4 acted: a trial's breaks counted over the wrong days made it look better, on dima's own news list
 - 2026-12-30 12:17, main, since 05:01, medium · ~219k tokens · 1 high (real), 2 medium (real), 1 low · 3 of 3 acted: the shift skill still told AFK by the clock apart from his own press
+- 2026-12-30 13:23, main, since 12:13, medium · ~253k tokens · 1 high (real), 2 medium (real), 2 low · 3 of 3 acted: the last read's fix was in the repo but never in the installed plugin
