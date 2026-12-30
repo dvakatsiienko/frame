@@ -192,7 +192,8 @@ export function crowCard(t) {
           v_flex()
             .id('crow-card')
             .w_full()
-            .max_h(height)
+            // herdr scrolls inside a set height alone: under a greatest one it draws the words whole and only cuts them
+            .map((el) => (isCut ? el.h(height) : el.max_h(height)))
             .overflow_y_scrollbar()
             .rounded(RADIUS)
             .border_1()
