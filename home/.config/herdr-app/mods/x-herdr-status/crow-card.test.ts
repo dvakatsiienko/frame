@@ -65,6 +65,7 @@ test.each([
     expect(card.value(isCut ? 'h' : 'max_h')).toBe(spec.props.height);
     const tips = byId(drawn, 'crow-card-tips');
     expect(tips.has('overflow_y_scrollbar')).toBe(isCut);
+    expect(tips.has('h_full')).toBe(isCut);
     // an edge or a ground of the scroll box itself would move with the words
     expect(tips.has('border_1') || tips.has('bg')).toBe(false);
     const fade = all(drawn).find((el) => el.id === 'crow-card-more');
