@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-30T14:29:40Z'
+updated_date: '2026-12-30T14:33:11Z'
 field_updated_at:
-  content: '2026-12-30T14:29:40.384Z'
+  content: '2026-12-30T14:33:11.579Z'
 labels:
   - s
   - clio-main
@@ -35,7 +35,8 @@ Answered 2026-12-22T06:02:52Z
 - [ ] #1 f302 speak's next lane: speed first, then the word lit in the app; its spec, then his yes, FRM-282 — with: dima
 - [ ] #2 f304 the 24/7 line on his CV: shape its words together, BYT-36, when he is fresh — with: dima
 - [ ] #3 f325 the big monitor under AFK: dark, then as bright as before, read by my watch — waits for: his AFK — parked: 2026-12-30
-- [ ] #4 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
+- [ ] #4 f326 Speak: where a word stands in Chrome, Obsidian, Linear, read only (FRM-282) — waits for: his AFK — parked: 2026-12-30
+- [ ] #5 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
 <!-- AC:END -->
 
 ## Implementation Notes

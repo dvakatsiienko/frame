@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T14:28:39Z'
+updated_date: '2026-12-30T14:34:08Z'
 field_updated_at:
-  content: '2026-12-30T14:28:39.500Z'
+  content: '2026-12-30T14:34:08.336Z'
 labels:
   - s
 dependencies: []
@@ -150,4 +150,6 @@ PK-539:W62 (2026-12-30 16:25, dima): Why did another AFK miss happen? ❓ All of
 PK-539:W63 (2026-12-30 16:25, dima, on vellum's two finds, how to colour a box and that it holds more text): tell me to look myself when we app-tour vellum.
 
 PK-539:W64 (2026-12-30 16:25, dima): the CV app's names: let's grill tomorrow, when I drop my CV text steer at the next boot. The 24/7 line the same: solve everything CV at once, one thing at a time. GTA IV's picture settings: ? ❓ (nothing to pick)
+
+Speak split 30 Dec 16:45: PK-539:W21 to W27, W30 to W32 stand in FRM-282 (W101 to W110), W20, W28, W29 in FRM-668 (W44 to W46); part one printed to dima
 <!-- SECTION:NOTES:END -->
