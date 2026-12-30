@@ -21,6 +21,8 @@ const GUTTER = 18;
 const GUTTER_GAP = 14;
 /** the room herdr's editor keeps before its words, px */
 const EDITOR_INSET = 6;
+/** the rows herdr's editor leaves empty under its last line, half its own height at least: what it scrolls over */
+const EDITOR_EMPTY_ROWS = 3;
 /** the board's head, px */
 const HEAD = 34;
 /** editors kept at once: a long thread's oldest blocks let theirs go */
@@ -36,6 +38,9 @@ const INK_KINDS = [
   'type',
   'variable',
 ];
+/** a height that holds the editor's lines and its empty rows, so it has nothing to scroll down to and draws no bar @param {number} lines px */
+const editorHeight = (lines) =>
+  Math.max(lines * 2, lines + EDITOR_EMPTY_ROWS * CODE_LINE);
 const SHELLS = new Set([ '', 'sh', 'bash', 'zsh', 'shell', 'console' ]);
 
 /** @typedef {{ start: number, end: number, color: Theme['dim'] }} Paint a ground behind words, by place in the block's text */
@@ -266,10 +271,12 @@ export function createCodeBlocks() {
               .map((el) =>
                 !isPlain && ready
                   ? el.child(
-                      // herdr's editor sets its words 6 px in: drawn back to the board's column
+                      // herdr's editor sets its words 6 px in: drawn back to the board's column; the box cuts its empty rows
                       div()
+                        .flex_none()
                         .ml(-EDITOR_INSET)
-                        .size_full()
+                        .w_full()
+                        .h(editorHeight(height))
                         .child(Editor.new(ready.state).size_full()),
                     )
                   : el.children(

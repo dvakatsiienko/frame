@@ -68,3 +68,20 @@ test('an unmarked block gets its editor one prepare later, and its row stamp mov
   expect(code.stampOf('r1')).toBe(1);
   expect(hasEditor(code.view(block, 'r1-0', t, drawn))).toBe(true);
 });
+
+// his shot of 30 Dec: herdr's editor scrolls over half its height or three rows of nothing, whichever is more
+test.each([ 1, 2, 5, 40 ])(
+  'a block of %i lines leaves its editor nothing to scroll down to',
+  (lines) => {
+    const code = createCodeBlocks();
+    const many = { lang: 'js', text: Array(lines).fill('a').join('\n') };
+    const drawn = { isPlain: false, paints: [] };
+    code.view(many, 'r1-0', t, drawn);
+    code.prepare(cx);
+    const holder = all(code.view(many, 'r1-0', t, drawn)).find((d) =>
+      d.children.some((kid) => kid.made[ 0 ] === 'editor'),
+    );
+    const tall = holder?.value('h') as number;
+    expect(lines * 20 + Math.max(tall / 2, 3 * 20)).toBeLessThanOrEqual(tall);
+  },
+);
