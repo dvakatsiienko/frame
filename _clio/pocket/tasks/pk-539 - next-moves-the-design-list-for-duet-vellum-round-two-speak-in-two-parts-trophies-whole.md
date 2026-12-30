@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T16:17:36Z'
+updated_date: '2026-12-30T16:17:53Z'
 field_updated_at:
-  content: '2026-12-30T16:17:36.049Z'
+  content: '2026-12-30T16:17:53.655Z'
 labels:
   - s
 dependencies: []
@@ -206,4 +206,16 @@ PK-539:W92 (2026-12-30 18:05, dima, on commits by the guard): a guard is an opti
 PK-539:W93 (2026-12-30 18:10, dima, on the lid test): I thought the closed lid would put the entire system to sleep, but with an external monitor connected the Mac just folds its own display, keeps the Alienware as the output and keeps working. So no action is needed, I can close the lid any time and it just works? ❓
 
 PK-539:W94 (2026-12-30 18:17, dima, on the lid closed while the Alienware is dark): this one can be tested: next time I leave you overnight, before I go to sleep, I will close the lid and we see what happens then.
+
+PK-539:W76 (2026-12-30 17:22, dima): the weekly resets on Monday at 6:00, and to start everything I have to wake up and boot you with a boot skill and your handoff. What I want: we prep everything you need to run alone for at least 6 or 12 hours beforehand, and on Monday I just press summon and you do everything yourself right away. This is the mode I want eventually.
+
+PK-539:W77 (2026-12-30 17:22, dima): is there a simpler way, some kind of scheduled mode? ❓ For example: on Friday we plan everything, fully shape the plan and seal it, and you set a schedule that invokes you by itself on Monday around 6:02, once the weekly resets. While I sleep you start on the pre-agreed plan, and I check in around 11 or 12, since I usually wake up around noon. Can it work like this? ❓
+
+PK-539:W78 (2026-12-30 17:22, dima): set it to 90 % then: an easier number for you to target, and no surprise stop at 85 % when you could go to 90 %.
+
+PK-539:W79 (2026-12-30 17:22, dima): I often ask about a graceful finish. In these 24/7 modes, when you aim at 90 % of the weekly, the stop is graceful: instead of stopping a lane right on 90 % mid-task or mid-slice, you let it finish a meaningful part and then stop. I allow a slight drift in some cases, to 91 or 92 % or something like this: the meaningful part finishes first.
+
+PK-539:W80 (2026-12-30 17:22, dima): I find myself repeating this part too. How do we have a global memory line for you, so you always prefer this strategy? ❓ It applies always: when I ask you to wind down, or when I leave you overnight in your autopilot mode. ❓
+
+PK-539:W81 (2026-12-30 17:22, dima): I feel that you often skip my questions. I asked in orbit a lot about why the auto cleaning parts are skipped, because I thought we have all the tools to keep stuff cleaned up, but I don't see your answers. Why do you skip my questions? ❓
 <!-- SECTION:NOTES:END -->
