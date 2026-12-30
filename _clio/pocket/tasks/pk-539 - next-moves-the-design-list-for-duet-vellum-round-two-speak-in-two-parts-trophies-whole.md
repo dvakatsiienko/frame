@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:41:35Z'
+updated_date: '2026-12-30T15:45:25Z'
 field_updated_at:
-  content: '2026-12-30T15:41:35.139Z'
+  content: '2026-12-30T15:45:25.184Z'
 labels:
   - s
 dependencies: []
@@ -194,4 +194,6 @@ PK-539:W86 (2026-12-30 17:32, dima): are there any other unobvious parts that ca
 PK-539:W87 (2026-12-30 17:37, dima): what happens currently when I close the lid of my laptop? ❓ Will it stop everyone if I do it right now, or will you be alive? ❓ I never tried it.
 
 PK-539:W88 (2026-12-30 17:41, dima, on the closed lid): let's probe it once you finish everything and I am about to stop you, which is soon: I will close the lid and we do the test. I think a closed lid shouldn't stop everyone, and I think it's easy to fix: I saw a lot of tools that solved it. But let's see how it works now.
+
+PK-539:W89 (2026-12-30 17:45, dima, on the lid test): ideally you are mid-turn when I do it, so when you are ready, prepare something that simulates you mid-turn, and we measure how it works when I close the lid. Tell when ready.
 <!-- SECTION:NOTES:END -->
