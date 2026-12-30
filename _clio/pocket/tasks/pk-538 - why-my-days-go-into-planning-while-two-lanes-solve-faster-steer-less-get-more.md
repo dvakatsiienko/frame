@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T12:35:49Z'
+updated_date: '2026-12-30T12:37:06Z'
 field_updated_at:
-  content: '2026-12-30T12:35:49.954Z'
+  content: '2026-12-30T12:37:06.750Z'
 labels:
   - s
 dependencies: []
@@ -99,4 +99,6 @@ PK-538:W44 (2026-12-30 14:32, dima, o5 steer): well yes, B is more interesting o
 PK-538:W45 (2026-12-30 14:34, dima, on the finish line and the silence until it's done): how would it fit into our flow? ❓
 
 PK-538:W46 (2026-12-30 14:35, dima, on where his note is saved): where? ❓ Maybe place a fleet story about this? I think it's worth it. How to name it? ❓ Maybe «dima's micromanagement»?
+
+PK-538:W47 (2026-12-30 14:37, dima, on the brief): so in the new mode, after the memory updates, you'll have something similar, a detailed brief with instructions that lets you draw deeper, more detailed, unique and beautiful stuff, right? ❓ I'm still interested in how you'd place it: your own memory, your own skill, something global for every thread, or the designer's part? ❓
 <!-- SECTION:NOTES:END -->
