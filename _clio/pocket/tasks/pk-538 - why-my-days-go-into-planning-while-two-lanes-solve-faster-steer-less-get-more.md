@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T12:34:17Z'
+updated_date: '2026-12-30T12:35:49Z'
 field_updated_at:
-  content: '2026-12-30T12:34:17.131Z'
+  content: '2026-12-30T12:35:49.954Z'
 labels:
   - s
 dependencies: []
@@ -97,4 +97,6 @@ PK-538:W43 (2026-12-30 14:32, dima, o6 steer): how, via resident memory or a ski
 PK-538:W44 (2026-12-30 14:32, dima, o5 steer): well yes, B is more interesting overall.
 
 PK-538:W45 (2026-12-30 14:34, dima, on the finish line and the silence until it's done): how would it fit into our flow? ❓
+
+PK-538:W46 (2026-12-30 14:35, dima, on where his note is saved): where? ❓ Maybe place a fleet story about this? I think it's worth it. How to name it? ❓ Maybe «dima's micromanagement»?
 <!-- SECTION:NOTES:END -->
