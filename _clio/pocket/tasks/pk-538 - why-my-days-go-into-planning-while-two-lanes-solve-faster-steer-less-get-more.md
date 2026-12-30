@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T08:49:32Z'
+updated_date: '2026-12-30T08:50:05Z'
 field_updated_at:
-  content: '2026-12-30T08:49:32.135Z'
+  content: '2026-12-30T08:50:05.221Z'
 labels:
   - s
 dependencies: []
@@ -34,4 +34,6 @@ raw drop (2026-12-29 inbox, dima): solve: why i spent nearly all day steering yo
 raw drop (2026-12-29 inbox, dima): how to less micromanage and improve output?
 
 found 30 Dec 10:50: added to the inbox after the 28 Dec prep (11:18), first read 29 Dec, stood unmarked under PK-528; no home and no answer in the stores searched (pocket, grooms, prompts, docs, recipes, the linear word search)
+
+correction: the drop joined the inbox after the 28 Dec 11:18 prep and was first read on 29 Dec, so its day is not certain
 <!-- SECTION:NOTES:END -->
