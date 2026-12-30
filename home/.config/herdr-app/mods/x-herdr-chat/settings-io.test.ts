@@ -36,7 +36,7 @@ vi.mock('herdr', () => ({
 const { createAppliedSync, readShownSettings, setSounds, writeSettings } =
   await import('./settings-io.js');
 
-const FILE = '/Users/me/.claude/shelf/herdr-settings/settings.json';
+const FILE = '/Users/me/.claude/shelf/board/herdr-settings/settings.json';
 const BROKEN = '{"rows":{"stash.wind.notice":55,}}';
 beforeEach(() => at.files.clear());
 
@@ -59,7 +59,7 @@ test('a press writes every row of the file but the sounds switch, which has a fi
 test('the second wind lines’ own sync, no press of his, leaves it too', async () => {
   at.files.set(FILE, BROKEN);
   at.files.set(
-    '/Users/me/.claude/shelf/second-wind.json',
+    '/Users/me/.claude/shelf/board/second-wind.json',
     JSON.stringify({ applied: { 'wind-at': 80, 'wind-notice': 70 } }),
   );
   const told: string[] = [];
@@ -145,8 +145,8 @@ echo x >> "${ asked }"
     run('.local/bin/sounds-toggle');
     expect(existsSync(played)).toBe(false);
     // FRM-795: an AFK that is on holds every sound and never touches the switch, unless his row says it does not
-    const states = join(HOME, '.claude/shelf/herdr-state');
-    const settings = join(HOME, '.claude/shelf/herdr-settings');
+    const states = join(HOME, '.claude/shelf/board/herdr-state');
+    const settings = join(HOME, '.claude/shelf/board/herdr-settings');
     mkdirSync(states, { recursive: true });
     mkdirSync(settings, { recursive: true });
     const allThree = async (

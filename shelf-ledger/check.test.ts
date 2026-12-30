@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
@@ -8,6 +14,7 @@ import { gitEnv } from '../script/lib/git-fixture.ts';
 import {
   CLEAN_JOB,
   LAST_CLEAN,
+  mapText,
   SHELF_IN_FRAME,
   SHELF_MAP,
   SHELF_PLACES,
@@ -195,4 +202,9 @@ test('each shelf row has one place today and one after the move', () => {
   const next = SHELF_PLACES.map((row) => row.next);
   expect(new Set(at).size).toBe(at.length);
   expect(new Set(next).size).toBe(next.length);
+});
+
+test('the map on the shelf is the table’s, word for word', () => {
+  const file = join(import.meta.dirname, '..', SHELF_IN_FRAME, SHELF_MAP);
+  expect(readFileSync(file, 'utf8')).toBe(mapText());
 });

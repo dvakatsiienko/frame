@@ -10,7 +10,7 @@ import { bash, NOW, tickOn } from './ticks-world.ts';
 const CLEANUP =
   'git -C ~/frame worktree remove --force .claude/worktrees/x-herdr-deck-rename && git -C ~/frame branch -D codie/x-herdr-deck-rename';
 const SID = 't1t1t1t1-0000';
-const PRESSES = `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl`;
+const PRESSES = `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl`;
 type Ask = {
   id:           string;
   isHerdrMark?: boolean;

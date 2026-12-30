@@ -84,7 +84,7 @@ dima, 2026-11-19 (PK-457:W46–W52):
 - `home/.claude/plugin-x/skills/crew-lead/references/model-cards.md` — the designer's model and effort line; vector 1 lands here, under its byte cap
 - `~/projects/studio/AGENTS.md` — the designer's home rules
 - `~/projects/studio/directions/` — the gallery source
-- vellum (`~/projects/bytes/apps/vellum`) — the designer → dima asks channel, kept or retired by vector 2
+- vellum (`~/projects/bytes/apps/vellum`) — the designer → dima channel for decisions, kept or retired by vector 2
 
 ## findings
 

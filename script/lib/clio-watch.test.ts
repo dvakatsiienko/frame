@@ -139,7 +139,7 @@ describe('watch-pr', () => {
         .split('\n')
         .filter((l) => l.includes('frame#7 ') && !l.startsWith('~ ')).length;
     const early = [ loud(), loud() ];
-    const file = join(dir, '.claude/shelf/watch-pr-seen.json');
+    const file = join(dir, '.claude/shelf/seen/watch-pr-seen.json');
     writeFileSync(
       file,
       readFileSync(file, 'utf8').replaceAll(
@@ -248,7 +248,7 @@ describe('watch-pr', () => {
       );
     const verifier = () =>
       JSON.parse(
-        readFileSync(join(dir, '.claude/shelf/pr-verified.json'), 'utf8'),
+        readFileSync(join(dir, '.claude/shelf/fleet/pr-verified.json'), 'utf8'),
       )[ 'dvakatsiienko/frame#7:by' ];
     verify('--by', 'clio');
     const named = verifier();

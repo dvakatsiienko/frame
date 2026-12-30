@@ -109,7 +109,7 @@
 
 ## 2026-12-15 18:05 · self-lesson, logged (not a dima steer)
 - my 16:32 note said the idle alarm (hang-heal) goes to clio, never to tilde; clio read its log at 16:45: tilde gets every one, she gets a copy. it was vetted «ok» before the check, so the verdict hides a wrong note; it put a wrong ask on his board for 3 min.
-- so: a note naming who a mod sends to reads the mod's own log or code first (`~/.claude/shelf/quiet-log/`, the hook source), never the visible copies in clio's thread.
+- so: a note naming who a mod sends to reads the mod's own log or code first (`~/.claude/shelf/logs/quiet-log/`, the hook source), never the visible copies in clio's thread.
 
 ## 2026-12-16 17:39 · self-lesson, logged (not a dima steer)
 - my 16:32 FRM-288 close check said «every wish line has a verdict»; I counted the verdict labels and never opened the tickets they named; the 17:32 siesta found three «moved» lines whose targets held nothing. a miss.

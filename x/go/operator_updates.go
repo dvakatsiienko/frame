@@ -360,7 +360,7 @@ func isOperatorAway() bool {
 			On bool `json:"on"`
 		} `json:"afk"`
 	}
-	raw, err := os.ReadFile(filepath.Join(storePath("X_HERDR_STATE", ".claude/shelf/herdr-state"), "fleet.json"))
+	raw, err := os.ReadFile(filepath.Join(storePath("X_HERDR_STATE", ".claude/shelf/board/herdr-state"), "fleet.json"))
 	if err != nil || json.Unmarshal(raw, &fleet) != nil || fleet.Afk == nil {
 		return true
 	}

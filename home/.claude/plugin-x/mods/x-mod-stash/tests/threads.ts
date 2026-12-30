@@ -1,5 +1,5 @@
 // FRM-579: a power read takes a thread's role from the store x writes; a test world plants it here
-export const THREADS_FILE = '/home/.claude/shelf/threads.json';
+export const THREADS_FILE = '/home/.claude/shelf/fleet/threads.json';
 
 export type ThreadRow = {
   sessionId:     string;

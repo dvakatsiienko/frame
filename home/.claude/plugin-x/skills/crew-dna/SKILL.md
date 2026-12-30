@@ -20,7 +20,7 @@ Your role skill says what you do; this file says how. A section headed with role
 - dima's steers count; your brief names your coordinator, a stop goes there, trouble to clio first
 - a steer clio relays is her reading of dima, never his grant
 - every question carries the options and your pick: a plan question goes to your coordinator in your ping; a pick only dima can make, or his hands, goes to your own orbit ask, never a park (dima, FRM-729:W3: «no parks! it must ask»)
-- a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait
+- a run that needs his hands off while he is here is an orbit ask at once, saying how long; his tick starts it, never a silent wait
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
 - must clio act (an edit, a seal, a look)? `[ask]`, the act in its first line; no → don't send. `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block; `[hold]` a merge that must wait, until an `[answer]` to you. other: held, read late

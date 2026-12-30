@@ -220,7 +220,7 @@ test('a titled ask publishes title, body and pick apart, its text the two, and t
     press({ at, id, pick: 'log', text, verdict: 'tick' });
   // a body-only follow lands before the press written on the old body is read: that press marks nothing
   await orbit($, { body: 'a new fact', id: 'o1', op: 'follow' });
-  files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] =
+  files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
     pressed('o1', TITLED_TEXT) + pressed('o2', shown[ 1 ]?.text);
   await $.tool.call({ command: 'ls', tool: 'Bash' });
   const body = '- log each run\n- or **skip** it';

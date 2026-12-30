@@ -461,7 +461,7 @@ func readSpokeTo(seen []hangSeen) map[string]map[string]int64 {
 }
 
 func readThreadSays(seen []hangSeen) map[string]threadSays {
-	dir := storePath("X_HERDR_STATE", ".claude/shelf/herdr-state")
+	dir := storePath("X_HERDR_STATE", ".claude/shelf/board/herdr-state")
 	says := map[string]threadSays{}
 	for _, s := range seen {
 		var one threadSays
@@ -475,7 +475,7 @@ func readThreadSays(seen []hangSeen) map[string]threadSays {
 
 // dima's «lane idle alarm after» in herdr's settings, over the knob file's own `parkedMin`
 func readParkedRow(fallback int) int {
-	path := storePath("X_HERDR_SETTINGS", ".claude/shelf/herdr-settings/settings.json")
+	path := storePath("X_HERDR_SETTINGS", ".claude/shelf/board/herdr-settings/settings.json")
 	var file struct {
 		Rows map[string]json.RawMessage `json:"rows"`
 	}
@@ -492,7 +492,7 @@ func readParkedRow(fallback int) int {
 
 // no file is no cards; one that does not read stops the tick, or every standing park would be told anew
 func readLaneCards() ([]laneCard, error) {
-	path := storePath("X_LANES", ".claude/shelf/lanes.json")
+	path := storePath("X_LANES", ".claude/shelf/fleet/lanes.json")
 	if path == "" {
 		return nil, nil
 	}
@@ -511,7 +511,7 @@ func readLaneCards() ([]laneCard, error) {
 
 // today's and yesterday's quiet log, a file a UTC day: a ping held before midnight is flushed after it
 func readQuietLog(now int64) []quietLogLine {
-	dir := storePath("X_QUIET_LOG", ".claude/shelf/quiet-log")
+	dir := storePath("X_QUIET_LOG", ".claude/shelf/logs/quiet-log")
 	if dir == "" {
 		return nil
 	}

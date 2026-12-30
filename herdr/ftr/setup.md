@@ -58,14 +58,15 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a merged or closed one shows only while the branch still stands at its last commit
   - and no pull request, no repo, a space on another machine or a failed read all leave the left end empty
 - ⬜ crow's newest tip of today stands in the bottom bar as one line (FRM-809; the file: x:crew-adviser's `scripts/tips.ts`)
-  - given a tip of today in `~/.claude/shelf/herdr-state/crow/tips.json`
+  - given a tip of today in `~/.claude/shelf/board/herdr-state/crow/tips.json`
   - then within a minute a small drawn crow and the tip's first sentence stand between the PR link and the numbers, on one line cut with «…»; the drawing and the numbers stay where they were
   - and under room for 30 letters, a window of about 1,500 px, it is not drawn
-  - and a new tip comes in with one soft fade, none with reduce motion on, in the theme's ink; opened once, or after 10 minutes with herdr in front, it settles to dim and stays so over a reload; nothing says he read it
+  - and a new tip comes in with one soft fade, none with reduce motion on, in the theme's ink, a small violet dot before its words; opening the card takes the dot at once and dims the line, nothing else does and no time does, and it stays so over a restart of herdr; a newer tip brings the dot back, and the words never move for it
   - and with no tip, a tip of yesterday or no file the bar is as before; a broken file too, with one line in the mod's log a change
   - given a click on the line, then today's tips stand over it on a soft lilac card at the chat's reading size, each with its thread and time, the newest on top with its first sentence bold, the older two dim; every word can be selected
   - and past 392 px the card scrolls inside; Esc, a press beside it or on the line shuts it
   - decision: the line is no stop of the Tab loop
+  - decision: the dot takes the theme's `note_waits`, since itrout's accent is its ink
   - proof: `x-herdr-status/crow-tip.test.ts`, `crow-line.test.ts`
   - not checked: a drag, Esc and a press beside the finished card, his F4 on it
 - ⬜ threads that wait by design stay out of parked (dima's o2, 3 Dec)
@@ -80,7 +81,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and the aside wears the itrout mark beside «settings» and the line trout over waves at its foot, facing left
   - decision: the stepper follows T11 and T20, the newer boards
 - ✅ «font» on herdr's settings (⚙️ general, look) changes the font of the chat and every panel of ours (FRM-723:W28)
-  - makes: `ui.font` in `~/.claude/shelf/herdr-settings/settings.json`, `Barlow` by default
+  - makes: `ui.font` in `~/.claude/shelf/board/herdr-settings/settings.json`, `Barlow` by default
   - given his settings window
   - when he picks barlow, inter, work sans or ia quattro
   - then the chat, every panel, popup and the settings window draw in it at once, bold as real bold, and it stays after a restart; barlow is the default

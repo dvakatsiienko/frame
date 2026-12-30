@@ -470,7 +470,7 @@ test("a row links the ticket in its session's name", async ($, on) => {
 });
 
 // crow's tips file as her harvester writes it, the newest first (herdr/contracts/crow-tips.schema.json)
-const TIPS_FILE = '/home/.claude/shelf/herdr-state/crow/tips.json';
+const TIPS_FILE = '/home/.claude/shelf/board/herdr-state/crow/tips.json';
 const crowTips = (tips: { at: number; tip: string }[]) => ({
   [ TIPS_FILE ]: JSON.stringify({
     tips: tips.map((t, i) => ({

@@ -78,7 +78,7 @@ describe("a reply's files are rows of their own in the list, so a click on one c
   test('a click names its file through the row key, a cut half included', () => {
     const rows = withFileRows([ reply('r1', '/tmp/a.md') ], HOME, new Map());
     expect(fileAt(rows, 'r1#file-0')).toBe('/tmp/a.md');
-    expect(fileAt(rows, 'r1#file-0#below')).toBe('/tmp/a.md');
+    expect(fileAt(rows, 'r1#file-0#spare')).toBe('/tmp/a.md');
     expect(fileAt(rows, 'r1')).toBeNull();
   });
 });

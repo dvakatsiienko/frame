@@ -11,12 +11,12 @@ const DRAW_LOOK_MS = 100;
 
 /**
  * why the chat can't land now, in words that fit the ask, or null
- * @param fleet `herdr-state/fleet.json`, where 💨 stands: by his own press he is away, by the Mac's clock he may not be
+ * @param fleet `herdr-state/fleet.json`, where 💨 stands: on, he is away, whoever turned it on
  * @param assertions what `pmset -g assertions` prints: an open microphone holds `audio-in`, as Wispr's does while he talks
  * @param programOf the program a pid runs, as `ps` names it
  */
 export function holdReason({ assertions, fleet, load, programOf }: Seen) {
-  if (isAwayByHand(fleet)) return null;
+  if (isAway(fleet)) return null;
   if (isMicrophoneHeld(assertions ?? '', programOf)) return 'you are dictating';
 
   return load > BUSY_LOAD ? `the Mac is busy (load ${ Math.round(load) })` : null;
@@ -42,13 +42,13 @@ function isMicrophoneHeld(assertions: string, programOf: Seen[ 'programOf' ]) {
     });
 }
 
-function isAwayByHand(fleet: string | null) {
+function isAway(fleet: string | null) {
   try {
     const { afk } = JSON.parse(fleet ?? '') as {
-      afk?: { by?: unknown; on?: unknown };
+      afk?: { on?: unknown };
     };
 
-    return afk?.on === true && afk.by === 'hand';
+    return afk?.on === true;
   } catch {
     return false;
   }

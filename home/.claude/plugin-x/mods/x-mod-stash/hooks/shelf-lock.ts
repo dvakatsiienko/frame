@@ -12,6 +12,9 @@ export const BREAK_LOCK = `exec 9<"\${1%/*}" && /usr/bin/lockf -s -t 0 9 && at=$
 export async function takeShelfLock($: EngineInterface, lock: string) {
   if ((await $.process.run([ 'mkdir', lock ])).exitCode === 0) return true;
   const at = (await $.fs.stat(lock).catch(() => undefined))?.mtimeMs;
+  // no lock there and still refused: a new shelf may lack the folder, and the next try takes the lock
+  if (at === undefined)
+    await $.process.run([ 'mkdir', '-p', lock.slice(0, lock.lastIndexOf('/')) ]);
   const now = await $.clock.now();
   if (at === undefined || now - at < LOCK_STALE_MS) return false;
   const seconds = [ Math.floor(now / 1000), LOCK_STALE_MS / 1000 ].map(String);

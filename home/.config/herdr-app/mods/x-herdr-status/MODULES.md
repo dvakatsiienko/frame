@@ -14,7 +14,7 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## rules and reads, no view
 
-- `crow-tip.js` — which tip stands and whether it is new or settled; keeps the settled one's id over a reload
+- `crow-tip.js` — which tip stands and whether he opened it; keeps the opened one's id over a reload
 - `git.js` — a repo's status, its sync, its branches, its forge and the PR of a branch; keeps each folder's origin, read once
 - `commands.js` — the x-herdr keys that land here
 - `azure-prs.ps1` — Azure's PRs

@@ -97,9 +97,9 @@ describe('what holds a land of the chat', () => {
       null,
     ],
     [
-      '💨 by the clock is no yes',
-      { ...calm, fleet: afk(true, 'clock'), load: 30 },
-      'the Mac is busy (load 30)',
+      '💨 by the clock, whatever else',
+      { ...calm, assertions: MIC, fleet: afk(true, 'clock'), load: 30 },
+      null,
     ],
     [
       'nothing readable, calm',

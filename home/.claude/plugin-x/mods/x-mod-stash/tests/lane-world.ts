@@ -15,7 +15,7 @@ import {
 // the glide tests' shared world: one engine mock of the stash with its registry, store, files and x runs
 export const SID = 'l1l1l1l1-lane';
 export const TOOL = 'mcp__x-mod-stash__orbit';
-export const FILE = '/home/.claude/shelf/lanes.json';
+export const FILE = '/home/.claude/shelf/fleet/lanes.json';
 export const PID = 4242;
 export const CLIO = '🦉 clio';
 

@@ -11,7 +11,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-LOG = Path(os.environ.get("PERMISSION_ALLOW_LOG") or Path.home() / ".claude/shelf/permission-request-allows.jsonl")
+LOG = Path(os.environ.get("PERMISSION_ALLOW_LOG") or Path.home() / ".claude/shelf/logs/permission-request-allows.jsonl")
 
 # dima's list (rm, trash, find -delete, kill, git reset, git clean, a > truncation) plus the four cc itself names as deleting
 DELETES = re.compile(

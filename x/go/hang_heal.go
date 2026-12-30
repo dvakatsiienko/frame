@@ -488,7 +488,7 @@ func parseTranscriptTail(r io.Reader, tail hangTail) hangTail {
 	return tail
 }
 
-func hangHealDir() string { return storePath("X_HANG_HEAL", ".claude/shelf/hang-heal") }
+func hangHealDir() string { return storePath("X_HANG_HEAL", ".claude/shelf/logs/hang-heal") }
 
 func hangProjectsDir() string { return storePath("X_PROJECTS", ".claude/projects") }
 
@@ -720,7 +720,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	knobs.ParkedMin = readParkedRow(knobs.ParkedMin)
 	cards, err := readLaneCards()
 	if err != nil {
-		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/lanes.json"}
+		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/fleet/lanes.json"}
 	}
 	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir), wakeCrow: wakeCrowOf, laneFile: readLaneFile}
 	next, events := hangStep(prev, hangVanished(prev, seen, hangRow.isGone), lanes, now, bootTime(), knobs)

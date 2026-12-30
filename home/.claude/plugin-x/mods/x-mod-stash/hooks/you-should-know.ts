@@ -4,10 +4,10 @@ import { currentId, homeDir, identity } from './session-identity.ts';
 import { writeWhole } from './util.ts';
 
 // cc's builtin «you should know» note (FRM-717) lands only in its own store, never the transcript, one view a session that
-// the next replaces: each offered view is copied to `~/.claude/shelf/you-should-know/<sid>.jsonl`, one line a note, which
+// the next replaces: each offered view is copied to `~/.claude/shelf/seen/you-should-know/<sid>.jsonl`, one line a note, which
 // herdr reads; it stays while its transcript does, a note in his history like any other message (FRM-717:W6)
 const STORE_PREFIX = 'cc-plugin-you-should-know_builtin-';
-const notesDir = (home: string) => `${ home }/.claude/shelf/you-should-know`;
+const notesDir = (home: string) => `${ home }/.claude/shelf/seen/you-should-know`;
 const notesFile = (home: string, sid: string) =>
   `${ notesDir(home) }/${ sid }.jsonl`;
 

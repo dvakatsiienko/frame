@@ -19,7 +19,7 @@ import { createSendPath } from './send-path.js';
 import { createTabPlaces, wayBackOf } from './way-back.js';
 import '../_shared/emoji-fixture.ts';
 
-const DIR = '/h/.claude/shelf/herdr-joins';
+const DIR = '/h/.claude/shelf/board/herdr-joins';
 const A = '/t/a.jsonl';
 const B = '/t/b.jsonl';
 const JOINS = `${ DIR }/a.jsonl`;

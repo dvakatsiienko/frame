@@ -64,6 +64,8 @@ export function createWindow(
     notified:     new Set<unknown>(),
     /** the square each click on a row opens */
     opened:       [] as (string | null)[],
+    /** what each row's text ids open with, as last drawn */
+    pres:         new Map<string, string>(),
     /** a drawn body's selection handler, by row */
     reports:      new Map<string, Handler>(),
     /** the note whose row under a message is `r4` */
@@ -102,9 +104,12 @@ export function createWindow(
       drawBody: (
         row: { id: string },
         _t: unknown,
-        _pre: string,
+        pre: string,
         { pressing, reporting }: Record<string, Handler>,
       ) => {
+        // a cut row's half off the screen is no row he presses
+        const id = pre.endsWith('s-') ? `${ row.id }#spare` : row.id;
+        bodies.pres.set(id, pre);
         (pressing as Handler)(
           {
             on_mouse_down: (_button: string, press: Handler) =>
@@ -120,7 +125,7 @@ export function createWindow(
               return this;
             },
             on_selection_change: (report: Handler) =>
-              bodies.reports.set(row.id, (s: unknown, c?: unknown) =>
+              bodies.reports.set(id, (s: unknown, c?: unknown) =>
                 report(s, c ?? QUIET_CX),
               ),
           } as never,
@@ -129,7 +134,7 @@ export function createWindow(
           ((range: { start: number; end: number }) =>
             bodies.back(range)) as never,
         );
-        bodies.wrapped.set(row.id, text);
+        bodies.wrapped.set(id, text);
 
         return text;
       },
@@ -251,10 +256,11 @@ export function createWindow(
     frame.clear();
     boxes = (list.draw(ranged(list.sizes)) as unknown[]).map(raw);
   }
+  let look: { size?: number } = {};
   function draw() {
     isDirty = false;
     gpui.seen.asks = [];
-    list.take(rows as never, {} as never);
+    list.take(rows as never, look as never);
     root = raw(list.view(rows as never, {} as never, cx as never));
     opacities.push((root.value('opacity') ?? 1) as number);
     const drawn = gpui.seen.list as NonNullable<typeof gpui.seen.list>;
@@ -369,6 +375,15 @@ export function createWindow(
         .map((box) => box.has('overflow_hidden'));
     },
     cx,
+    /** the two halves of a cut row: how far each is moved in its own box, and whether anything stands between box and row */
+    halves() {
+      draw();
+
+      return boxes
+        .filter((box) => box.has('overflow_hidden'))
+        .map((box) => raw(box.kids[ 0 ]))
+        .map((el) => ({ isWrapped: el.kids.length > 0, top: el.value('top') }));
+    },
     earlier,
     /** his click on a link in a message */
     async follow(id: string, url: string) {
@@ -523,7 +538,7 @@ export function createWindow(
     /** his wheel over many rows: herdr scrolls the list and draws its rows, the chat is asked for nothing */
     scroll(dy: number, isDrawnBetween = false) {
       fire(root, 'on_scroll_wheel', { delta: { y: -dy } }, cx);
-      if (isDrawnBetween) list.take([ ...rows ] as never, {} as never);
+      if (isDrawnBetween) list.take([ ...rows ] as never, look as never);
       scrollTop += dy;
       drawRows();
     },
@@ -535,8 +550,13 @@ export function createWindow(
       fire(root, 'on_size_change', { height: viewH, width: 900 }, cx);
     },
     /** herdr tells the list its size: at a change, and once it is back on the screen */
-    told: (height: number) =>
-      fire(root, 'on_size_change', { height, width: 900 }, cx),
+    told: (height: number, width = 900) =>
+      fire(root, 'on_size_change', { height, width }, cx),
+    /** he picks another text size in the chat's settings */
+    textSize(size: number) {
+      look = { size };
+      isDirty = true;
+    },
     /** his triple click in a row's text view, as its own press hears it */
     triple(id: string) {
       fire(

@@ -117,7 +117,7 @@ async function followsSeat(
 ) {
   const home = await $.env.get('HOME').catch(() => undefined);
   const raw = await $.fs
-    .read(`${ home }/.claude/shelf/threads.json`)
+    .read(`${ home }/.claude/shelf/fleet/threads.json`)
     .catch(() => '');
   try {
     const { threads } = JSON.parse(raw) as {

@@ -6,7 +6,6 @@ import { all, memoryStore } from '../_shared/herdr-fakes.ts';
 const world = vi.hoisted(() => ({
   changed:   (_paths: string[]) => {},
   isReduced: false,
-  isInFront: true as boolean | null,
   opened:    [] as string[],
   starts:    0,
   text:      null as string | null,
@@ -43,7 +42,6 @@ vi.mock('herdr', () => ({
   setShared:   () => null,
   settings:    () => ({}),
   shared:      () => null,
-  window:      () => (world.isInFront === null ? null : { active: world.isInFront }),
   watchFolder: () =>
     new Promise<string[]>((done) => {
       world.changed = done;
@@ -53,7 +51,11 @@ vi.mock('herdr', () => ({
 const { createCrowLine } = await import('./crow-line.js');
 
 const NOW = new Date(2026, 11, 29, 12).getTime();
-const THEME = { dim: 'dim', foreground: 'ink' } as never;
+const THEME = {
+  dim:        'dim',
+  foreground: 'ink',
+  note_waits: 'violet',
+} as never;
 const fileOf = (...ids: string[]) =>
   JSON.stringify({
     tips: ids.map((id) => ({
@@ -116,7 +118,6 @@ async function bar(width: number) {
 beforeEach(() => {
   Object.assign(world, {
     isReduced: false,
-    isInFront: true,
     starts:    0,
     text:      fileOf('a'),
   });
@@ -161,15 +162,26 @@ test('a read or a minute that changes nothing asks for no redraw and starts no p
   expect(world.starts).toBe(0);
 });
 
-test.each([
-  [ 'the window in front settle it', 600, true, 'a' ],
-  [ 'another app in front do not', 600, false, null ],
-  [ 'no window do not', 600, null, null ],
-  [ 'a bar too narrow to draw it do not', 100, true, null ],
-])('ten minutes with %s', async (_, width, isInFront, settled) => {
-  world.isInFront = isInFront;
-  (await bar(width)).minutes(10);
-  expect(localStorage.getItem('crow-tip.settled')).toBe(settled);
+const dotOf = (line: ReturnType<typeof all>[ number ] | undefined) =>
+  line && all(line as never).find((el) => el.id === 'crow-tip-unopened');
+
+test('an unopened tip keeps its dot however long it stands, a press takes it, a newer tip brings it back', async () => {
+  const { frame, line, minutes, write } = await bar(600);
+  const notify = vi.fn();
+  minutes(600);
+  expect(dotOf(line())?.value('bg')).toBe('violet');
+  // it takes no room, or the words would move as it goes
+  expect(dotOf(line())?.has('absolute')).toBe(true);
+  expect(line()?.value('text_color')).toBe('ink');
+  line()?.handler('on_mouse_down')?.(
+    { bounds: { x: 400, y: 900 } },
+    { notify },
+  );
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(dotOf(line())).toBeUndefined();
+  await write(fileOf('b', 'a'));
+  await frame();
+  expect(dotOf(line())).toBeDefined();
 });
 
 test('yesterday’s tip leaves an idle bar at its next minute', async () => {
@@ -201,7 +213,7 @@ test('a file that does not read as text takes the tip off and is logged, as a br
   logged.mockRestore();
 });
 
-test('a press opens every tip as the file holds it now, and settles the newest', async () => {
+test('a press opens every tip as the file holds it now, and the newest counts as opened', async () => {
   const { line, redraws, write } = await bar(600);
   const drawn = line();
   const before = redraws();

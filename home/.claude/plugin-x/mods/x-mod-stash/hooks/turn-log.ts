@@ -21,7 +21,7 @@ import {
 // turnId, so a hot reload mid-turn (which can run turn.complete before session.start) keeps the row whole
 
 const ROW = { key: 'turnLog', plugin: 'x-mod-stash' } as const;
-const SHELF_EVENTS = '.claude/shelf/events';
+const SHELF_EVENTS = '.claude/shelf/board/events';
 const OPEN_DIR = 'open';
 const KEEP_DAYS = 30;
 const DAY_MS = 86_400_000;

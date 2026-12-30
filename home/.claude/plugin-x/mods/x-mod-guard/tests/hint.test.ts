@@ -329,7 +329,7 @@ for (const typed of [
   "x thread search a1b2c3d4 'snow'",
   `echo "grep snow ${ TOLD }"`,
   `ls -la ${ TOLD }`,
-  "grep 'snow' ~/.claude/shelf/comms-log.jsonl",
+  "grep 'snow' ~/.claude/shelf/logs/comms-log.jsonl",
 ])
   test(`no search hint: ${ typed.split('\n')[ 0 ] }`, async ($, on) => {
     world(on);

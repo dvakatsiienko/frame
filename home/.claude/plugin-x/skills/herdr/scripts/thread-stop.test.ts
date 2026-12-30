@@ -88,7 +88,7 @@ function leavingThread(onTerm: string) {
     heard:    () => (existsSync(heard) ? readFileSync(heard, 'utf8') : ''),
     isMarked: () => existsSync(join(project, 'b/archived.json')),
     isNoted:  () => {
-      const notes = join(home, '.claude/shelf/hang-heal/stopped.jsonl');
+      const notes = join(home, '.claude/shelf/logs/hang-heal/stopped.jsonl');
 
       return (
         existsSync(notes) && JSON.parse(readFileSync(notes, 'utf8')).sid === 'b'

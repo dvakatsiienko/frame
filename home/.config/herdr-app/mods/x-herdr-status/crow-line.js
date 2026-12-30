@@ -2,7 +2,7 @@
 
 import { h_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
-import { home, readTextFile, window } from 'herdr';
+import { home, readTextFile } from 'herdr';
 
 import { CROW_CARD_CLOSED, crowCardSpec } from './crow-card.js';
 import { createCrowTip } from './crow-tip.js';
@@ -26,6 +26,18 @@ const FRAME_MS = 16;
 const PAD = 6;
 // its sides, the crow and its gap, then 30 letters at the widest measured, 6.61 px each
 const ROOM_MIN = 2 * PAD + 34 + 8 + 30 * 6.61;
+
+/** in the empty corner between her beak and the wave, so the words stand where they stood once it goes. itrout's own accent is its
+ * ink, no more to be seen than the crow, so it takes the violet of what waits @param {Theme} t */
+const unopenedDot = (t) =>
+  div()
+    .id('crow-tip-unopened')
+    .absolute()
+    .left(30)
+    .top(7)
+    .size(6)
+    .rounded_full()
+    .bg(t.note_waits ?? t.accent);
 
 export function createCrowLine() {
   const card = createPopupToggle(CROW_CARD_CLOSED);
@@ -97,12 +109,19 @@ export function createCrowLine() {
         }),
       )
       .child(
-        svg('mods/x-herdr-status/crow.svg')
+        div()
+          .relative()
           .flex_none()
           .w(34)
           .h(20)
-          .text_color(isNew ? t.foreground : t.dim)
-          .opacity(isNew ? 1 : 0.45),
+          .child(
+            svg('mods/x-herdr-status/crow.svg')
+              .w(34)
+              .h(20)
+              .text_color(isNew ? t.foreground : t.dim)
+              .opacity(isNew ? 1 : 0.45),
+          )
+          .when(isNew, (el) => el.child(unopenedDot(t))),
       )
       .child(
         div()
@@ -139,11 +158,9 @@ export function createCrowLine() {
       // what `init` itself starts may run under another mod's store
       cx.timer.after(0, (cx) => {
         crow = createCrowTip({
-          // a tip a narrow bar does not draw is not in front of him
-          isActive: () => hasRoom && window()?.active === true,
-          log:      (words) => console.error(words),
-          now:      Date.now,
-          store:    localStorage,
+          log:   (words) => console.error(words),
+          now:   Date.now,
+          store: localStorage,
         });
         let isFirst = true;
         onFolderChange(cx, FOLDER, async (cx) => {
@@ -152,7 +169,6 @@ export function createCrowLine() {
         });
         // it reads no file, and an idle bar still drops yesterday's tip: so it does not rest with the threads
         cx.timer.every(MINUTE_MS, (cx) => {
-          crow?.tick();
           redrawIfChanged(cx);
         });
       });

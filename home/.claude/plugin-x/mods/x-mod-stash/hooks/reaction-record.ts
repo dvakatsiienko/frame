@@ -13,13 +13,13 @@ import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
 import { serial, writeWhole } from './util.ts';
 
-// an agent's own reactions on dima's messages (FRM-582): `~/.claude/shelf/reactions/<sid>.jsonl`, one file per writer,
+// an agent's own reactions on dima's messages (FRM-582): `~/.claude/shelf/board/reactions/<sid>.jsonl`, one file per writer,
 // one row a reaction, which herdr draws on his bubble; the only code that writes it, through `react` and `unreact`
 
 export const REACT_TOOL = 'mcp__x-mod-stash__react';
 export const UNREACT_TOOL = 'mcp__x-mod-stash__unreact';
 const recordFile = (home: string, sid: string) =>
-  `${ home }/.claude/shelf/reactions/${ sid }.jsonl`;
+  `${ home }/.claude/shelf/board/reactions/${ sid }.jsonl`;
 // the lines his messages can sit on, from the newest transcript of that id (two project dirs may hold one), read since its
 // last compact boundary: a session's transcript passes the engine's 4 MiB `$.fs.read` cap (clio's 28 MB refused, so
 // react found none of his words, 3 Dec 18:36); a tool's answer and the model's turns are left out, and the newest
@@ -40,7 +40,7 @@ async function writeMine(
   sid: string,
   text: string,
 ) {
-  await $.process.run([ 'mkdir', '-p', `${ home }/.claude/shelf/reactions` ]);
+  await $.process.run([ 'mkdir', '-p', `${ home }/.claude/shelf/board/reactions` ]);
   await writeWhole($, identity.proc?.pid ?? 0, recordFile(home, sid), text);
 }
 

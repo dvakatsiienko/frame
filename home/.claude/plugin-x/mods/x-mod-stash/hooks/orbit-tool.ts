@@ -221,7 +221,7 @@ async function mintAsks<T>(
   publish: (first: number) => Promise<T>,
 ): Promise<T | 'locked' | 'unread'> {
   const home = (await homeDir($).catch(() => undefined)) ?? '';
-  const lock = `${ home }/.claude/shelf/ask-counter.lock`;
+  const lock = `${ home }/.claude/shelf/board/ask-counter.lock`;
   const isLocked = await waitForShelfLock($, lock).catch(() => undefined);
   if (isLocked === false) return 'locked';
   try {

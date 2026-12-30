@@ -174,7 +174,7 @@ print("raw message occurrences in input entries:", len(msgs), "deduped:", len(ou
 def lost_count():
     """held lines with no later delivery in the quiet log, paired in order per sender and tag (a delivery carries no message id)."""
     waiting, held = {}, 0
-    for f in sorted(glob.glob(os.path.expanduser("~/.claude/shelf/quiet-log/*.jsonl"))):
+    for f in sorted(glob.glob(os.path.expanduser("~/.claude/shelf/logs/quiet-log/*.jsonl"))):
         if os.path.basename(f)[:10] < time.strftime("%Y-%m-%d", time.localtime(time.time() - DAYS * 86400)):
             continue
         for line in open(f):

@@ -6,7 +6,7 @@ import {
   settingRowsIn,
 } from './settings-file.js';
 
-const PATH = '/Users/me/.claude/shelf/herdr-settings/settings.json';
+const PATH = '/Users/me/.claude/shelf/board/herdr-settings/settings.json';
 
 /** herdr's file doors over one file, `meanwhile` a write by another as the first read answers */
 function disk(text: string | null, meanwhile?: string) {

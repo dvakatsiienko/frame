@@ -28,10 +28,10 @@ function run(
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'close-net-'));
   const home = join(dir, 'home');
-  mkdirSync(join(home, '.claude/shelf'), { recursive: true });
+  mkdirSync(join(home, '.claude/shelf/fleet'), { recursive: true });
   mkdirSync(join(home, '.local/state/x/lanes/a-lane'), { recursive: true });
   writeFileSync(
-    join(home, '.claude/shelf/lanes.json'),
+    join(home, '.claude/shelf/fleet/lanes.json'),
     JSON.stringify({ lanes }),
   );
   writeFileSync(join(home, '.local/state/x/lanes/a-lane/lane-plan.md'), plan);

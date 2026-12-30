@@ -414,12 +414,14 @@ test('a 🍃 press from herdr older than his press on the cc band changes nothin
   await w.clock.advance(180_000);
   const at = w.clock.now();
   w.store.set(AUTO, { at: at + 1, on: true });
-  w.files[ '/home/.claude/shelf/band-presses/band.jsonl' ] = JSON.stringify({
-    at,
-    button: 'auto',
-    on:     false,
-    sid:    SID,
-  });
+  w.files[ '/home/.claude/shelf/board/band-presses/band.jsonl' ] = JSON.stringify(
+    {
+      at,
+      button: 'auto',
+      on:     false,
+      sid:    SID,
+    },
+  );
   await w.clock.advance(60_000);
   expect(w.store.get(AUTO)).toEqual({ at: at + 1, on: true });
 });
@@ -442,7 +444,7 @@ for (const [ button, key ] of [
       await ui.press({ key: button });
       states.push(w.store.get(key));
     }
-    w.files[ '/home/.claude/shelf/band-presses/band.jsonl' ] = [ true, false ]
+    w.files[ '/home/.claude/shelf/board/band-presses/band.jsonl' ] = [ true, false ]
       .map((on, i) => JSON.stringify({ at: at - i, button, on, sid: SID }))
       .join('\n');
     await w.clock.advance(60_000);
@@ -470,12 +472,14 @@ test('a press from herdr that failed midway is taken at the next poll', async ($
   const w = world(on);
   await start($);
   await w.clock.advance(180_000);
-  w.files[ '/home/.claude/shelf/band-presses/band.jsonl' ] = JSON.stringify({
-    at:     w.clock.now(),
-    button: 'wind',
-    on:     true,
-    sid:    SID,
-  });
+  w.files[ '/home/.claude/shelf/board/band-presses/band.jsonl' ] = JSON.stringify(
+    {
+      at:     w.clock.now(),
+      button: 'wind',
+      on:     true,
+      sid:    SID,
+    },
+  );
   fake.isWindRefused = true;
   await w.clock.advance(60_000);
   fake.isWindRefused = false;

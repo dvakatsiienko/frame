@@ -80,27 +80,26 @@ export function createSelections() {
     ];
   };
 
-  /** @param {string} key @param {(key: string, stamp: string, parts: Part[]) => boolean} isNow @param {number} blocks */
-  const partsIn = (key, isNow, blocks) => {
+  /** @param {string} key @param {(key: string, stamp: string, parts: Part[]) => Part[]} nowOf @param {number} blocks */
+  const partsIn = (key, nowOf, blocks) => {
     const item = items.get(key);
-    if (!item || !isNow(key, item.stamp, inOrder(item.parts))) return null;
-    const parts = inOrder(item.parts).filter((p) => p.block < blocks);
+    if (!item) return null;
+    const parts = nowOf(key, item.stamp, inOrder(item.parts)).filter(
+      (p) => p.block < blocks,
+    );
 
     return parts.length ? parts : null;
   };
 
   /**
    * the words selected in a list item by text view, else in the other half of its message
-   * @param {string} key @param {(key: string, stamp: string, parts: Part[]) => boolean} isNow its words were reported from
-   *   what the item draws now
+   * @param {string} key @param {(key: string, stamp: string, parts: Part[]) => Part[]} nowOf its words the item
+   *   still draws
    * @param {number} blocks how many text views its message draws: a fold leaves the rest out, and they never say so
    */
-  function partsFor(key, isNow, blocks) {
-    const twin = otherHalf(key);
-
+  function partsFor(key, nowOf, blocks) {
     return (
-      partsIn(key, isNow, blocks) ??
-      (twin ? partsIn(twin, isNow, blocks) : null)
+      partsIn(key, nowOf, blocks) ?? partsIn(otherHalf(key), nowOf, blocks)
     );
   }
 
@@ -131,14 +130,21 @@ export function createSelections() {
     },
     partsFor,
     /**
-     * @param {string} key its list item @param {string} stamp the drawing the text view stands in: a new one holds no selection
+     * @param {string} key its list item @param {string} stamp the drawing the text view stands in
      * @param {number} block its place in the message @param {Reported | null} part null: its selection is gone
      * @param {number} now
+     * @param {(parts: Part[]) => Part[]} stillIn of the words an older drawing told, those this one draws still: herdr
+     *   keeps them lit and tells them no second time
      */
-    report(key, stamp, block, part, now) {
+    report(key, stamp, block, part, now, stillIn) {
       let item = items.get(key);
       if (item?.stamp !== stamp) {
-        item = { parts: new Map(), stamp };
+        const kept = stillIn(inOrder(item?.parts ?? new Map()));
+        item = {
+          ...item,
+          parts: new Map(kept.map((p) => [ p.block, p ])),
+          stamp,
+        };
         items.set(key, item);
       }
       if (part) {

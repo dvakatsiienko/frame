@@ -24,7 +24,7 @@ function read(args: string[]): Tickets | undefined {
 // the glide cards: the fleet's lanes in one shelf file, `{ lanes: [{ endedAt?, items: [{ ticket?, isDone }] }] }`
 function glideTickets(): Set<string> {
   try {
-    const file = join(process.env.HOME ?? '', '.claude/shelf/lanes.json');
+    const file = join(process.env.HOME ?? '', '.claude/shelf/fleet/lanes.json');
     const { lanes } = JSON.parse(readFileSync(file, 'utf8')) as {
       lanes: {
         endedAt?: number;

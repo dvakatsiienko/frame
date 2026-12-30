@@ -90,7 +90,7 @@ export type StashMember = {
   wind?:        StashWind;
 };
 
-// 📊 one row of the turn log (FRM-639), `~/.claude/shelf/events/<day>/<sid>.<start>.json`: a closed list of words and
+// 📊 one row of the turn log (FRM-639), `~/.claude/shelf/board/events/<day>/<sid>.<start>.json`: a closed list of words and
 // numbers, never a prompt, a tool argument, a path or an ask title
 export type TurnStarter =
   | 'typed'
@@ -228,8 +228,6 @@ export type StashTurn = {
   isUserTurn:  boolean;
   isPinged:    boolean;
   afk?:        boolean;
-  // who holds 💨 as this turn was last told
-  afkBy?:      'clock' | 'hand';
   // who had pressed the 💨 this session last knew and has not yet heard the end of
   awayBy?:     'clock' | 'hand';
   // 💨 went off between turns and no note said so yet

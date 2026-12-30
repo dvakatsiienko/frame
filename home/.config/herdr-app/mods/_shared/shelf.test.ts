@@ -23,8 +23,8 @@ vi.mock('herdr', () => ({
 const { LANES, onShelfWrite, sessions } = await import('./shelf.js');
 
 // `~/.claude/shelf` is a link into frame, and herdr names a change by the real path behind it (FRM-620:W58)
-const REAL = '/Users/me/frame/home/.claude/shelf';
-const LINKED = '/Users/me/.claude/shelf';
+const REAL = '/Users/me/frame/home/.claude/shelf/fleet';
+const LINKED = '/Users/me/.claude/shelf/fleet';
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
 

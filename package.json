@@ -11,6 +11,7 @@
     "herdr-mods:typecheck": "bun ./herdr/herdr-mods-typecheck.ts",
     "shelf-ledger:check": "bun ./shelf-ledger/check.ts",
     "shelf-ledger:clean": "bun ./shelf-ledger/clean.ts",
+    "shelf-ledger:move": "bun ./shelf-ledger/move.ts",
     "toolchain:sync": "bun script/toolchain-sync.ts",
     "bun-outdated": "bun ./script/bun-outdated.ts",
     "date-gates:push": "bun ./script/date-gates-push.ts",
