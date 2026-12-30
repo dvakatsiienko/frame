@@ -319,6 +319,67 @@ test('a turn another thread woke that runs no tool: a waiting message goes in as
   expect([ before, s.sends.texts ]).toEqual([[], [ 'fig' ]]);
 });
 
+test('a turn’s end sends no press, no command only his hand runs, and nothing past an Esc', async ($, on) => {
+  const s = await session($, on);
+  s.files.set(TRANSCRIPT, listing([]));
+  await say($);
+  const presses = `${ JSON.stringify({ id: 'g1', kind: 'grade', text: '🎚️ grade: 👍' }) }\n${ row('j1', '/cost') }`;
+  s.files.set(JOINS, presses);
+  await stop($);
+  s.files.set(JOINS, presses + row('j2', 'fig'));
+  await endTurn($, true);
+  await stop($);
+  expect([ s.sends.texts, joins(s)?.waiting ]).toEqual([[], [ 'g1', 'j1', 'j2' ]]);
+});
+
+test('a reply sent back runs on: a waiting message goes in at its own end', async ($, on) => {
+  const s = await session($, on);
+  await say($);
+  await $.tool.call({
+    asks: [
+      { area: 'mods', body: 'b', pick: 'yes', title: 't', why: 'two words' },
+    ],
+    op:   'add',
+    tool: TOOL,
+  } as never);
+  await $.tool.call({
+    ask:   'Commit now?',
+    recap: 'shipped',
+    tool:  'mcp__ccd_turn__wrap_up',
+  } as never);
+  s.files.set(JOINS, row('j1', 'fig'));
+  const red = await stop($);
+  const before = [ ...s.sends.texts ];
+  await stop($);
+  expect([ typeof red.block, before, s.sends.texts ]).toEqual([
+    'string',
+    [],
+    [ 'fig' ],
+  ]);
+});
+
+test('a message sent as a keep-hot ping ends opens a turn of his, none of the ping’s', async ($, on) => {
+  const s = await session($, on, { pollMs: 60_000 });
+  await say($);
+  await endTurn($);
+  await s.clock.advance(50 * 60_000);
+  s.files.set(JOINS, row('j1', 'fig'));
+  await stop($);
+  await endTurn($);
+  await $.turn.start({ text: 'fig', turnId: 't2' });
+  s.files.set(JOINS, row('j1', 'fig') + row('j2', '/cost'));
+  s.files.set(TRANSCRIPT, listing([]));
+  await stop($);
+  expect([
+    s.sent.length,
+    s.sends.texts,
+    (s.store.get(`reply:${ A }`) as { pingedAt?: number }).pingedAt,
+    JSON.parse(
+      s.files.get(`/home/.claude/shelf/board/events/open/${ A }.json`) ?? '{}',
+    ).starter,
+  ]).toEqual([ 1, [ 'fig' ], undefined, 'typed' ]);
+});
+
 test('a call that ends after an Esc ended its turn takes nothing: the next turn has it', async ($, on) => {
   const s = await session($, on);
   s.files.set(TRANSCRIPT, listing([]));

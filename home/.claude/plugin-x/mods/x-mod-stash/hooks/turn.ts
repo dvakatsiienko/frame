@@ -147,10 +147,11 @@ function beginTurn(isUser: boolean, isPing: boolean) {
 }
 
 // a turn that began with no prompt.submit of its own: one queued behind a running turn is dequeued with no second event,
-// so its start marks it busy; answers whether it was the first to
+// so its start marks it busy and drops the marks of the turn before: a keep-hot ping's would make this one deaf to him;
+// answers whether it was the first to
 export async function beginQueuedTurn($: EngineInterface) {
   if (state.isBusy) return false;
-  state.isBusy = true;
+  beginTurn(state.isUserTurn, false);
   await keepTurn($);
 
   return true;

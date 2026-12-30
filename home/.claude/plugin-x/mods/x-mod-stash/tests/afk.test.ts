@@ -379,6 +379,28 @@ test('a herdr line he typed after the grace turns afk off at the next tool step'
   ]);
 });
 
+test('a herdr line sent as a turn ends turns afk off, and the turn it opens is told at its first step', async ($, on) => {
+  const s = await session($, on);
+  await say($);
+  afkOn(s);
+  await s.clock.advance(60_000);
+  await step($);
+  s.files.set(JOINS, row('j1', 'still here'));
+  s.mtimes.set(JOINS, s.clock.now());
+  await $.classic.Stop({
+    last_assistant_message: 'done',
+    session_id:             A,
+    stop_hook_active:       false,
+  } as never);
+  await endTurn($);
+  await $.turn.start({ text: 'still here', turnId: 't2' });
+  expect([ s.sends.texts, isAfk(s), await step($) ]).toEqual([
+    [ 'still here' ],
+    false,
+    expect.stringContaining('dima is back from afk'),
+  ]);
+});
+
 // a long tool step takes his row late: the file's write time, never the take, says when he typed
 test('a herdr line typed inside the grace and taken after it keeps afk on', async ($, on) => {
   const s = await session($, on);
