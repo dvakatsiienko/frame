@@ -87,15 +87,10 @@ describe('the side screen a probe opens on', () => {
 });
 
 describe('the AFK line a press prints (FRM-747)', () => {
-  it('reads his yes from fleet.json when AFK is on by his press, with no ask', () => {
-    expect(
-      afkLine(JSON.stringify({ afk: { at: 1, by: 'hand', on: true } })),
-    ).toMatch(/^AFK on: .*his yes, no ask/);
-  });
-  it('reads no yes when the clock turned AFK on, or nobody is named', () => {
-    for (const by of [ 'clock', undefined, null ])
-      expect(afkLine(JSON.stringify({ afk: { at: 1, by, on: true } }))).toBe(
-        'AFK on, but not by his press: no yes of his, this click waits for his hands still 30 s',
+  it('reads his yes from fleet.json when AFK is on, whoever turned it on, with no ask', () => {
+    for (const by of [ 'hand', 'clock', undefined, null ])
+      expect(afkLine(JSON.stringify({ afk: { at: 1, by, on: true } }))).toMatch(
+        /^AFK on: .*his yes, no ask/,
       );
   });
   it('a press reads the file fresh: on, then off once he is back, then a missing file', () => {

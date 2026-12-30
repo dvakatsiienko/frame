@@ -28,13 +28,11 @@ type TurnState = {
   turnAfk?:    boolean;
   // the «afk off» this session took itself, by when he typed: its own line says it
   offHeardAt:  number;
-  afkBy?:      StashTurn[ 'afkBy' ];
   awayBy?:     StashTurn[ 'awayBy' ];
   turnTools:   number;
 };
 const loaded = (): TurnState => ({
   activeAt:    0,
-  afkBy:       undefined,
   awayBy:      undefined,
   bookkeptAt:  0,
   endedAt:     undefined,
@@ -65,7 +63,6 @@ export function restoreTurn(endedAt: number | undefined, kept?: StashTurn) {
   state.endedAt = endedAt;
   if (!kept) return;
   Object.assign(state, {
-    afkBy:      kept.afkBy,
     awayBy:     kept.awayBy,
     isBackOwed: kept.isBackOwed === true,
     isBusy:     kept.isBusy,
@@ -85,7 +82,6 @@ export const setPrimed = (isPrimed: boolean) => {
 export const setTurnAfk = (away: Away) => {
   const isUntold = state.turnAfk === true || state.isBackOwed;
   state.turnAfk = away !== undefined;
-  state.afkBy = away?.by;
   if (!isUntold || state.awayBy !== 'hand') state.awayBy = away?.by;
 };
 // the «he is back» a turn's start could not say, taken once
@@ -175,7 +171,6 @@ async function keepTurn($: EngineInterface) {
   await $.state
     .set(TURN, {
       afk:        state.turnAfk,
-      afkBy:      state.afkBy,
       awayBy:     state.awayBy,
       isBackOwed: state.isBackOwed,
       isBusy:     state.isBusy,

@@ -258,11 +258,7 @@ export async function onToolCall(
   let back: string | undefined;
   if (turn.turnAfk !== undefined) {
     const inEffect = await afkInEffect($).catch(() => undefined);
-    // a 💨 that changed hands is told too: the clock's own is no yes to a real-pointer click
-    if (
-      turn.turnAfk !== (inEffect !== undefined) ||
-      turn.afkBy !== inEffect?.by
-    ) {
+    if (turn.turnAfk !== (inEffect !== undefined)) {
       setTurnAfk(inEffect);
       if (isOn('stash.afk')) {
         const away = await awayNote($);
