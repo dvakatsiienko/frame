@@ -137,7 +137,6 @@ function world() {
     SHELF_LEDGER_FRAME:     join(home, 'frame'),
     SHELF_LEDGER_HOME:      home,
     SHELF_LEDGER_STAND_INS: join(base, 'bin'),
-    SHELF_LEDGER_WAIT_MS:   '15000',
     X_TEST:                 '1',
   };
 
@@ -410,7 +409,7 @@ inTurn(
     );
     expect(w.isWhole(true)).toEqual(whole(true));
     w.put('status-tilde', 'idle');
-    w.env.SHELF_LEDGER_WAIT_MS = '15000';
+    w.env.SHELF_LEDGER_WAIT_MS = undefined;
     expect((await w.type('--undo')).last).toMatch(
       /🟢 done: the shelf is as it was, 3 threads are back/,
     );
