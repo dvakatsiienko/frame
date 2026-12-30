@@ -9,9 +9,12 @@ read this before a change: find the one module that owns the state you touch, an
 ## views — each owns its state
 
 - `usage.js` — plan usage: the shelf's usage file x-mod-stash writes, each limit's words, the popup; owns the last drawn numbers, so a redraw waits for a change
+- `crow-line.js` — crow's newest tip as one line in the bar's free stretch: its room, its one fade, the watch of her file and the minute timer
+- `crow-card.js` — the card over the line, today's tips whole; holds no state, the line hands it the tips
 
 ## rules and reads, no view
 
+- `crow-tip.js` — which tip stands and whether it is new or settled; keeps the settled one's id over a reload
 - `git.js` — a repo's status, its sync, its branches, its forge and the PR of a branch; keeps each folder's origin, read once
 - `commands.js` — the x-herdr keys that land here
 - `azure-prs.ps1` — Azure's PRs

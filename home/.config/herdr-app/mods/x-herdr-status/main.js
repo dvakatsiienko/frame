@@ -1,10 +1,14 @@
 import { h_flex } from 'gpui-base';
-import { div, svg, View } from 'gpui-kit';
-import { focused, panes, props, setShared, spaces, theme } from 'herdr';
+import { svg, View } from 'gpui-kit';
+import { focused, panes, props, spaces, theme } from 'herdr';
 
 import { takeCommands } from './commands.js';
+import { CROW_CARD_CLOSED, crowCard } from './crow-card.js';
+import { createCrowLine } from './crow-line.js';
+import { loadEmoji } from './emoji.js';
 import { USAGE_CLOSED_AT } from './five-hour.js';
 import { gitStatus, prsFor } from './git.js';
+import { popupClosed } from './popup-toggle.js';
 import { everyWhileAlive } from './thread-alive.js';
 import { sans, SIZE } from './ui-type.js';
 import { createUsageView } from './usage.js';
@@ -29,6 +33,9 @@ import { createUsageView } from './usage.js';
 // PRs: GitHub through gh, Azure DevOps through its REST API (azure-prs.ps1, git's stored credential).
 
 export default class WorkspaceStatus extends View {
+  /** the shared key this popup writes as it closes, null in the bar itself @type {string | null} */
+  closedKey = null;
+  crowLine = createCrowLine();
   /** @type {Usage | null} */
   usage = null;
   usageView = createUsageView({
@@ -37,15 +44,16 @@ export default class WorkspaceStatus extends View {
     },
     usage: () => this.usage,
   });
-  // the usage popup says when it goes, by Esc, a click elsewhere or the ⛽ pill, so the pill's next press opens it
+  // a popup says when it goes, by Esc, a click elsewhere or its button, so the button's next press opens it
   async close() {
-    if (this.isUsagePopup) setShared(USAGE_CLOSED_AT, Date.now());
+    if (this.closedKey) popupClosed(this.closedKey);
   }
 
   draw() {
     const t = /** @type {Theme} */ (theme());
     // the plan usage popup, opened from the 5h pill on the fleet stats band
     if (props()?.usage) return this.usageView.usagePopup(t);
+    if (props()?.crowTips) return crowCard(t);
     const space = spaces().find((/** @type {SpaceInfo} */ s) => s.active);
     /** @param {string} icon @param {string} text */
     const label = (icon, text) =>
@@ -113,7 +121,7 @@ export default class WorkspaceStatus extends View {
               .on_click((_e, cx) => cx.open_url(pr.url)),
           ),
         )
-        .child(div().flex_1())
+        .child(this.crowLine.draw(t))
     );
   }
 
@@ -123,13 +131,20 @@ export default class WorkspaceStatus extends View {
     this.prs = {}; // "<folder>|<branch>" → { pr, error?, at }
     const p = props() ?? {};
     if (p.usage) {
-      this.isUsagePopup = true;
+      this.closedKey = USAGE_CLOSED_AT;
 
       return this.usageView.initUsage(cx);
+    }
+    if (p.crowTips) {
+      this.closedKey = CROW_CARD_CLOSED;
+      cx.timer.after(0, (cx) => loadEmoji().then(() => cx.notify()));
+
+      return;
     }
     // x-herdr keys (FRM-577) land here: the status bar is always placed, while the chat sits behind the Terminal
     // view half the time, and herdr calls a command of a mod that is not drawn «unknown»
     cx.spawn(takeCommands);
+    this.crowLine.start(cx);
     /** @type {Record<string, GitInfo | null>} */
     this.git = {}; // folder -> { branch, upstream, ahead, behind, dirty } | null (not a repo)
     everyWhileAlive(cx, 3000, (cx) => {
