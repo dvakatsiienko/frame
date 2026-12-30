@@ -23,15 +23,15 @@ workflow_history:
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-PK-538:W1 (2026-12-28 inbox, dima): solve: why did I spend nearly all day steering you and planning, while two lanes still solve faster? ❓
+PK-538:W1 (2026-12-29 inbox, dima): solve: why did I spend nearly all day steering you and planning, while two lanes still solve faster? ❓
 
-PK-538:W2 (2026-12-28 inbox, dima): what do I do wrong that planning is so slow, and how to solve it? ❓ You can use researchers, maybe even multiple research rounds, to figure out what's off and how to properly run an agentic fleet smarter nowadays.
+PK-538:W2 (2026-12-29 inbox, dima): what do I do wrong that planning is so slow, and how to solve it? ❓ You can use researchers, maybe even multiple research rounds, to figure out what's off and how to properly run an agentic fleet smarter nowadays.
 
-PK-538:W3 (2026-12-28 inbox, dima): how to micromanage less and improve the output? ❓
+PK-538:W3 (2026-12-29 inbox, dima): how to micromanage less and improve the output? ❓
 
-raw drop (2026-12-28 inbox, dima): solve: why i spent nearly all day steering you and planning, while 2 lanes solve faster still? what i do wrong so planning is so slow? how to solve? you can use researchers. maybe even multiple research rounds to figure out what's off and how to preoperly run agentic fleet smarter nowadays.
+raw drop (2026-12-29 inbox, dima): solve: why i spent nearly all day steering you and planning, while 2 lanes solve faster still? what i do wrong so planning is so slow? how to solve? you can use researchers. maybe even multiple research rounds to figure out what's off and how to preoperly run agentic fleet smarter nowadays.
 
-raw drop (2026-12-28 inbox, dima): how to less micromanage and improve output?
+raw drop (2026-12-29 inbox, dima): how to less micromanage and improve output?
 
-found 30 Dec 10:50: its inbox line stood unmarked under PK-528, no item, no answer in any store searched (pocket, grooms, prompts, docs, recipes, the linear word search)
+found 30 Dec 10:50: added to the inbox after the 28 Dec prep (11:18), first read 29 Dec, stood unmarked under PK-528; no home and no answer in the stores searched (pocket, grooms, prompts, docs, recipes, the linear word search)
 <!-- SECTION:NOTES:END -->
