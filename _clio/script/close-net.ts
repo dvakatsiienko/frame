@@ -13,7 +13,10 @@ type Tickets = {
 }[];
 
 function read(args: string[]): Tickets | undefined {
-  const out = spawnSync('x', [ 'linear', ...args ], { encoding: 'utf8' });
+  const out = spawnSync('x', [ 'linear', ...args ], {
+    encoding:  'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
   try {
     return JSON.parse(out.stdout).data?.tickets;
   } catch {
