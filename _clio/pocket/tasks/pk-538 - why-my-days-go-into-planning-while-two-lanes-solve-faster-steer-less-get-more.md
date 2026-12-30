@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T10:25:41Z'
+updated_date: '2026-12-30T10:27:08Z'
 field_updated_at:
-  content: '2026-12-30T10:25:41.063Z'
+  content: '2026-12-30T10:27:08.011Z'
 labels:
   - s
 dependencies: []
@@ -52,4 +52,6 @@ PK-538:W8 (2026-12-30 12:23, dima, on 28 and 29 Dec): this example is half true:
 PK-538:W9 (2026-12-30 12:23, dima): the checkups are useful, I hadn't run them for a long time, now they ran and it's good. So now we can freely start the actual planning of speak and trophies, whenever I ask you.
 
 PK-538:W10 (2026-12-30 12:25, dima, on «two lanes can work 48 hours a day»): can you explain this paragraph? Is it about the clarity and the shape of my wishes to you? ❓ This is okay: I know that small fixes are fast. I also know that short queries with a long-term goal in mind work too, in another mode. Let me explain my thought in quill, I'd better shape it there.
+
+PK-538:W11 (2026-12-30 12:28, dima, on the developer whose agents settled 71 of 74 decisions): more or less the thing I ask about, yes. I feel you can do much more without me, mostly. Where I want to be present is where the shape and the look of the actual outcome are decided, so the right thing is built.
 <!-- SECTION:NOTES:END -->
