@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T13:57:15Z'
+updated_date: '2026-12-30T14:28:39Z'
 field_updated_at:
-  content: '2026-12-30T13:57:15.711Z'
+  content: '2026-12-30T14:28:39.500Z'
 labels:
   - s
 dependencies: []
@@ -132,4 +132,22 @@ PK-539:W53 (2026-12-30 15:55, dima, matters): During all of this you keep writin
 PK-539:W54 (2026-12-30 15:57, dima, matters): when we solve everything, remind me to ask you about mashed potatoes.
 
 PK-539:W55 (2026-12-30 15:57, dima, order): today we only «plan our planning»; the actual peeking in is tomorrow or on Friday, I'll see myself. So today I stop you in about 1 to 2 hours, maybe.
+
+PK-539:W56 (2026-12-30 16:01, dima): on F4, the read aloud: I've been doing it the whole day, no issues observed so far. A triple click should work flawlessly now? Are the workarounds removed? ❓ (answered 16:05)
+
+PK-539:W57 (2026-12-30 16:01, dima): the lanes' peek is ok for me; `smn`, `c`, `h` ✓; itrout's logo: show me the A/B; I approved a new drawing yesterday, anything new after that? ❓ (answered, FRM-807, FRM-771)
+
+PK-539:W58 (2026-12-30 16:02, dima): next time I boot you: I prepared a CV text grooming; remind me to drop it.
+
+PK-539:W59 (2026-12-30 16:16, dima): Is anything pending from your side for me, some clarifications, look cards? ❓ And what about AFK, did we solve everything that requires AFK? ❓ I find this part gets missed especially often: AFK stuff isn't solved when it could be.
+
+PK-539:W60 (2026-12-30 16:25, dima, on the sidebar): why mistaken? A memory wisp or a simple slip? Fixable? ❓ (answered: a line in the herdr surface leaf)
+
+PK-539:W61 (2026-12-30 16:25, dima, on the big monitor under AFK): at the nearest possible point; for me it looks okay and works well. If you can do a synthetic check on your side, ok, but it shouldn't be long or take much effort.
+
+PK-539:W62 (2026-12-30 16:25, dima): Why did another AFK miss happen? ❓ All of this should have been solved overnight. You made an AFK fix today around noon, so on the next overnight you should have a clearer understanding: you have a green light for AFK stuff when I leave you overnight. ❓ (yes)
+
+PK-539:W63 (2026-12-30 16:25, dima, on vellum's two finds, how to colour a box and that it holds more text): tell me to look myself when we app-tour vellum.
+
+PK-539:W64 (2026-12-30 16:25, dima): the CV app's names: let's grill tomorrow, when I drop my CV text steer at the next boot. The 24/7 line the same: solve everything CV at once, one thing at a time. GTA IV's picture settings: ? ❓ (nothing to pick)
 <!-- SECTION:NOTES:END -->
