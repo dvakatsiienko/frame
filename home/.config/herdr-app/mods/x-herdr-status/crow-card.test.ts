@@ -56,6 +56,8 @@ test.each([
     const spec = crowCardSpec(TIPS, { x: 400, y }) as unknown as Spec;
     expect(spec.at.y).toBeGreaterThanOrEqual(4);
     expect(spec.at.y + spec.height * zoom).toBeCloseTo(y);
+    // the old cap cut the third tip at 392
+    if (!isCut) expect(spec.props.height).toBeGreaterThan(392);
     world.props = spec.props;
     const drawn = crowCard(THEME);
     const card = byId(drawn, 'crow-card');
@@ -69,3 +71,18 @@ test.each([
       );
   },
 );
+
+test('long words that each take a line of their own are counted so', () => {
+  world.zoom = 1;
+  const heightOf = (tip: string) =>
+    (
+      crowCardSpec([{ ...TIPS[ 0 ]!, tip }], {
+        x: 400,
+        y: 4000,
+      }) as unknown as Spec
+    ).props.height;
+  const word = 'w'.repeat(35);
+  expect(heightOf(Array.from({ length: 8 }, () => word).join(' '))).toBe(
+    heightOf(Array.from({ length: 8 }, () => word).join('\n')),
+  );
+});

@@ -36,16 +36,32 @@ const FADE_FOOT = RADIUS;
 // the scrollbar's own strip, never faded
 const BAR = 12;
 
+/** the lines these words take, a word that no longer fits going whole to the next one @param {string} words @param {number} letters letters a line holds */
+function linesOf(words, letters) {
+  let lines = 1;
+  let used = 0;
+
+  for (const word of words.split(' ')) {
+    if (used && used + 1 + word.length > letters) {
+      lines += 1;
+      used = 0;
+    }
+    used += (used ? 1 : 0) + word.length;
+    // one longer than a line breaks inside
+    lines += Math.floor(used / letters);
+    used %= letters;
+  }
+
+  return lines;
+}
+
 /** no less than the tips need whole: herdr tells no height before it is drawn @param {Tip[]} tips @param {number} size */
 function wholeHeight(tips, size) {
-  // letters a line holds, with the words that wrap early; the widest measured letter is half the text's size
-  const letters = (WIDTH - 2 * SIDE) / (size * 0.56);
+  // the widest measured letter is half the text's size
+  const letters = Math.floor((WIDTH - 2 * SIDE) / (size * 0.56));
   const lines = tips
     .flatMap(({ tip }) => tip.split('\n'))
-    .reduce(
-      (sum, words) => sum + Math.max(1, Math.ceil(words.length / letters)),
-      0,
-    );
+    .reduce((sum, words) => sum + linesOf(words, letters), 0);
   const heads = tips.length * (TOP + SIZE.small * 1.7 + HEAD_GAP + FOOT + 1);
 
   return Math.ceil(heads + lines * size * 1.7) + 2;

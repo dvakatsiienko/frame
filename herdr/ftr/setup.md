@@ -64,10 +64,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a new tip comes in with one soft fade, none with reduce motion on, in the theme's ink, a small violet dot before its words; opening the card takes the dot at once and dims the line, nothing else does and no time does, and it stays so over a restart of herdr; a newer tip brings the dot back, and the words never move for it
   - and with no tip, a tip of yesterday or no file the bar is as before; a broken file too, with one line in the mod's log a change
   - given a click on the line, then today's tips stand over it on a soft lilac card at the chat's reading size, each with its thread and time, the newest on top with its first sentence bold, the older two dim; every word can be selected
-  - and past 392 px the card scrolls inside; Esc, a press beside it or on the line shuts it
+  - and the card is as tall as its tips; in a window too low for them it scrolls inside, its last words fading out while more follows; Esc, a press beside it or on the line shuts it
   - decision: the line is no stop of the Tab loop
   - decision: the dot takes the theme's `note_waits`, since itrout's accent is its ink
-  - proof: `x-herdr-status/crow-tip.test.ts`, `crow-line.test.ts`
+  - proof: `x-herdr-status/crow-tip.test.ts`, `crow-line.test.ts`, `crow-card.test.ts`
   - not checked: a drag, Esc and a press beside the finished card, his F4 on it
 - ⬜ threads that wait by design stay out of parked (dima's o2, 3 Dec)
   - given his «leave out of parked» row in herdr's settings (⚙️ general, numbers), crow when empty
