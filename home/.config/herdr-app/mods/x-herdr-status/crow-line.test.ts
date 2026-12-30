@@ -91,7 +91,9 @@ async function bar(width: number) {
   const crow = createCrowLine();
   const stretch = () => all(crow.draw(THEME))[ 0 ]!;
   crow.start(cx as never);
-  stretch().handler('on_size_change')?.({ height: 32, width }, cx);
+  const resize = (px: number) =>
+    stretch().handler('on_size_change')?.({ height: 32, width: px }, cx);
+  resize(width);
   await frame();
   await frame();
 
@@ -102,6 +104,7 @@ async function bar(width: number) {
       for (let i = 0; i < n; i += 1) minute(cx);
     },
     redraws: () => redraws,
+    resize,
     write:   async (text: string) => {
       world.text = text;
       world.changed([ '/made-up/tips.json' ]);
@@ -178,10 +181,24 @@ test('yesterday’s tip leaves an idle bar at its next minute', async () => {
   expect(line()).toBeUndefined();
 });
 
-test('a file that does not read as text takes the tip off, as a broken one', async () => {
+test('a tip that comes while the bar is narrow waits undrawn, and stands once the bar is wide', async () => {
+  world.text = null;
+  const { line, redraws, resize, write } = await bar(100);
+  const before = redraws();
+  await write(fileOf('a'));
+  expect(redraws()).toBe(before);
+  resize(600);
+  expect(redraws()).toBe(before + 1);
+  expect(line()).toBeDefined();
+});
+
+test('a file that does not read as text takes the tip off and is logged, as a broken one', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
   const { line, write } = await bar(600);
   await write('no text');
   expect(line()).toBeUndefined();
+  expect(logged).toHaveBeenCalledTimes(1);
+  logged.mockRestore();
 });
 
 test('a press opens every tip as the file holds it now, and settles the newest', async () => {
