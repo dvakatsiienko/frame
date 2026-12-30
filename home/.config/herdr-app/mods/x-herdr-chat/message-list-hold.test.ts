@@ -224,6 +224,25 @@ describe.each([
   });
 });
 
+// each lays every text anew, which puts the marking out with no word from herdr
+test.each([
+  [
+    'a narrower window',
+    (w: ReturnType<typeof createWindow>) => w.told(600, 700),
+  ],
+  [ 'another text size', (w: ReturnType<typeof createWindow>) => w.textSize(17) ],
+])('words marked before %s are let go', (_how, change) => {
+  const w = createWindow([ 300, 300 ], (px) => px);
+  w.run(1_000);
+  w.version('r1', 'the written source');
+  w.run(100);
+  (w.bodies.reports.get('r1') as Handler)({ text: 'two words' } as never);
+  expect(w.selectedAt(Date.now())).not.toBeNull();
+  change(w);
+  w.run(300);
+  expect(w.selectedAt(Date.now())).toBeNull();
+});
+
 test('F6 still says why a block takes no note once its reply grew', () => {
   const w = createWindow([ 300, 300, 300, 28, 3000 ], (px) => px);
   w.bodies.source = '```\ncode\n```';

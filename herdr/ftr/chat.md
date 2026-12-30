@@ -163,7 +163,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a right-click never copies a selection: ⌘C does (FRM-723:W40, dima, 28 Dec)
   - when he right-clicks a message, words selected in it or not, then the menu holds «copy message», the whole of it, and with words selected «tell <thread>»
   - and a selection lives while any line of its message is on screen, and is gone once the whole message left it or the chat was hidden (herdr's own, dima's look 25 Nov)
-  - and while a reply grows, his marked words stay lit in each paragraph whose own words stand, and F6 opens on those; a paragraph that changes under his selection loses it, the others keep theirs
+  - and while a reply grows, his marked words stay lit in each paragraph whose own words stand, and F6 opens on those; a paragraph that changes under his selection loses it, the others keep theirs; another width or text size lets all of them go, as their light goes
     - ⬜ seen in a window: the light over a growth (30 Dec, before this mend, it went out)
   - ⬜ and words marked right after he dragged the scrollbar inside a reply that has grown are gone at his next wheel step
   - and a second right-click on the open menu opens it again whole, never empty (FRM-723:W2)

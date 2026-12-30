@@ -380,13 +380,13 @@ export function createMessageList(deps) {
           const height = drawnSize(size.height);
           // told again with nothing changed: the chat was off the screen, where herdr drops every selection unsaid
           if (Math.abs(drawnWidth - width) <= 1 && height === viewH) {
-            drawnKeys = [];
-            keepDrawn();
+            letGoAll();
             measurer.remounted();
           }
           if (Math.abs(drawnWidth - width) > 1) {
             width = drawnWidth;
             widthGen += 1;
+            letGoAll();
             readPlace();
             deps.heights.clear();
             // every height is guessed again: his place is brought back as the real ones arrive
@@ -624,6 +624,12 @@ export function createMessageList(deps) {
     selections.keep(new Set(drawnKeys), Date.now());
     const triple = tripled.current();
     if (triple && !drawnKeys.includes(triple.key)) tripled.clear();
+  };
+
+  /** every text view is a new one: the words marked in them are dark, and herdr says nothing of it */
+  const letGoAll = () => {
+    drawnKeys = [];
+    keepDrawn();
   };
 
   /**
@@ -900,6 +906,7 @@ export function createMessageList(deps) {
       ].join('|');
       if (lookKey && key !== lookKey) {
         widthGen += 1;
+        letGoAll();
         at.scrolled(scrolled());
         if (at.restyle(shownRows, sizes, rows)) hideLanding();
         deps.heights.clear();

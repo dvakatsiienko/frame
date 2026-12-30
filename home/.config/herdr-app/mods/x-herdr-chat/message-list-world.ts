@@ -256,10 +256,11 @@ export function createWindow(
     frame.clear();
     boxes = (list.draw(ranged(list.sizes)) as unknown[]).map(raw);
   }
+  let look: { size?: number } = {};
   function draw() {
     isDirty = false;
     gpui.seen.asks = [];
-    list.take(rows as never, {} as never);
+    list.take(rows as never, look as never);
     root = raw(list.view(rows as never, {} as never, cx as never));
     opacities.push((root.value('opacity') ?? 1) as number);
     const drawn = gpui.seen.list as NonNullable<typeof gpui.seen.list>;
@@ -537,7 +538,7 @@ export function createWindow(
     /** his wheel over many rows: herdr scrolls the list and draws its rows, the chat is asked for nothing */
     scroll(dy: number, isDrawnBetween = false) {
       fire(root, 'on_scroll_wheel', { delta: { y: -dy } }, cx);
-      if (isDrawnBetween) list.take([ ...rows ] as never, {} as never);
+      if (isDrawnBetween) list.take([ ...rows ] as never, look as never);
       scrollTop += dy;
       drawRows();
     },
@@ -549,8 +550,13 @@ export function createWindow(
       fire(root, 'on_size_change', { height: viewH, width: 900 }, cx);
     },
     /** herdr tells the list its size: at a change, and once it is back on the screen */
-    told: (height: number) =>
-      fire(root, 'on_size_change', { height, width: 900 }, cx),
+    told: (height: number, width = 900) =>
+      fire(root, 'on_size_change', { height, width }, cx),
+    /** he picks another text size in the chat's settings */
+    textSize(size: number) {
+      look = { size };
+      isDirty = true;
+    },
     /** his triple click in a row's text view, as its own press hears it */
     triple(id: string) {
       fire(
