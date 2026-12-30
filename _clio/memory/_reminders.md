@@ -26,3 +26,4 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-06
 ⏰ with dima at a calm moment, seven each: a new domain for his cv app, one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-29
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-29
+⏰ boot clio fresh this Monday, then about once a week: old skills pile up through the resets, each starts at about 228k tokens (was FRM-754) — set 2026-12-30 · due: 2027-01-04
