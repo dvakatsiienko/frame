@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T11:51:16Z'
+updated_date: '2026-12-30T12:00:32Z'
 field_updated_at:
-  content: '2026-12-30T11:51:16.582Z'
+  content: '2026-12-30T12:00:32.385Z'
 labels:
   - s
 dependencies: []
@@ -83,4 +83,9 @@ PK-538:W34 (2026-12-30 13:48, dima): find our old CV design battle in bytes, the
 PK-538:W35 (2026-12-30 13:48, dima): that repo keeps a prompt beside each example, incredibly well structured: strict requirements, colours, art direction, visual techniques, an interaction model. How was this set of 100 made? ❓ Did a person write all this by hand, or an agent, and if so, how? ❓ How is each example so detailed, beautiful and unique? ❓ Then connect it to what I have. Answer in the chat.
 PK-538:W36 (2026-12-30 13:48, dima): how do I prompt you to get better results with less effort from my side? ❓ In cc's words, I spend medium to high effort on my fleet; I want to lower it to low and have better results.
 PK-538:W37 (2026-12-30 13:48, dima): a correction: all this spans time and different models, you are Opus 5.6 now and the older work was done by older models. And I dictated a lot through Handy, it could break words: if something isn't clear, clarify.
+
+PK-538:W38 (2026-12-30 13:55, dima): what I want anyway: at least one «main» agent. I still think it's a good idea, I like an agent that «knows everything». But I probably over-tightened you too much. And also, the guard lockout story: so I over-tightened you for a reason, actually.
+answered 30 Dec 14:00 in the thread: why the CV battle was bare, how the 100 were made, a two-page test of his one short sentence (~/.local/share/research-lanes/operator-planning/2026-12-30-cv-short-ask/), a memory line
+
+kept: 2026-12-30 — stays open: his two asks of 14:00 (the two pages, the short-ask trial) and the less-steering trial until 6 Jan
 <!-- SECTION:NOTES:END -->
