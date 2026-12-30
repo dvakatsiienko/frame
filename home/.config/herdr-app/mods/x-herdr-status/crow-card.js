@@ -3,7 +3,7 @@
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { closeOverlay, props, shared } from 'herdr';
+import { closeOverlay, props, settings, shared } from 'herdr';
 
 import { LOOK_KEY, lookOf } from './chat-look.js';
 import { emoji } from './emoji-names.js';
@@ -52,11 +52,13 @@ function roomFor(tips, size) {
  */
 export function crowCardSpec(tips, line) {
   const height = roomFor(tips, readingSize());
+  // a press tells its place in window px, the popup's size is drawn px
+  const zoom = Number(settings().zoom) || 1;
 
   return {
     at: {
-      x: line.x - SHADOW,
-      y: Math.max(4, line.y - GAP - SHADOW - height),
+      x: line.x - SHADOW * zoom,
+      y: Math.max(4, line.y - (GAP + SHADOW + height) * zoom),
     },
     frame:  'none',
     height: height + GAP + SHADOW,

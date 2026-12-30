@@ -6,7 +6,7 @@ import { all, memoryStore } from '../_shared/herdr-fakes.ts';
 const world = vi.hoisted(() => ({
   changed:   (_paths: string[]) => {},
   isReduced: false,
-  isThrown:  false,
+  isInFront: true as boolean | null,
   starts:    0,
   text:      null as string | null,
 }));
@@ -30,11 +30,16 @@ vi.mock('herdr', () => ({
   },
   home:         () => '/made-up',
   openOverlay:  () => 'o1',
-  readTextFile: async () => world.text,
-  setShared:    () => null,
-  settings:     () => ({}),
-  shared:       () => null,
-  watchFolder:  () =>
+  readTextFile: async () => {
+    if (world.text === 'no text') throw new Error('not utf-8');
+
+    return world.text;
+  },
+  setShared:   () => null,
+  settings:    () => ({}),
+  shared:      () => null,
+  window:      () => (world.isInFront === null ? null : { active: world.isInFront }),
+  watchFolder: () =>
     new Promise<string[]>((done) => {
       world.changed = done;
     }),
@@ -103,19 +108,12 @@ async function bar(width: number) {
 beforeEach(() => {
   Object.assign(world, {
     isReduced: false,
-    isThrown:  false,
+    isInFront: true,
     starts:    0,
     text:      fileOf('a'),
   });
   vi.useFakeTimers({ now: NOW, toFake: [ 'Date' ] });
   vi.stubGlobal('localStorage', memoryStore());
-  vi.stubGlobal('window', {
-    is_window_active: () => {
-      if (world.isThrown) throw new Error('no window here');
-
-      return true;
-    },
-  });
 });
 
 test.each([
@@ -156,11 +154,27 @@ test('a read or a minute that changes nothing asks for no redraw and starts no p
 });
 
 test.each([
-  [ 'the window in front settle it', 600, false, 'a' ],
-  [ 'a window that gives no answer do not', 600, true, null ],
-  [ 'a bar too narrow to draw it do not', 100, false, null ],
-])('ten minutes with %s', async (_, width, isThrown, settled) => {
-  world.isThrown = isThrown;
+  [ 'the window in front settle it', 600, true, 'a' ],
+  [ 'another app in front do not', 600, false, null ],
+  [ 'no window do not', 600, null, null ],
+  [ 'a bar too narrow to draw it do not', 100, true, null ],
+])('ten minutes with %s', async (_, width, isInFront, settled) => {
+  world.isInFront = isInFront;
   (await bar(width)).minutes(10);
   expect(localStorage.getItem('crow-tip.settled')).toBe(settled);
+});
+
+test('yesterday’s tip leaves an idle bar at its next minute', async () => {
+  const { line, minutes, redraws } = await bar(600);
+  const before = redraws();
+  vi.setSystemTime(NOW + 12 * 3600 * 1000);
+  minutes(1);
+  expect(redraws()).toBe(before + 1);
+  expect(line()).toBeUndefined();
+});
+
+test('a file that does not read as text takes the tip off, as a broken one', async () => {
+  const { line, write } = await bar(600);
+  await write('no text');
+  expect(line()).toBeUndefined();
 });

@@ -5,9 +5,10 @@ import { createCrowTip } from './crow-tip.js';
 
 vi.mock('gpui-base', () => ({}));
 vi.mock('gpui-kit', () => ({}));
-vi.mock('herdr', () => ({}));
+let zoom = 1;
+vi.mock('herdr', () => ({ settings: () => ({ zoom }), shared: () => null }));
 
-const { tipMarkdown } = await import('./crow-card.js');
+const { crowCardSpec, tipMarkdown } = await import('./crow-card.js');
 
 const at = (day: number, hour: number, minute = 0) =>
   new Date(2026, 11, day, hour, minute).getTime();
@@ -117,3 +118,15 @@ test('the newest tip’s first sentence is bold, and no sign of hers reads as ma
     'press \\*this\\*\\. \\<b\\> stays\\.',
   );
 });
+
+test.each([ 1, 1.25, 0.8 ])(
+  'at zoom %d the card ends right over the line',
+  (now) => {
+    zoom = now;
+    const { at: place, height } = crowCardSpec([ tip('a', 0) ], {
+      x: 400,
+      y: 900,
+    });
+    expect((place as { y: number }).y + Number(height) * now).toBeCloseTo(900);
+  },
+);

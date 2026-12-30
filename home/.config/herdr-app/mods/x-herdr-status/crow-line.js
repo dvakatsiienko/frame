@@ -2,7 +2,7 @@
 
 import { h_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
-import { home, readTextFile } from 'herdr';
+import { home, readTextFile, window } from 'herdr';
 
 import { CROW_CARD_CLOSED, crowCardSpec } from './crow-card.js';
 import { createCrowTip } from './crow-tip.js';
@@ -27,16 +27,6 @@ const PAD = 6;
 // its sides, the crow and its gap, then 30 letters at the widest measured, 6.61 px each
 const ROOM_MIN = 2 * PAD + 34 + 8 + 30 * 6.61;
 
-/** herdr's window answers only inside a call it made; a timer tick may get a throw. it
- * reads as «not in front», so a tip that came while he was away never dims unseen */
-function isWindowActive() {
-  try {
-    return window.is_window_active() !== false;
-  } catch {
-    return false;
-  }
-}
-
 export function createCrowLine() {
   const card = createPopupToggle(CROW_CARD_CLOSED);
   /** @type {ReturnType<typeof createCrowTip> | null} */
@@ -58,7 +48,8 @@ export function createCrowLine() {
 
   /** @param {AsyncContext} cx @param {boolean} isFirst */
   async function readFile(cx, isFirst) {
-    const text = await readTextFile(FILE);
+    // one that does not read as text is a broken one
+    const text = await readTextFile(FILE).catch(() => '');
     const before = crow?.standing()?.tip.id;
     crow?.read(text);
     const at = crow?.standing();
@@ -147,7 +138,7 @@ export function createCrowLine() {
       cx.timer.after(0, (cx) => {
         crow = createCrowTip({
           // a tip a narrow bar does not draw is not in front of him
-          isActive: () => hasRoom && isWindowActive(),
+          isActive: () => hasRoom && window()?.active === true,
           log:      (words) => console.error(words),
           now:      Date.now,
           store:    localStorage,
