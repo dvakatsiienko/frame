@@ -66,6 +66,4 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
 - ⬜ the peek at a helper's terminal
   - given a ⌘-click on a live terminal's address in terminal text, then that terminal shows over the tab, under a bar with its state, its name and who started it
   - and «↗ go to» opens its pane, or «↗ keep» gives it a tab; ✕ closes it
-- ⬜ the whole emoji picker, Shepherdr's `chat-react`, not herdr's
-  - given «every emoji» on in x-herdr-settings, when he presses a bubble's smiley, then it opens, 360 by 420 px: category icons, a search box, his most used first, a skin tone at the foot ([chat.md](chat.md))
 - ⬜ not reached in his layout, so nothing to draw around: herdr's own picker, the right-click menu's tab, space and window forms, the worktree dialog's Remove, herdr's own pane header (`pane`), and Shepherdr's `toasts`, `newspace`, `jump` and `keybinds`

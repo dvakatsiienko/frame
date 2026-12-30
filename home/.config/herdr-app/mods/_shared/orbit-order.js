@@ -86,12 +86,13 @@ export const byName = (a, b) => {
 };
 
 /**
- * the focused thread: its address in herdr's agents, its pid by antenna's map
- * @param {{ address: string, focused?: boolean }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`
+ * the focused Claude thread, another agent being no thread of ours: its address in herdr's agents, its pid by antenna's map
+ * @param {{ address: string, app?: string | null, focused?: boolean }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`
  */
 export function focusedOf(agents, pids) {
   const map = /** @type {Record<string, number> | null} */ (pids);
-  const address = agents.find((a) => a.focused)?.address ?? null;
+  const address =
+    agents.find((a) => a.focused && a.app === 'claude-code')?.address ?? null;
 
   return {
     address,

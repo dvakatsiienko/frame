@@ -33,6 +33,7 @@ import {
 } from './settings-store.js';
 import { createSettingsTab } from './settings-tab.js';
 import { settingsWindow } from './settings-window-view.js';
+import { isThreadAlive } from './thread-alive.js';
 import { createTurns } from './ticks-file.js';
 
 // how often an open window looks at the second wind lines in force
@@ -166,7 +167,7 @@ export function createSettingsWindow(at, cx) {
     // the stash takes a pressed line seconds later and writes it outside the watched folder
     const look = () =>
       cx.timer.after(WIND_LOOK_MS, async () => {
-        await show(cx);
+        if (isThreadAlive()) await show(cx);
         look();
       });
     look();

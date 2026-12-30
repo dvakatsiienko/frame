@@ -279,7 +279,7 @@ func TestASessionsTranscriptKeepsTheTreeItNames(t *testing.T) {
 					t.Skip("root reads every file")
 				}
 			}
-			who, unread := liveSessionIn(tree)
+			who, unread := newLaneReads(tree).sessions().in(tree)
 			got := unread
 			if who != "" {
 				got = "sits"

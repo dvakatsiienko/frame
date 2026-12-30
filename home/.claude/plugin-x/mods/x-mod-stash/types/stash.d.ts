@@ -40,6 +40,8 @@ export type PublishedAsk = Omit<AskOrigin, 'from'> & {
   mark?:     'accepted' | 'rejected';
   steer?:    string;
   isLocked?: boolean;
+  // when this round was posted; an ask from before the stamp has none
+  openedAt?: number;
   // from round two on (FRM-591 G): the round, the words he saw last round and the steer this round answers
   round?:    number;
   before?:   AskWords;
@@ -272,7 +274,7 @@ export type OrbitAsk = AskOrigin & {
   isResolved?:  boolean;
   // when a mark came in from herdr, for x-mod-guard alone, until a turn takes it
   markedAt?:    number;
-  // when the ask went up, and when he last pressed it on either deck, a press that took his mark back too: gone with a
+  // when this round of the ask went up, and when he last pressed it on either deck, a press that took his mark back too: gone with a
   // new round or the turn that answered it
   openedAt?:    number;
   pressedAt?:   number;
@@ -392,11 +394,13 @@ export type StashOrbit = {
 // the session's phases: its next moves, the turn count they were set at, and what dima did to them on the deck — a
 // reorder, a tick on the order, his steer — for the next turn or tool call to take (o84)
 export type StashPlan = {
-  lines:    string[];
-  at:       number;
-  isMoved?: boolean;
-  mark?:    'accepted';
-  steer?:   string;
+  lines:        string[];
+  at:           number;
+  isMoved?:     boolean;
+  mark?:        'accepted';
+  steer?:       string;
+  // his ticked steer no turn has told, the lines he ticked gone since
+  isSteerOwed?: boolean;
 };
 
 // 🛼 glide (FRM-385): one live lane of the fleet, kept in one shelf file every deck reads and only clio writes;

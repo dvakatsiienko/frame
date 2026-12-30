@@ -316,6 +316,51 @@ test('a reorder joins the running turn at once, the new order listed', async ($,
   ]);
 });
 
+for (const [ name, steer ] of [
+  [
+    "a phases steer an idle thread's first call plans over reaches its next step, once",
+    'b next',
+  ],
+  [
+    'a bare tick on phases planned over since is never told of the new ones',
+    '',
+  ],
+] as const)
+  test(name, async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    await start($);
+    await orbit($, { lines: [ 'now: a' ], op: 'plan' });
+    await $.prompt.submit({
+      origin: { kind: 'peer-send-message' } as never,
+      text:   'status?',
+      wait:   false,
+    });
+    files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
+      `${ JSON.stringify({
+        at:      w.clock.now() + 1,
+        id:      'plan',
+        steer,
+        text:    'now: a',
+        verdict: 'tick',
+      }) }\n`;
+    await orbit($, { lines: [ 'now: c' ], op: 'plan' });
+    const ls = async () =>
+      ((await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? []).join(
+        '\n',
+      );
+    const first = await ls();
+    await orbit($, { lines: [ 'now: d' ], op: 'plan' });
+    expect([ first, (await ls()).includes('🌔 phases: dima') ]).toEqual([
+      steer
+        ? expect.stringMatching(
+            /phases as they stood before your last change[\s\S]*his steer: «b next»/,
+          )
+        : '',
+      false,
+    ]);
+  });
+
 test('a press on a dead end arrow sends the turn no reorder', async ($, on) => {
   const w = world(on);
   await start($);

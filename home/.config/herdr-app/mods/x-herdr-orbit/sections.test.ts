@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { orbitSections } from './orbit-order.js';
-import { orbitPinIn, tickAllTakes } from './orbit.js';
+import { orbitGroups, orbitPinIn, tickAllTakes } from './orbit.js';
 
 // FRM-620 slice 3 (W16, W17): look and 🧪 cards from every thread in one pinned group, at the top or the bottom by his
 // setting; then each thread's other asks in the agents list's order, so an arriving ask moves no other row
@@ -108,6 +108,35 @@ describe('orbit sections', () => {
     ];
     expect(order[ 0 ]).toEqual(order[ 1 ]);
     expect(order[ 0 ].slice(1)).toEqual([ '20 o1', '99 o1', '98 o1' ]);
+  });
+});
+
+// FRM-798:W5: his «🔥 fl» stood over two parts right below each other
+describe('a thread’s name in orbit', () => {
+  const names = (rows: Row[], pin: 'bottom' | 'top') =>
+    orbitGroups(
+      orbitSections(
+        rows.map((r) => ({ ...r, sid: String(r.pid) })),
+        [ 10, 20 ],
+        pin,
+      ),
+    ).map(
+      (g) =>
+        `${ g.isNamed ? g.row.pid : '-' } ${ g.asks.map((a) => a.id).join(' ') }${ g.isNamed && g.hasPlain ? ' tick all' : '' }`,
+    );
+
+  test('stands once over its pinned card and its asks right below', () => {
+    expect(names([ clio ], 'top')).toEqual([ '10 o3 tick all', '- o1 o2' ]);
+    expect(names([ clio ], 'bottom')).toEqual([ '10 o1 o2 tick all', '- o3' ]);
+  });
+
+  test('stands on both when another thread’s cards stand between', () => {
+    expect(names([ clio, wing ], 'top')).toEqual([
+      '10 o3',
+      '20 o2',
+      '10 o1 o2 tick all',
+      '20 o1 tick all',
+    ]);
   });
 });
 

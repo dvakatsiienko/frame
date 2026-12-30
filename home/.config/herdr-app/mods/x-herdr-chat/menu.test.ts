@@ -111,26 +111,16 @@ describe('what a right-click copies', () => {
   test.each([
     [ 'a reply, its markdown as written', row({}), '**bold** reply' ],
     [ 'his own message', row({ kind: 'mine', text: 'go slay' }), 'go slay' ],
-  ])('%s, whole when nothing is selected', (_name, at, text) => {
-    expect(copiedFrom(at, null)).toEqual({ isSelection: false, text });
+  ])('%s, whole', (_name, at, text) => {
+    expect(copiedFrom(at)).toEqual({ text });
   });
 
   test.each([
-    [ 'a reply', row({}) ],
-    [ 'his own message', row({ kind: 'mine' }) ],
-  ])('the words he selected in %s', (_what, at) => {
-    expect(copiedFrom(at, 'bold')).toEqual({
-      isSelection: true,
-      text:        'bold',
-    });
-  });
-
-  test.each([
-    [ 'a tool run', row({ kind: 'tool', text: 'Bash 2' }), 'Bash' ],
-    [ 'a message of only spaces', row({ text: '  ' }), null ],
-    [ 'no row', undefined, null ],
-  ])('%s copies nothing', (_name, at, selected) => {
-    expect(copiedFrom(at, selected)).toBeNull();
+    [ 'a tool run', row({ kind: 'tool', text: 'Bash 2' }) ],
+    [ 'a message of only spaces', row({ text: '  ' }) ],
+    [ 'no row', undefined ],
+  ])('%s copies nothing', (_name, at) => {
+    expect(copiedFrom(at)).toBeNull();
   });
 });
 

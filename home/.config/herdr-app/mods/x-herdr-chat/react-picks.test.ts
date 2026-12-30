@@ -172,8 +172,7 @@ test('two chats keep both his picks on his own bubbles', async () => {
   expect(reloaded.hisOn(mine as never)).toEqual([ '🎉', '🚄' ]);
 });
 
-// FRM-582 follow-up, dima's tick 3 Dec: his seven alone, the whole picker behind one setting
-test('the smiley opens his seven with his words, the whole picker only with its setting on', () => {
+test('the smiley opens his seven with his words', () => {
   const { picks } = chat();
   picks.applySettings({ 'react.👍.label': 'good, go on' });
   picks.open(reply as never, null);
@@ -185,7 +184,4 @@ test('the smiley opens his seven with his words, the whole picker only with its 
       [ '👍', 'good, go on' ],
     ],
   ]);
-  picks.applySettings({ 'react.fullPicker': true });
-  picks.open(reply as never, null);
-  expect(overlays.at(-1)?.mod).toBe('chat-react');
 });

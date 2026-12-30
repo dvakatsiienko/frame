@@ -57,6 +57,8 @@ export function world(
     dropSubmit = (_text: string): boolean => false,
     // what a SendMessage answers
     sent = { message: 'delivered', success: true } as Record<string, unknown>,
+    // a store key that refuses a read
+    refuseGet = (_key: string): boolean => false,
     // an append the engine refuses
     refuseAppend = false,
     // a child of mods:live or mods:probe
@@ -98,11 +100,13 @@ export function world(
       )
       .map((p) => [ `reply:${ String(p.sessionId) }`, { at: now }]),
   );
-  hostStore(on, store, (op, key) =>
-    (op === 'set' || op === 'delete') && refuseSet(key)
+  hostStore(on, store, (op, key) => {
+    if (op === 'get') return refuseGet(key) ? 'the store is busy' : undefined;
+
+    return (op === 'set' || op === 'delete') && refuseSet(key)
       ? 'disk full'
-      : undefined,
-  );
+      : undefined;
+  });
   on('session.id', () => ({ value: SID }));
   on('session.cwd', () => ({ value: cwd }));
   const logged: string[] = [];

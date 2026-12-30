@@ -33,6 +33,7 @@ import { isWebLink } from './open-path.js';
 import { panelHeader } from './panel-header.js';
 import { stretchedCornerStrip } from './parts.js';
 import { json, LANES, onShelfWrite, THREADS } from './shelf.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { ticketUrl } from './ticket-link.js';
 import { tint } from './tint.js';
@@ -429,7 +430,7 @@ export function createGlide(block, store = localStorage) {
         },
       });
       onShelfWrite(cx, LANES, read);
-      cx.timer.every(APPS_BEAT_MS, readApps);
+      everyWhileAlive(cx, APPS_BEAT_MS, readApps);
     },
 
     render() {

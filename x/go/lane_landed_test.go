@@ -440,11 +440,12 @@ func TestLandedReadsADispatchTakenBackAsNone(t *testing.T) {
 	t.Parallel()
 	w, _ := quickWorld(t)
 	*w.body += "↩️ taken back 2026-10-30\n"
+	w.verifiedAt("abcdef1234")
 
 	envelope, _ := w.landed(t)
 
-	if out := linesOf(envelope); strings.Contains(out, "mid-verify") {
-		t.Errorf("a dispatch taken back is not mid-verify:\n%s", out)
+	if out := linesOf(envelope); strings.Contains(out, "mid-verify") || strings.Contains(out, "abcdef1 is not on main") {
+		t.Errorf("a dispatch taken back is not mid-verify, and it was one:\n%s", out)
 	}
 }
 

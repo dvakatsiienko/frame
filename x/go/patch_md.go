@@ -414,7 +414,7 @@ func recordPatch(id string, before bodyIssue, wrote writtenBody) error {
 		return err
 	}
 	if err = noteText(id, before.UpdatedAt, deref(before.Description), ""); err == nil {
-		err = noteChange(id, wrote.stamp, text, setterName(), true)
+		err = noteChange(id, wrote.stamp, wrote.sent, text, setterName(), true)
 	}
 	cache, state := readPull(pullFile(id))
 	release()

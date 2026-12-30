@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
   byName,
+  focusedOf,
   inListOrder,
   orbitSections,
   orbitTabOrder,
@@ -108,4 +109,12 @@ test('an ask whose steer box is not drawn as a box is no stop', () => {
   expect(orbitTabOrder(sections, (_row, ask) => ask.id !== 'o1')).toEqual([
     'steer-a:o2',
   ]);
+});
+
+// FRM-819: the chat shows Claude threads alone, so another agent focused behind it reads as no thread, as a shell does
+test('the focused thread is a Claude, never another agent in the pane beside it', () => {
+  const at = (app: string) =>
+    focusedOf([{ address: 't2', app, focused: true }], { t2: 7 });
+  expect(at('claude-code')).toMatchObject({ address: 't2', pid: 7 });
+  expect(at('codex')).toMatchObject({ address: null, pid: null });
 });

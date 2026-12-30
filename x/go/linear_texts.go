@@ -66,10 +66,11 @@ func readTextLog(id string) (log textLog, err error) {
 
 // noteText puts a text of the ticket into its log, inside the lock; session made it with a set, "" when x only read it
 func noteText(id, updatedAt, text, session string) error {
-	return noteChange(id, updatedAt, text, session, false)
+	return noteChange(id, updatedAt, text, text, session, false)
 }
 
-func noteChange(id, updatedAt, text, session string, isPatch bool) error {
+// noteChange takes what was sent beside what linear held after it; a read sends nothing, so there both are the text read
+func noteChange(id, updatedAt, sent, text, session string, isPatch bool) error {
 	// a test that names no state dir never writes to the real one
 	if os.Getenv("X_TEST") != "" && os.Getenv("X_STATE") == "" {
 		return nil
@@ -88,7 +89,10 @@ func noteChange(id, updatedAt, text, session string, isPatch bool) error {
 	if delta := changeBetween(log.Text, text); !isFirst && !delta.isEmpty() {
 		log.Changes = append(log.Changes, textChange{At: now, Session: session, IsPatch: isPatch, textDelta: delta})
 	}
-	if !isFirst {
+	before := log.Text
+	if isFirst {
+		before, sent = text, text
+	} else {
 		log.Owners = log.ownersIn(textLines(text), lineOwner{session, now})
 	}
 	log.Text, log.UpdatedAt = text, updatedAt
@@ -99,7 +103,7 @@ func noteChange(id, updatedAt, text, session string, isPatch bool) error {
 	if err := os.MkdirAll(filepath.Dir(changesPath(id)), 0o755); err != nil {
 		return err
 	}
-	return writeWhole(changesPath(id), raw)
+	return errors.Join(writeWhole(changesPath(id), raw), noteTurns(id, before, sent, text, lineOwner{session, now}))
 }
 
 // noteReads notes what a read showed, since an edit may be written from it; one that does not land costs that knowledge alone

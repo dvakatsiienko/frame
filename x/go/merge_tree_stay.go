@@ -18,9 +18,9 @@ func whyMergedTreeStays(d *mergeDecision, e worktreeEntry, main string, selves, 
 		return "", false
 	}
 	if !atLanded {
-		return strings.TrimSuffix("it is not at the landed head, "+treeStay(e, main, selves, ""), ", "), true
+		return strings.TrimSuffix("it is not at the landed head, "+newLaneReads(main).treeStay(e, selves, ""), ", "), true
 	}
-	return treeStay(e, main, selves, e.sha), true
+	return newLaneReads(main).treeStay(e, selves, e.sha), true
 }
 
 func gitAncestorOfAny(tree string, shas []string) bool {

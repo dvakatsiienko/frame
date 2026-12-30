@@ -10,6 +10,7 @@ import {
   type HeldStore,
   heldStore,
   isCompactingNow,
+  putBackHeld,
   QUIET_HELD,
   quietHeldOf,
   quietLocked,
@@ -67,6 +68,19 @@ export async function saveQuiet($: EngineInterface, q: StashQuiet) {
       ...q.held.map(quietHeldOf),
     ].sort((a, b) => a.at - b.at),
   });
+}
+// pings more in the held list, in one locked step of the caller's: an undo that needs no second read, or undefined when
+// the list did not save
+export async function addQuiet($: EngineInterface, pings: QuietPing[]) {
+  const keys = await heldKeys($);
+  if (!keys) return undefined;
+  const kept = await heldStore($, keys);
+  const isSaved = await saveHeld($, keys, {
+    ...kept,
+    messages: [ ...kept.messages, ...pings.map(quietHeldOf) ],
+  });
+
+  return isSaved ? () => saveHeld($, keys, kept) : undefined;
 }
 export const quietNote = (held: QuietPing[]) =>
   [
@@ -258,8 +272,7 @@ async function quietLate($: EngineInterface) {
   };
 }
 export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
-  const q = await quietOf($);
-  await saveQuiet($, { ...q, held: [ ...held, ...q.held ] });
+  await putBackHeld($, { isCompacted: false, messages: held.map(quietHeldOf) });
 }
 // a riding line due while clio is idle starts her turn through the mod's one push door (FRM-727); a refused or dropped
 // push hands the list back marked, so the hidden append takes it after the quiet wait and nothing pushes twice

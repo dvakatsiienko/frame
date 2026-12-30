@@ -1,11 +1,10 @@
-// the right-click menu on a message (FRM-638 slice 7): «Copy text» copies the words he selected in it (FRM-699),
-// «Copy message» the whole as written; «tell <thread>» opens the quill-mini on the words he selected in it (FRM-585). herdr reports one
+// the right-click menu on a message (FRM-638 slice 7): «copy message» copies it whole as written; «tell <thread>» opens the quill-mini on the words he selected in it (FRM-585). herdr reports one
 // right-click twice, on the list's item (which row) and on the list (where, in the list's own px), in either order:
 // whichever lands second completes the menu
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {{ x: number, y: number }} Point */
-/** @typedef {{ isSelection: boolean, text: string }} Copied what the menu's item copies, as it stood at the press */
+/** @typedef {{ text: string }} Copied what the menu's item copies, as it stood at the press */
 /** @typedef {import('./selection.js').SelectedAt} SelectedAt */
 /** @typedef {{ copied: Copied | null, selected: SelectedAt | null }} Pressed what the row pressed has for the menu, as it stood at the press */
 /** @typedef {Pressed & { at: Point, x: number, y: number }} Menu `at` the press in window px, x and y in the list's */
@@ -54,16 +53,14 @@ export function createMessageMenu() {
 }
 
 /**
- * what a right-click on a row copies: the words he selected in it, else his message or a reply as written; a tool run or a
- * file row has none
- * @param {Row | undefined} row @param {string | null} selected @returns {Copied | null}
+ * what a right-click on a row copies: his message or a reply as written; a tool run or a file row has none
+ * @param {Row | undefined} row @returns {Copied | null}
  */
-export function copiedFrom(row, selected) {
+export function copiedFrom(row) {
   if (row?.kind !== 'mine' && row?.kind !== 'reply') return null;
-  if (selected) return { isSelection: true, text: selected };
   if (!row.text.trim()) return null;
 
-  return { isSelection: false, text: row.text };
+  return { text: row.text };
 }
 
 /**

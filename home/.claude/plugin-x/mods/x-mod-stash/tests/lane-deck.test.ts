@@ -628,11 +628,12 @@ test('a member publishes its open asks whole, with ids, for the glide card', asy
   const w = await memberWithAsk($, on);
   expect((w.store.get(`asks:${ SID }`) as { items?: unknown[] })?.items).toEqual([
     {
-      area: 'mods',
-      id:   'o1',
-      pick: 'cut it',
-      text: 'cut the second probe?',
-      why:  'a test ask',
+      area:     'mods',
+      id:       'o1',
+      openedAt: expect.any(Number),
+      pick:     'cut it',
+      text:     'cut the second probe?',
+      why:      'a test ask',
     },
   ]);
 });

@@ -210,19 +210,20 @@ export async function ticketNote($: EngineInterface, text: string) {
 // FRM-649 (FRM-616:W10): one ask counter for the fleet, `ask-counter` in $.store, read and bumped under a lock dir beside
 // the shelf (the joins' rule: no compare-and-swap exists); with no live session's `asks:` key no thread holds an open ask,
 // so the count starts at 1 again, past any id this thread still draws. `publish` saves the asks before the lock frees, or
-// a thread taking it next reads no `asks:` key and mints the same o1 again. undefined: the lock stayed held; a host that
-// runs no process (a test world) mints unlocked
+// a thread taking it next reads no `asks:` key and mints the same o1 again. `locked`: the lock stayed held; a host that
+// runs no process (a test world) mints unlocked. a counter that will not read mints nothing: a guessed o1 may be an open
+// ask's id
 const ASK_COUNTER = 'ask-counter';
 async function mintAsks<T>(
   $: EngineInterface,
   count: number,
   drawn: string[],
   publish: (first: number) => Promise<T>,
-) {
+): Promise<T | 'locked' | 'unread'> {
   const home = (await homeDir($).catch(() => undefined)) ?? '';
   const lock = `${ home }/.claude/shelf/board/ask-counter.lock`;
   const isLocked = await waitForShelfLock($, lock).catch(() => undefined);
-  if (isLocked === false) return undefined;
+  if (isLocked === false) return 'locked';
   try {
     // a gone session's key outlives it (only its own save deletes it): only a live one holds; a registry that will
     // not read, or lists no session at all, holds on any key, the side that never mints a taken id
@@ -239,10 +240,13 @@ async function mintAsks<T>(
 
       return k.startsWith(PREFIX) && (!live || sid === self || live.has(sid));
     });
-    const kept = (await $.store.get(ASK_COUNTER).catch(() => undefined)) as
-      | { next?: unknown }
-      | undefined;
-    let next = isHeld && typeof kept?.next === 'number' ? kept.next : 1;
+    const kept = await $.store.get(ASK_COUNTER).then(
+      (value) => ({ value: value as { next?: unknown } | undefined }),
+      () => undefined,
+    );
+    if (!kept) return 'unread';
+    let next =
+      isHeld && typeof kept.value?.next === 'number' ? kept.value.next : 1;
 
     while (
       Array.from({ length: count }, (_, i) => `o${ next + i }`).some((id) =>
@@ -340,6 +344,15 @@ async function orbitCall(
         };
       }
       const isFollow = input.op === 'follow';
+      if (isFollow) {
+        const openedAt = await $.clock.now();
+        made.orbit = {
+          ...made.orbit,
+          asks: made.orbit.asks.map((a) =>
+            a.id === oneLine(input.id) ? { ...a, openedAt } : a,
+          ),
+        };
+      }
       if (asked || isFollow)
         made.orbit = {
           ...made.orbit,
@@ -359,16 +372,22 @@ async function orbitCall(
     if (!asked) return apply(current.next);
 
     // an add's ids come from the fleet's one counter
-    return (
-      (await mintAsks(
-        $,
-        asked,
-        current.asks.map((a) => a.id),
-        apply,
-      )) ?? {
-        deny: 'orbit add: the ask counter is held by another thread past 2 s; add the ask again in a moment',
-      }
+    const made = await mintAsks(
+      $,
+      asked,
+      current.asks.map((a) => a.id),
+      apply,
     );
+    if (made === 'locked')
+      return {
+        deny: 'orbit add: the ask counter is held by another thread past 2 s; add the ask again in a moment',
+      };
+    if (made === 'unread')
+      return {
+        deny: 'orbit add: the ask counter could not be read, so nothing was added; add the ask again in a moment',
+      };
+
+    return made;
   });
   if ('deny' in op) return { deny: op.deny };
   await noteAsks($, asked);

@@ -83,8 +83,8 @@ var impls = map[string]Impl{
 	"brief check":                 {Run: briefCheck, Undone: "nothing was stamped"},
 	"brief preflight":             {Run: briefPreflight},
 	"as":                          {Run: as, Undone: "the command did not run"},
+	"gh ci":                       {Run: ghCi},
 	"gh pr":                       {Run: ghPr},
-	"gh repo-slug":                {Run: ghRepoSlug},
 	"operator-updates":            {Run: onHisList(operatorUpdates)},
 	"operator-updates add":        {Run: onHisList(operatorUpdatesAdd)},
 	"operator-updates seen":       {Run: onHisList(operatorUpdatesSeen)},
@@ -124,6 +124,7 @@ var impls = map[string]Impl{
 	"stats":                       {Run: stats},
 	"trace record":                {Run: traceRecord},
 	"gate run":                    {Run: gateRun, Undone: "the command did not run"},
+	"gate status":                 {Run: gateStatus},
 }
 
 // set by -ldflags at build; a dev run falls back to the executable's own tree

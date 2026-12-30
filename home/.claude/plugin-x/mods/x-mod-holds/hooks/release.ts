@@ -77,8 +77,8 @@ export async function isReleased(
 ) {
   if (await isGone($, holder ?? undefined, now)) return true;
 
-  // a hold whose edit has not landed yet (a permission prompt open) is clean and still held
-  return hold.landed === true && isClean($, hold.file);
+  // a hold with an edit on its way (a permission prompt open) is clean and still held
+  return hold.landed === true && !hold.isComing && isClean($, hold.file);
 }
 
 export async function claimsOn($: EngineInterface, path: string) {

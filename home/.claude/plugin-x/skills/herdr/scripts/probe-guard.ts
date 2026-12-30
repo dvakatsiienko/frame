@@ -8,6 +8,8 @@
  */
 export type ProbeRun = {
   dialogFor:  string | null;
+  /** ⌘P opened the tab picker, which lists his tabs: only Esc goes to it */
+  isPicking?: boolean;
   inputAt?:   number;
   layouts?:   string[];
   made:       string[];
@@ -161,8 +163,12 @@ export function keyRefusal(o: {
   isFront:    boolean;
   focusedTab: string | null;
   expect:     string | null;
+  /** the key's name, null for typed text */
+  key:        string | null;
   run:        ProbeRun;
 }) {
+  if (o.run.isPicking && o.key !== 'escape')
+    return 'the tab picker is open and lists his tabs: only escape goes to it';
   if (!o.isFront)
     return 'the probe is not in front: the key would reach another window';
   if (!isMade(o.run, o.expect))

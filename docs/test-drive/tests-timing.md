@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2027-01-06
-kill-read: 2026-12-30
+kill-read: 2026-12-30 — read, neither half fired: no break on main stood over 21 min, a median commit takes 7 s against 6 to 8 before
 dies-when: the verdict line below is written
 fits: codie sixth-sense
 ---
@@ -43,5 +43,6 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 - 2026-12-22 · day 0, the lane that built it · its last three pieces ran their suites in 174, 111 and 78 s, once each; the push after each took about 10 s and ran none; from push to green GitHub took 233 s before the split, then 194 and 265 s, the last one queued behind the run before it
 - 2026-12-22 · day 0, the price of finishing each check · three pushes in 41 s: the first check took 370 s, one slow half of x's tests alone 5 min 44, and the last push heard its answer 539 s after it went out, 329 of them in the queue; watch how long a lane waits, not only how long a run takes
 - 2026-12-24 · the done test read over 23 Dec, a busy day of two lanes and 294 commits · a commit's own tests: median 3 s, worst 11 s · 109 pushes, median 10 s, worst 25 s, none ran a suite · 38 whole runs at a piece's end, 101 min · main: 109 checks, two cancelled, both still waiting · push to green 196 s at the median, 286 s before · 📌 two sides for the 29 Dec read: test cpu per commit was 134 s against 95 s on 21 and 22 Dec, go alone 270 min that day (the cli lane), and main broke five times in two days by our own tests, past the card's two a week, each back to green within 21 min
+- 2026-12-30 · the week 22 to 28 Dec against the two before · a median commit, wait included: 7 s, 8 and 6 before; its own tests 4 s, 3 and 2 before · a median push 11 s, 50 and 28 before · push to green 229 s, 308 and 312 before · breaks on main from 24 Dec noon to 30 Dec: 6, the longest 12 min, not sorted by cause · 🔴 test cpu per commit made: 109 s, 94 and 79 before, so the gain the card hopes for (a third less) is not there; checks begun on a full Mac 19 %, 5 and 3 before, in a week of two lanes and 1,567 commits against 428 and 656
 
 ## verdict

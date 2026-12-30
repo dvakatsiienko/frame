@@ -13,6 +13,8 @@ export type Hold = {
   file:      string;
   top:       string;
   landed?:   boolean;
+  // an edit of it is on its way: clean or not, it is held
+  isComing?: true;
 };
 
 export type Holder = { pid?: number; start?: string; idleSince: number | null };

@@ -1,7 +1,9 @@
 {
   "place": "none",
   "shared": [
+    "chat-asks.js",
     "cut-line.js",
+    "deck-commands.js",
     "deck-types.js",
     "emoji-names.js",
     "emoji.js",
@@ -30,6 +32,7 @@
     "shelf.js",
     "steer-kit.js",
     "tab-loop.js",
+    "thread-alive.js",
     "thread-facts.js",
     "thread-keys.js",
     "ticks-file.js",

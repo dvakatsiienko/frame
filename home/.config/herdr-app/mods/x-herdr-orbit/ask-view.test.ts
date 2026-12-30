@@ -270,7 +270,32 @@ test('a relayed ask names who started it on one muted line with no tooltip; a se
   const holder = all(card).find((d) => d.children.includes(origin));
 
   for (const d of [ origin, holder ]) expect(d?.has('tooltip')).toBe(false);
+  expect(ids(card)).not.toContain('time-s1:o4');
   expect(ids(drawn(plain))).not.toContain('origin-s1:o3');
+});
+
+test('an ask’s time leads the muted line, never cut, on a session’s own ask too; one with no stamp draws none', () => {
+  const now = Date.now();
+  const [ relayed, own ] = asksOf({
+    asks: [
+      {
+        from:     { line: '🐦‍⬛ crow' },
+        id:       'o4',
+        openedAt: now,
+        pick:     'ok',
+        text:     'a crow note',
+      },
+      { id: 'o5', openedAt: now, pick: 'ok', text: 'mine' },
+    ],
+  });
+  const time = new Date(now).toTimeString().slice(0, 5);
+  const card = drawn(relayed);
+  const drawnTime = find(card, 'time-s1:o4');
+  const holder = all(card).find((d) => d.children.includes(drawnTime));
+  expect(holder?.children).toEqual([ drawnTime, find(card, 'origin-s1:o4') ]);
+  expect([ drawnTime.kids, drawnTime.has('flex_none') ]).toEqual([[ time ], true ]);
+  expect(find(drawn(own), 'time-s1:o5').kids).toEqual([ time ]);
+  expect(ids(drawn(plain))).not.toContain('time-s1:o3');
 });
 
 describe('the id pill', () => {

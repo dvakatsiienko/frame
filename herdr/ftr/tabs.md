@@ -15,6 +15,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then antenna and orbit draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
 - ⬜ the tab bar draws each tab as a card (x-herdr-tab-pills, FRM-635, FRM-591)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
+  - and with no space, a space with no tab, or his last thread closed, the bar stands at its height with the trout and its line and no tab in it (FRM-798:W1)
   - then the bar opens with the itrout banner, the window buttons over its rounded left end; a click on the banner opens our picker
   - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, moonlight while it is parked, breathing while it works; the loudest of a split tab's threads; a thin grey line with no thread, FRM-808), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
   - and every card is 36 px tall and hugs its name, 15 px words; the shown card wears a 1.5 px ink edge on white and stays whole up to 360 px; the others sit on a pale ground with a faint edge, each at most 260 px, and cut their names when room runs out, with no scroll and no «more» menu; a hovered one takes a faint wash
@@ -97,6 +98,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given the Terminal view
   - when he presses ⌘D or ⇧⌘D, or a split button a hover brings to a pane's header
   - then a new shell opens to the right or below, 8 px apart, each pane under its own 40 px header
+  - and in the Chat view neither key opens anything: the new shell would stand unseen behind the chat and take the keyboard; a view that can't be read splits (`x-herdr-status.splitright` and `.splitdown`, bound for the itrout layout alone, since a layout without our band has no mod to take it; dima, 29 Dec 18:52; proof: x-herdr-status/commands.test.ts::⌘D and ⇧⌘D over the Chat view: nothing)
   - and ⌥⌘ with an arrow moves to the pane that side, ⌥⇧⌘ with an arrow swaps with it, ⇧⌘Enter zooms the pane and back; a grip at a pane's top edge drags it to another place in the tab
   - and the header's × closes that pane by the tab ×'s rule: a running program or an agent asks first, «closing the pane ends its agent.», an idle shell goes at once; a tab's only pane is asked about as the tab (FRM-723)
   - and ⇧⌘W closes the focused pane by the same rule (`x-herdr-tab-pills.closepane`)

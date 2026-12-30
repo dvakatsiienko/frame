@@ -188,6 +188,7 @@ const ask = {
   kind:      'look',
   link:      '/a.png',
   mark:      'accepted',
+  openedAt:  now,
   pick:      'small',
   round:     2,
   text:      'look: how big?',
@@ -197,7 +198,19 @@ const ask = {
 
 test('an ask by the schema reads back whole: what orbit draws is what was written', () => {
   expect(breaks(schema, { ...bySchema('idle', now), asks: [ ask ] })).toEqual([]);
-  const { asked, body, id, kind, link, mark, pick, round, text, title } = ask;
+  const {
+    asked,
+    body,
+    id,
+    kind,
+    link,
+    mark,
+    openedAt,
+    pick,
+    round,
+    text,
+    title,
+  } = ask;
   expect(asksOf({ asks: [ ask ] })).toMatchObject([
     {
       asked,
@@ -207,6 +220,7 @@ test('an ask by the schema reads back whole: what orbit draws is what was writte
       kind,
       link,
       mark,
+      openedAt,
       origin: ask.from.line,
       pick,
       round,

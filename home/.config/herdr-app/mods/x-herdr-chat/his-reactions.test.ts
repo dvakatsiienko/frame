@@ -2,11 +2,9 @@ import { expect, test } from 'vitest';
 
 import { reactionJoinRow as golden } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/fixtures/reaction-join-row.ts';
 import {
-  frequentOf,
   hisOn,
   ownReactionsOf,
   pickOp,
-  REACT_SEVEN,
   reactionRow,
   reactionRowsOf,
   toggleOwn,
@@ -66,14 +64,6 @@ test('his own bubble’s reaction toggles and reads back from its file', () => {
   ]);
   expect(toggleOwn(on, 'm9', '🎉')).toEqual([]);
   expect(ownReactionsOf('{')).toEqual([]);
-});
-
-test('the picker opens on his seven, then what he picks most', () => {
-  expect(frequentOf({ '👍': 9, '🔥': 2, '🙏': 5 })).toEqual([
-    ...REACT_SEVEN,
-    '🙏',
-    '🔥',
-  ]);
 });
 
 test('his add a running turn is taking stays: a second pick writes nothing', () => {
