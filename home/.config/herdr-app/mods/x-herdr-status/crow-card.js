@@ -22,6 +22,8 @@ export const CROW_CARD_CLOSED = 'x-herdr.crow-tip-closed';
 const WIDTH = 500;
 const HEIGHT_MAX = 392;
 const GAP = 8;
+// room for the card's shadow, or the popup's edge cuts it square
+const SHADOW = 12;
 const SIDE = 18;
 const TOP = 14;
 const FOOT = 15;
@@ -52,13 +54,16 @@ export function crowCardSpec(tips, line) {
   const height = roomFor(tips, readingSize());
 
   return {
-    at:    { x: line.x, y: Math.max(4, line.y - GAP - height) },
-    frame: 'none',
-    height,
-    kind:  'popup',
-    mod:   'x-herdr-status',
-    props: { crowTips: tips },
-    width: WIDTH,
+    at: {
+      x: line.x - SHADOW,
+      y: Math.max(4, line.y - GAP - SHADOW - height),
+    },
+    frame:  'none',
+    height: height + GAP + SHADOW,
+    kind:   'popup',
+    mod:    'x-herdr-status',
+    props:  { crowTips: tips, height },
+    width:  WIDTH + 2 * SHADOW,
   };
 }
 
@@ -82,13 +87,19 @@ const emojiOf = (thread) =>
 
 /** @param {Theme} t */
 export function crowCard(t) {
-  const { crowTips, overlay } =
-    /** @type {{ crowTips: Tip[], overlay: string }} */ (props());
+  const { crowTips, height, overlay } =
+    /** @type {{ crowTips: Tip[], height: number, overlay: string }} */ (
+      props()
+    );
   const ground = t.band_ground ?? t.popover;
   const edge = t.band_edge ?? t.border;
 
+  // herdr gives a frameless popup's view no height of its own
   return v_flex()
-    .size_full()
+    .h(height + GAP + SHADOW)
+    .pt(SHADOW)
+    .px(SHADOW)
+    .pb(GAP)
     .child(
       div()
         .id('crow-card-above')
@@ -100,12 +111,12 @@ export function crowCard(t) {
         .id('crow-card')
         .w_full()
         .max_h(HEIGHT_MAX)
-        .overflow_y_scroll()
+        .overflow_y_scrollbar()
         .rounded(12)
         .border_1()
         .border_color(edge)
         .bg(ground)
-        .shadow_lg()
+        .shadow_md()
         .children(
           crowTips.map((tip, i) =>
             v_flex()

@@ -67,7 +67,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and past 392 px the card scrolls inside; Esc, a press beside it or on the line shuts it
   - decision: the line is no stop of the Tab loop
   - proof: `x-herdr-status/crow-tip.test.ts`, `crow-line.test.ts`
-  - not checked: the look and the card's presses in a window, his F4 on the card
+  - not checked: a drag, Esc and a press beside the finished card, his F4 on it
 - ⬜ threads that wait by design stay out of parked (dima's o2, 3 Dec)
   - given his «leave out of parked» row in herdr's settings (⚙️ general, numbers), crow when empty
   - then a live thread whose name holds one of its words adds nothing to the band's 🅿️ parking, total and now; every other number counts it
