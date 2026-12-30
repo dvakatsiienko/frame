@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T10:16:43Z'
+updated_date: '2026-12-30T10:24:57Z'
 field_updated_at:
-  content: '2026-12-30T10:16:43.845Z'
+  content: '2026-12-30T10:24:57.259Z'
 labels:
   - s
 dependencies: []
@@ -44,4 +44,10 @@ PK-538:W5 (2026-12-30 12:16, dima): it's a big problem because I find myself mic
 PK-538:W6 (2026-12-30 12:16, dima): I also spotted a critical sign that something is wrong: two lanes finished all the planned work faster than I am able to plan ahead. So something is definitely off. I think I should be able to plan work out faster than the lanes are able to solve it. This is my take.
 
 answered 30 Dec 12:20 in the thread, the summary: docs/research-log/2026-12-30-ai-agents.md; the one-week trial is asked in orbit
+
+PK-538:W7 (2026-12-30 12:23, dima, on the 22 % that weren't needed because of clio): an important one. How do we make clear your freedom to do things when you don't need me, while still asking me when needed, and updating me when needed? ❓
+
+PK-538:W8 (2026-12-30 12:23, dima, on 28 and 29 Dec): this example is half true: switching to the checkups was my decision. I did plan to talk about speak and trophies, but I wanted busy hours for the lanes faster, and my assumption was that the checkup passes would create them. They created a little, maybe not as many hours as I expected.
+
+PK-538:W9 (2026-12-30 12:23, dima): the checkups are useful, I hadn't run them for a long time, now they ran and it's good. So now we can freely start the actual planning of speak and trophies, whenever I ask you.
 <!-- SECTION:NOTES:END -->
