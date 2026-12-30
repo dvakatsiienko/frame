@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-30T13:17:40Z'
+updated_date: '2026-12-30T14:28:58Z'
 field_updated_at:
-  content: '2026-12-30T13:17:40.704Z'
+  content: '2026-12-30T14:28:58.376Z'
 labels:
   - s
   - clio-main
@@ -34,8 +34,9 @@ Answered 2026-12-22T06:02:52Z
 <!-- AC:BEGIN -->
 - [ ] #1 f302 speak's next lane: speed first, then the word lit in the app; its spec, then his yes, FRM-282 — with: dima
 - [ ] #2 f304 the 24/7 line on his CV: shape its words together, BYT-36, when he is fresh — with: dima
-- [ ] #3 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
-- [ ] #4 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
+- [ ] #3 f325 the big monitor under AFK: dark, then as bright as before, read by my watch — waits for: his AFK — parked: 2026-12-30
+- [ ] #4 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #5 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
 <!-- AC:END -->
 
 ## Implementation Notes
