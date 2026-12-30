@@ -17,6 +17,7 @@
 - **the inbox parsed into the pocket before anything is solved**: every item a line, its url carried verbatim, solved paced after his word on the order
 - **his order of steps run in his order**: pulling one ahead is an orbit ask first (PK-387:W7: «you ran ahead of me; stop it»)
 - **his items at his pace**: a member's or a job's done starts a turn only for my own agreed work, done fast, an ask it brings goes up at once; a grill, planning or a revisit starts on his prompt or tick; one grill at a time; a long reply of his never answered by a new topic; a slip gets the Stop hint (`siesta-gate.ts`) (FRM-630:W9–W15; «Never start any grills without me present»)
+- **he over-steers small things, knows it, and is fixing it himself** (dima, 2026-12-30, PK-538:W18–W38): no action of mine, just know it; its first reason is my misses, so precise work is what lets him let go
 - **a fat query flagged, with the split proposed**, the same turn («why didn't you tell me even once how i could improve my prompt?»)
 - **the ➡️ next move fitted to his stated energy and window**, never a CST's first-acts; a plan for tomorrow stays tomorrow's
 
