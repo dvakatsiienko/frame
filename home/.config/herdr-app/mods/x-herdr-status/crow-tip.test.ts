@@ -22,18 +22,14 @@ const tip = (id: string, ms: number) => ({
 const file = (...tips: unknown[]) => JSON.stringify({ tips });
 
 function setup({ kept = {}, now = at(29, 12) } = {}) {
-  const world = { isActive: true, logged: [] as string[], now };
+  const world = { logged: [] as string[], now };
   const crow = createCrowTip({
-    isActive: () => world.isActive,
-    log:      (words) => world.logged.push(words),
-    now:      () => world.now,
-    store:    memoryStore(kept),
+    log:   (words) => world.logged.push(words),
+    now:   () => world.now,
+    store: memoryStore(kept),
   });
-  const minutes = (n: number) => {
-    for (let i = 0; i < n; i += 1) crow.tick();
-  };
 
-  return { crow, minutes, world };
+  return { crow, world };
 }
 
 test('a tip goes at his own midnight, with no new read', () => {
@@ -44,28 +40,7 @@ test('a tip goes at his own midnight, with no new read', () => {
   expect(crow.standing()).toBeNull();
 });
 
-test('a tip settles after ten minutes in front, minutes behind another app count for none', () => {
-  const { crow, minutes, world } = setup();
-  crow.read(file(tip('a', at(29, 11))));
-  minutes(9);
-  world.isActive = false;
-  minutes(30);
-  expect(crow.standing()?.isNew).toBe(true);
-  world.isActive = true;
-  minutes(1);
-  expect(crow.standing()?.isNew).toBe(false);
-});
-
-test('a newer tip starts its ten minutes anew', () => {
-  const { crow, minutes } = setup();
-  crow.read(file(tip('a', at(29, 11))));
-  minutes(9);
-  crow.read(file(tip('b', at(29, 12)), tip('a', at(29, 11))));
-  minutes(9);
-  expect(crow.standing()).toMatchObject({ isNew: true, tip: { id: 'b' } });
-});
-
-test('an opened tip stays settled over a reload, the next one is new', () => {
+test('an opened tip stays opened over a reload, the next one is new', () => {
   const kept = {};
   const { crow } = setup({ kept });
   crow.read(file(tip('a', at(29, 11))));
