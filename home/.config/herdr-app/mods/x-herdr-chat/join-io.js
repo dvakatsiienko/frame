@@ -30,10 +30,16 @@ export const joinIo = {
   write: (path, body, expected) => writeTextFile(path, body, expected),
 };
 
-/** the lines of a transcript that hold the words: a search, for a whole long one is past what herdr reads; null when it could not be made @param {string} path @param {string} words */
+/** the lines of a transcript that hold the words, none when it is not there: a search, for a whole long one is past what herdr reads; null when it could not be made @param {string} path @param {string} words */
 export async function linesWith(path, words) {
-  const out = await exec('grep', [ '-F', '--', words, path ]).catch(() => null);
-  // grep answers 1 for no line, past it for an error
+  const out = await exec('/bin/sh', [
+    '-c',
+    '[ -e "$2" ] || exit 1; exec grep -F -- "$1" "$2"',
+    'sh',
+    words,
+    path,
+  ]).catch(() => null);
+  // grep answers 1 for no line, as for a transcript that is not there, past it for an error
   if (!out || out.code > 1) return null;
 
   return out.stdout.split('\n').filter(Boolean);

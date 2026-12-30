@@ -1,0 +1,23 @@
+; the wall round the move's and the switch's tests on a Mac: what a run may start is this list and its own stand-ins, what it
+; may write is its own folder, and it reaches no socket. a run left alone with its stand-ins gone finds no program of the Mac's
+(version 1)
+(allow default)
+(deny process-exec*)
+(allow process-exec*
+  (subpath (param "WORLD"))
+  (literal (param "BUN"))
+  (subpath (param "GIT"))
+  (literal "/bin/bash") (literal "/bin/cat") (literal "/bin/cp") (literal "/bin/mkdir") (literal "/bin/mv")
+  (literal "/bin/sh") (literal "/bin/sleep") (literal "/usr/bin/basename") (literal "/usr/bin/du")
+  (literal "/usr/bin/env") (literal "/usr/bin/grep") (literal "/usr/bin/nohup") (literal "/usr/bin/paste")
+  (literal "/usr/bin/perl"))
+; setuid, so it runs in no sandbox; it only reads
+(allow process-exec* (literal "/bin/ps") (with no-sandbox))
+(deny file-write*)
+(allow file-write* (subpath (param "WORLD")) (regex #"^/dev/"))
+(deny network*)
+(deny appleevent-send)
+(deny job-creation)
+; the switch ends a thread by a signal, which is no program: none leaves the wall
+(deny signal)
+(allow signal (target self) (target same-sandbox))

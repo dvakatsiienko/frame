@@ -53,20 +53,6 @@ export function pidFor(address, ps, sessions) {
   return found;
 }
 
-/**
- * whether a session file is a thread's, never a Claude run for one answer (`claude -p`): Claude Code writes how it was
- * started into the file. the process line can't tell: ps prints no quotes, and crow's carries her whole rules, «claude
- * -p» among their words. a file caught mid-write counts as a thread's: the one up longest still wins
- * @param {string | null} text
- */
-export function isThreadSession(text) {
-  try {
-    return !String(JSON.parse(text ?? '')?.entrypoint).startsWith('sdk');
-  } catch {
-    return true;
-  }
-}
-
 /** ps's `etime`, `[[dd-]hh:]mm:ss`, in seconds @param {string} etime */
 function secondsUp(etime) {
   const [ days, clock ] = etime.includes('-') ? etime.split('-') : [ '0', etime ];

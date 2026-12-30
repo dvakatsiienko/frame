@@ -30,6 +30,8 @@ export function rig(
       on:   true,
     },
     fails:       (_args: string[]) => false,
+    /** the clock with no thread alive, its off pressed */
+    isAtRest:    false,
     isPower:     true,
     now:         FROM,
     /** the one command that lights the screens has not said which yet */
@@ -52,6 +54,8 @@ export function rig(
   const logs: string[] = [];
   /** each read of the listener's file */
   const reads: number[] = [];
+  /** each read of the kept file */
+  const keptReads: number[] = [];
   const ways: string[][] = [];
   /** a's light as each way back started */
   const lightsAtWay: unknown[] = [];
@@ -115,7 +119,11 @@ export function rig(
       read: async () => world.beat,
     },
     cli,
-    clock:     { isOffAsked: () => false, isOnNear: () => true },
+    clock: {
+      isAtRest:   () => at.isAtRest,
+      isOffAsked: () => at.isAtRest,
+      isOnNear:   () => true,
+    },
     file:      async () => (at.rows ? { rows: at.rows } : null),
     isOnPower: async () => {
       await at.powerSays;
@@ -123,7 +131,11 @@ export function rig(
       return at.isPower;
     },
     kept: {
-      read:  async () => structuredClone(world.kept),
+      read: async () => {
+        keptReads.push(at.now);
+
+        return structuredClone(world.kept);
+      },
       write: async (to) => {
         world.kept = structuredClone(to);
       },
@@ -188,6 +200,7 @@ export function rig(
   const keptDark = () => (world.kept === 'broken' ? null : world.kept);
 
   return {
+    keptReads,
     at,
     calls,
     keptDark,

@@ -136,13 +136,13 @@ describe('a reply’s prose cut per paragraph and list item', () => {
     expect(splitBlocks(reply).map((b) => b.text)).toEqual(texts);
   });
 
-  test('a triple on a numbered list reaching 10, kept one view, copies no paragraph', () => {
+  test('a triple on a numbered list reaching 10, kept one view, reads no paragraph', () => {
     const list = [ ...Array(10).keys() ].map((i) => `${ i + 1 }. item`).join('\n');
     const [ view ] = splitBlocks(`${ list }\n1) next`);
     expect(paragraphText(view?.text ?? '')).toBeNull();
   });
 
-  test('a triple on any paragraph or plain list item copies its words', () => {
+  test('a triple on any paragraph or plain list item reads its words', () => {
     expect(splitBlocks(reply).map((b) => paragraphText(b.text))).toEqual([
       'First paragraph, wrapped.',
       'Second paragraph:',

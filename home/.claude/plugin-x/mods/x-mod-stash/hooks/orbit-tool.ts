@@ -344,6 +344,15 @@ async function orbitCall(
         };
       }
       const isFollow = input.op === 'follow';
+      if (isFollow) {
+        const openedAt = await $.clock.now();
+        made.orbit = {
+          ...made.orbit,
+          asks: made.orbit.asks.map((a) =>
+            a.id === oneLine(input.id) ? { ...a, openedAt } : a,
+          ),
+        };
+      }
       if (asked || isFollow)
         made.orbit = {
           ...made.orbit,

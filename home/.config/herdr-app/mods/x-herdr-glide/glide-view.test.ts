@@ -34,7 +34,8 @@ vi.mock('gpui-base', () => ({
   v_flex:   element,
 }));
 vi.mock('herdr', () => ({
-  exec: async (program: string, args: string[]) => {
+  agents: () => [{}],
+  exec:   async (program: string, args: string[]) => {
     if (program === 'open') at.opened.push(args);
 
     if (!program.endsWith('lsof')) return { code: 0, stdout: '' };

@@ -48,6 +48,7 @@
     "steer-files.js",
     "steer-kit.js",
     "tab-loop.js",
+    "thread-alive.js",
     "thread-facts.js",
     "thread-keys.js",
     "thread.js",

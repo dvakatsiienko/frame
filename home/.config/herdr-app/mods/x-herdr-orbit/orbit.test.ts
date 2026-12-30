@@ -64,6 +64,7 @@ const ask: Ask = {
   kind:      null,
   link:      null,
   mark:      null,
+  openedAt:  null,
   origin:    null,
   pick:      'yes',
   round:     null,
@@ -574,9 +575,19 @@ describe('a card’s paint', () => {
       [ 'ask_hazard_ground', 'ask_hazard_edge', 'blocked' ],
     ],
     [
-      'a look back for round two: sky blue',
-      { kind: 'look', round: 2 },
+      'a plain ask back for round two: sky blue',
+      { round: 2 },
       [ 'ask_round_ground', 'ask_round_edge', 'working' ],
+    ],
+    [
+      'a test back for round two stays green, in his own strip',
+      { kind: 'test', picked: 'ansi2', round: 2 },
+      [ 'ask_test_ground', 'ask_test_edge', 'ansi2' ],
+    ],
+    [
+      'a hazard back for round two stays amber',
+      { isHazard: true, round: 2 },
+      [ 'ask_hazard_ground', 'ask_hazard_edge', 'blocked' ],
     ],
     [
       'a ticked one waits',

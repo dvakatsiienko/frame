@@ -142,8 +142,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the popup opens above his press, below it with no room, the ones he gave filled; a pick that could not be saved raises herdr's error notice, «the reaction was not saved»
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
   - decision: the smiley is pointer-only, no Tab stop and no key, like the copy press: an exception to the Tab floor on his word (3 Dec: «no need for hotkey at all for emojis»)
-  - and with settings › chat › 🫟 reactions › «every emoji» on (off by default), the smiley opens herdr's whole picker instead: his seven first, his most used next, search for the rest
-  - decision: the popup holds only the seven, no search, categories or «frequently used»; the whole picker stays one setting away (dima's tick, 3 Dec)
+  - decision: the popup holds only the seven, no search, categories or «frequently used» (dima's tick, 3 Dec); the whole picker, one setting away until 29 Dec, went with Shepherdr, whose mod it was (FRM-810)
 - ⬜ his word for each of the seven reactions (FRM-582 C)
   - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
   - given settings, page chat, group 🫟 reactions
@@ -158,18 +157,14 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given any fence, then it is drawn in a bordered box of its own inside the bubble; the «📋 copy → …» and «✂️ end» lines around it are never drawn
   - decision: the prompt card that filled his quill is gone; a copy block carries anything he moves elsewhere (his o147 tick, 22:22)
 - ⬜ a right-click on a message copies it (FRM-638 slice 7)
-  - when he right-clicks a message, then a menu opens at the pointer with «Copy message» (or «Copy text», below); a row with no message shows it dim; a click beside it or a scroll closes it
+  - when he right-clicks a message, then a menu opens at the pointer with «copy message»; a row with no message shows it dim; a click beside it or a scroll closes it
   - when he picks it, then the message as written is on the clipboard, with no note (dima, 25 Nov 15:15: «remove it»)
   - and on a tool line, a file, a message between threads and a side note it is dim, words selected there or not; near the bottom the menu opens above the pointer
-- ⬜ a right-click copies only the words he selected, the whole message when none (FRM-699:W1, dima, 20:35)
-  - given he selected words in a message: a drag, a double or a triple click
-  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still offers «Copy text» for the paragraph or list item it lit: a reply draws each paragraph and each list item as its own text view, spaced as one view drew them; an item holding a nested list, a quote, a heading, a table or code keep «Copy message», and so does a numbered list reaching «10.», drawn as one view so its markers line up, and so does a double click there; herdr's own report wins when it comes after the click (FRM-723:W9, his failed look of 1 Dec 13:16)
-  - when he right-clicks that message, then the menu reads «Copy text», and picking it puts those words on the clipboard as he reads them
-  - and a right-click on a message with no selection copies it whole, whatever is selected in another
-  - and a selection across two messages copies the part in the one he right-clicked; two blocks of one message join with an empty line, two items of one list with a line break
+- ⬜ a right-click never copies a selection: ⌘C does (FRM-723:W40, dima, 28 Dec)
+  - when he right-clicks a message, words selected in it or not, then the menu holds «copy message», the whole of it, and with words selected «tell <thread>»
   - and a selection lives while any line of its message is on screen, and is gone once the whole message left it or the chat was hidden (herdr's own, dima's look 25 Nov)
-  - and a reply that grows under his selection loses it, and then copies whole
-  - and a second right-click on the open menu opens it again with «Copy text» and «tell …», never an empty «Copy message» (FRM-723:W2)
+  - and a reply whose own words change under his selection loses it; one that only rose a version keeps it
+  - and a second right-click on the open menu opens it again whole, never empty (FRM-723:W2)
 - ✅ F6, or «tell <thread>» in the right-click menu, opens the quill-mini: a small box for a note on the words he selected (FRM-585:W3, W12, W35, W67)
   - makes: one line per note the thread got, graded or not, in `~/.local/state/x/herdr-notes/trial.jsonl`
   - given words selected in a reply, or in a message of his the thread has
@@ -177,8 +172,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and words he selected stay selected while the box opens and shuts: a message keeps its text as drawn while words stand selected in it, its note links coming at his next press; meanwhile a click on a note's words in that message opens nothing (W77)
   - and any selection opens it, a whole paragraph with bold in it too, by F6 or the menu; one the note cannot link across still opens it, with no link (W79, W80)
   - ⬜ and words that overlap a note the thread has not got open that note, never a second one
-  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still opens it by F6 on the paragraph or list item it lit, until his next left press or the message is drawn anew; herdr's own report wins when it comes after the click (FRM-723:W14)
-  - and the words are those that stood selected at the press; with none, in a message still waiting, in one scrolled away, or with the picture viewer open, F6 does nothing, and no view moves (W4)
+  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still opens it by F6 or «tell <thread>» on the block it lit, until his next left press or that block's words change; herdr's own report wins when it comes after the click (FRM-723:W14, W41)
+    - takes a note: a paragraph, a list item, a heading, a quote of one paragraph, each paragraph of his own message; a reply draws each as its own text view, spaced as one view drew them
+    - takes none, and F6 says why in the chat's line for four seconds: code; a message of his still waiting; and a table, an item with a nested list, a numbered list reaching «10.», a heading with words right under it, a quote of several paragraphs, where a drag does it
+  - and the words are those that stood selected at the press; with none, in one scrolled away, or with the picture viewer open, F6 does nothing, and no view moves (W4)
   - and the menu shows «tell <thread>», the thread as antenna names it, only on the message that holds the words
   - and the line the thread gets holds the sentence his words sit in as he reads it, no markdown, his words marked ⟦ ⟧ in it (cut to about 160 characters around them; words longer than their sentence go alone, up to 160), which message and when, and his note; a message 20 or more replies back is named by its first words too (FRM-585:W72)
   - and a click anywhere inside the box keeps the keyboard in its field, every time (W74)
@@ -358,11 +355,18 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and his words, their 🍕 mark and his draft have one owner (`quill.js`) (FRM-628 step 88, his ✓ 12:39)
   - decision: a let-go after the disc starts sends nothing, a started hold he aborts being a changed mind (his o127 tick, 21:23)
   - decision: no Queued strip and no «Send now» over the quill (dima, 19:37: «queued messages go to a Queued section I don't want»)
-- ⬜ joins a thread never took come back to the quill when the thread ends
-  - given his words marked to join a thread's turn
-  - when the thread ends before any turn took them
-  - then they are back in the quill, in the order he sent them
-  - missing in the new chat: the stash writes them to `herdr-joins/back/<sid>.jsonl` and nothing in herdr reads it, so the hand-back is not wired (FRM-638 slice 12c round 1)
+- ⬜ words a thread never took come back when it ends (FRM-810)
+  - given notes, ⌥ + Enter words with their files, or words marked 🍕, waiting for a turn
+  - when the thread ends before any turn took them, or he runs /clear
+  - then they are in the quill that stands for that thread, below what he typed there, in the order he sent them, a note with the words it stood on; marked ones only lose their 🍕, they never left the quill
+  - and that quill is the thread's own once it is resumed, its next conversation's, or that of a Claude started in its terminal since; a tab he is not on, or with no Claude in it, keeps them waiting until he opens it
+  - and a Claude in another terminal of a split tab never gets them by itself, one started there after it ended included, and the ended thread's own quill takes them only once its Claude is still there after 15 s: it hands them back while on its way out
+  - and with its tab gone a card over the quill says «‹name› ended, nobody read this:» and the first words, one thread at a time: «put in this quill» gives them whole to the thread he has open, «drop» ends them; no quill changes before a press
+  - known limit: a prompt he typed that opens with the very same words and a blank line reads as if a turn had them
+  - and what the transcript shows a turn read never comes back, nor does a reaction; the rows of threads that ended before this landed are never shown nor touched
+  - and a reload, a held lock or a refused write at any step shows words twice at worst, never not at all
+  - draws x-mod-stash's `herdr-joins/back/<sid>.jsonl`; proof: x-herdr-chat/handed-back.test.ts
+  - not checked: the card in a window, with a real thread that ends
 - ⬜ a queued message comes back to the quill with its ↩️ (FRM-563)
   - given a thread mid-turn holds his queued messages
   - when dima clicks ↩️, beside its time, on one before it joins
@@ -519,7 +523,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, logo, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), claude code sounds, metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
-  - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
+  - and 💬 chat holds show more (on), his word for each of the seven reactions; 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - ✅ and a number row is the shared stepper: a pale track holding − and + as 28 px squares that tint under the pointer, its value between them as a chip (lifted when he set it, plain for the default), its range and default on hover; the end that holds draws dim and takes no press (FRM-753)
   - and a one-line box keeps his word on Enter or on leaving it, empty bringing the default back
   - and a note box says where it stands beside its buttons, «the default», «your text» or «not saved yet», save and reset fading when there is nothing to do
@@ -560,6 +564,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch comes from our key listener's file (`~/.local/state/x-monitor-hotkey-stats/last-touch.json`), which leaves out an event a program posts and asks the Mac nothing (FRM-795:W1)
   - given the listener down, deaf or its file gone, then 💨 turns neither way by itself, and herdr's log says so once until it hears again; a key another program takes before the listener is no touch, nobody can say whose it was, but the third in a row reads as deaf until a minute passes with no more of them, and then counts as his, nor is a brightness or media key, nor a trackpad gesture that moves and scrolls nothing; limit: a listener started anew after a nap of the Mac may date the last event before it later than it was; while macOS hides the keys (a password field, the lock) an agent's click can count as his, his key under a second beside a program's event is not counted, and a hidden key right before a nap is dated at the wake
   - given the Mac locked or a password field in front, which hide his keys, then it still hears: a hidden key counts as his touch by the Mac's own idle time, an agent's hidden key too, and with nothing touched 💨 comes, stays and keeps the screens dark as ever (FRM-795:W1)
+  - given no thread alive in any tab, space, window or in the background, then 💨 never comes by itself; one that was on goes off at his touch, the screens lit and one that failed tried again, and it is off within seconds of the next thread's start; a `claude -p` run counts as no thread (FRM-798:W2)
   - given letters, a fraction or a number past 1–120 in the minutes box, then the row says «not saved: a whole number from 1 to 120, so it stays 10» and the box takes the kept number back; an empty box takes it back in silence
   - decision: the clock runs in herdr's status bar (`x-herdr-fleet-stats/idle-clock.js`), once a window, never in a probe window; herdr closed, nothing turns by itself. the stash stays 💨's owner (x-mod-stash `FTR.md`, «💨 knows who turned it on»)
 - ⬜ AFK keeps the Mac open, the «keeps the Mac open» row under AFK's others (FRM-784)
@@ -615,7 +620,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ x-herdr's keys (FRM-577)
   - makes: our entries in herdr's `keys.json` `global`, told apart by an `x-herdr-*` action; the file before each change kept in `data/x-herdr-chat/keys-before/`
   - given herdr focused, when dima presses ⌘K, then the Chat view comes forward and the caret sits in the quill
-  - ⬜ and the rest of ours: ⌘⇧E the effort, ⌘F find, F6 a note on the selected words, ⌘⇧, the settings, ⌘⇧K tick all of the shown thread's asks, ⌘Enter send now
+  - ⬜ and the rest of ours: ⌘⇧E the effort, ⌘F find, F6 a note on the selected words, ⌘⇧, the settings, ⌘⇧K tick all of the shown thread's asks, ⌘S the chat or the terminal, ⌘Enter send now, ⌥Enter wait for the next turn
   - and a hint or a menu row that names a key reads it live from herdr's bindings, ⌘ first (⌘⇧K, ⌘⌥P), so a key he moved is never named wrong; an action with no key names none
   - 🔎 and any way he goes to a thread (⌘1–9, a tab, antenna, a jump) leaves the cursor in its quill, its draft and caret as he left them; keys pressed while it opens reach nothing (FRM-620:W84 W85)
   - and a box he clicked meanwhile, a steer box while the thread stays, or through a reload of the chat, keeps the cursor; Terminal view is as before
@@ -623,7 +628,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given herdr focused, when he presses ⌘E, then the right column shows or hides
   - and with antenna and glide moved into the right column (`itrout-deck`), they show and hide with it, its whole column (FRM-618 slice F)
   - given a key of ours that herdr already binds, then the keys page marks ours refused and herdr's key keeps working
-  - ⬜ and x-herdr-settings' keys page lists these eight of ours, then herdr's own by their action names, each rebindable but ⌘Enter: a click on a key's cap reads «press keys…» and takes the next chord for that row alone, the one of ours herdr refused and one of two chords on the same action included, Esc gives up; ⌘Enter is listed, its cap taking no press, never written into his keys.json, and a new chord for it is refused
+  - ⬜ and x-herdr-settings' keys page lists these of ours, then herdr's own by their action names, each rebindable but ⌘Enter and ⌥Enter: a click on a key's cap reads «press keys…» and takes the next chord for that row alone, the one of ours herdr refused and one of two chords on the same action included, Esc gives up; those two are listed, their caps taking no press, never written into his keys.json, and a new chord for them is refused
   - ⬜ and one line at the page's top says why a chord was not taken: what holds it, or that it types into a terminal
   - ⬜ and ⌘W (tabs) and ⌘⌥P (antenna's pin), bound to our mods too, are on neither list
   - and a rebind reloads every x-herdr mod through `keys-change.ts reload`, so no mod's keys go dead, and the window stays on the keys page (FRM-569; dima, 19 Nov 18:53: «after rebind tab switches to dock tab»)

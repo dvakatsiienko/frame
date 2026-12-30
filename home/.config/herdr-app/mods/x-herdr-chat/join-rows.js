@@ -9,6 +9,7 @@ import {
   retextJoin,
   takeOutJoin,
 } from './joins.js';
+import { rowsIn } from './jsonl.js';
 
 /** @typedef {import('./joins.js').JoinIo} JoinIo */
 /** @typedef {import('./joins.js').JoinKind} JoinKind */
@@ -40,6 +41,9 @@ export function createKeyedTurns() {
   };
 }
 
+/** the rows no turn took of a thread that ended, as the stash keeps them @param {string} dir @param {string} sid */
+export const backFileOf = (dir, sid) => `${ dir }/back/${ sid }.jsonl`;
+
 /** @param {{ io: JoinIo, dir: string }} doors `dir` the join files' folder */
 export function createJoinRows({ io, dir }) {
   // a take-back never runs before the write it undoes
@@ -65,6 +69,16 @@ export function createJoinRows({ io, dir }) {
         async () =>
           unwritten.delete(id) ||
           (await takeOutJoin(io, fileOf(sid), id)) !== 'held',
+      ),
+    /**
+     * whether its thread ended and the stash handed the row back: its words come back by handed-back.js alone then, so an
+     * owner that finds the row gone asks here before it calls them his again. a file that did not read says yes: ask later
+     * @param {string} sid @param {string} id @returns {Promise<boolean>}
+     */
+    isHandedBack: (sid, id) =>
+      io.read(backFileOf(dir, sid)).then(
+        (text) => rowsIn(text).some((row) => row.id === id),
+        () => true,
       ),
     /** its row in the file once, asked for again after a reload or not @param {string} sid @param {string} id @param {string} text @returns {Promise<boolean>} */
     put: (sid, id, text) =>

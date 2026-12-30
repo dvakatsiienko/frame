@@ -40,6 +40,8 @@ export type PublishedAsk = Omit<AskOrigin, 'from'> & {
   mark?:     'accepted' | 'rejected';
   steer?:    string;
   isLocked?: boolean;
+  // when this round was posted; an ask from before the stamp has none
+  openedAt?: number;
   // from round two on (FRM-591 G): the round, the words he saw last round and the steer this round answers
   round?:    number;
   before?:   AskWords;
@@ -272,7 +274,7 @@ export type OrbitAsk = AskOrigin & {
   isResolved?:  boolean;
   // when a mark came in from herdr, for x-mod-guard alone, until a turn takes it
   markedAt?:    number;
-  // when the ask went up, and when he last pressed it on either deck, a press that took his mark back too: gone with a
+  // when this round of the ask went up, and when he last pressed it on either deck, a press that took his mark back too: gone with a
   // new round or the turn that answered it
   openedAt?:    number;
   pressedAt?:   number;

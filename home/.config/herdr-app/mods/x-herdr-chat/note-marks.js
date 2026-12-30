@@ -1,7 +1,7 @@
 // where the words of each note stand in its message as drawn now: a reply that grew or took an earlier page's text still
 // shows them, words that are gone or could be either of two places show none and the note stays
 
-import { toneOf } from './note-states.js';
+import { partsNow, toneOf } from './note-states.js';
 import { withoutPathLinks } from './path-links.js';
 import { tint } from './tint.js';
 
@@ -101,7 +101,7 @@ function linkedRange(range, source) {
 export const noteMarks = (notes, sources) =>
   notes
     .flatMap((note) =>
-      note.passage.parts.flatMap((part) => {
+      partsNow(note.passage).flatMap((part) => {
         const range = partRange(part, sources);
 
         return range ? [{ ...range, id: note.id, tone: toneOf(note) }] : [];

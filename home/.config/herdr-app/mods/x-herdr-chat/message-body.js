@@ -7,7 +7,8 @@ import { div, View } from 'gpui-kit';
 /** @typedef {(view: TextViewElement, block: number, source: string, back: (range: { start: number, end: number }) => { start: number, end: number }) => Element} Reporting a text view that reports his selection, his click on a link and his triple click; `back` puts a range of what it draws in `source` */
 
 /** @typedef {(square: Element, picture: string) => Element} Pressing a picture's square that says it was pressed */
-/** @typedef {{ pressing: Pressing, reporting: Reporting }} Handlers */
+/** @typedef {(view: Element, block: number, source: string) => Element} Tripling a view that tells his triple click alone: code, which reports no words */
+/** @typedef {{ pressing: Pressing, reporting: Reporting, tripling: Tripling }} Handlers */
 
 /**
  * one list item's text views, or its squares
@@ -40,33 +41,41 @@ class MessageBody extends View {
 /** herdr's types spell `cx.new` as a constructor, not a method @typedef {{ 'new': (Class: import('gpui-kit').ViewClass, props: object) => import('gpui-kit').Entity }} Maker */
 
 /** @param {BodyAt} at */
-const drawBody = (at) =>
-  at.draw({
+const drawBody = (at) => {
+  /** @type {Tripling} */
+  const tripling = (view, block, source) =>
+    div()
+      .child(view)
+      .on_mouse_down('left', (event) => {
+        // TRIPLE_COPY_UNTIL: the wrapper and this press go with the workaround
+        if (event.click_count === 3) at.triple(block, source);
+      });
+
+  return at.draw({
     pressing: (square, picture) =>
       square.on_mouse_down('left', () => at.press(picture)),
     reporting: (view, block, source, back) =>
-      div()
-        .child(
-          view
-            .on_link_click((url, cx) => at.follow(url, cx))
-            .on_selection_change((s, cx) =>
-              at.report(
-                block,
-                s && {
-                  position: s.position ?? null,
-                  range:    s.range ? back(s.range) : null,
-                  source,
-                  words:    s.text,
-                },
-                cx,
-              ),
+      tripling(
+        view
+          .on_link_click((url, cx) => at.follow(url, cx))
+          .on_selection_change((s, cx) =>
+            at.report(
+              block,
+              s && {
+                position: s.position ?? null,
+                range:    s.range ? back(s.range) : null,
+                source,
+                words:    s.text,
+              },
+              cx,
             ),
-        )
-        .on_mouse_down('left', (event) => {
-          // TRIPLE_COPY_UNTIL: the wrapper and this press go with the workaround
-          if (event.click_count === 3) at.triple(block, source);
-        }),
+          ),
+        block,
+        source,
+      ),
+    tripling,
   });
+};
 
 export function createMessageBodies() {
   /** @type {Map<string, { entity: import('gpui-kit').Entity, held: { at: BodyAt } }>} */

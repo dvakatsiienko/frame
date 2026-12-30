@@ -23,6 +23,7 @@ import { reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
 import { isWaitingId, ownerOf, rowIdNow } from './row-id.js';
 import { blankRow } from './row-model.js';
+import { isThreadSession } from './session-state.js';
 import {
   JOINS_DIR,
   REACTIONS_DIR,
@@ -30,9 +31,10 @@ import {
   SIDE_NOTES_DIR,
   STATES_DIR,
 } from './shelf-paths.js';
-import { isThreadSession, pidFor } from './shown.js';
+import { pidFor } from './shown.js';
 import { sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { sidOf, transcriptPath } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -870,11 +872,14 @@ export function createThreadFeed(deps) {
   }
 
   return {
-    address: () => feed.address,
-    error:   () => feed.error,
-    file:    () => feed.file,
+    address:   () => feed.address,
+    error:     () => feed.error,
+    file:      () => feed.file,
     /** the transcript that holds a conversation's quill now: its Claude may have moved on by a /clear since @param {string} file */
-    fileNow: (file) => fileOf(holders.get(file) ?? '') ?? file,
+    fileNow:   (file) => fileOf(holders.get(file) ?? '') ?? file,
+    /** the transcript of a conversation the chat showed, by its session @param {string} sid */
+    fileOfSid: (sid) =>
+      [ ...holders.keys() ].find((f) => sidOf(f) === sid) ?? null,
     /**
      * the thread of the focused tab, read each draw; a switch looks its Claude up after the draw
      * @param {string | null} address @param {Context} cx @returns {boolean} whether the tab switched
@@ -915,7 +920,7 @@ export function createThreadFeed(deps) {
      * @param {Context} cx
      */
     start(cx) {
-      cx.timer.every(SHOWN_LOOK_MS, (later) =>
+      everyWhileAlive(cx, SHOWN_LOOK_MS, (later) =>
         showThread(feed.shownAddress, later),
       );
       // a read herdr never answers is given up, or no later change would be read, in any thread

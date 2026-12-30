@@ -204,6 +204,8 @@ export function createDarkScreens({
 }) {
   let isBusy = false;
   let isLooking = false;
+  /** a kept file was there at the last look; one not looked for yet may be */
+  let isKept = true;
   let hasLogged = false;
   /** when each last failed or found its screen away, 0 with no wait */
   let darkRestsFrom = 0;
@@ -262,11 +264,13 @@ export function createDarkScreens({
    */
   async function readAfk() {
     const is = await afk().catch(() => null);
-    const from = is ? (is.on ? Number(is.from) : null) : undefined;
+    // an off nobody is there to take ends it all the same, or its kept file would never go
+    const isOn = is?.on === true && !clock.isOffAsked(is);
+    const from = is ? (isOn ? Number(is.from) : null) : undefined;
     try {
       const set = await file();
       const afterMs = darkAfterMs(set);
-      if (!is?.on || typeof is.from !== 'number')
+      if (!is || !isOn || typeof is.from !== 'number')
         return { afterMs, from, isDue: false, isShort: false };
       const goesAt = (is.at ?? is.from) + afterMs;
       const isDue =
@@ -432,6 +436,7 @@ export function createDarkScreens({
       raised,
       screens: [ ...left, ...screens ],
     };
+    isKept = true;
     await kept.write(dark);
     awayRestsFrom = 0;
     await setZero(
@@ -581,6 +586,7 @@ export function createDarkScreens({
     }
     const { afterMs, from, isDue, isShort } = await readAfk();
     const read = await kept.read();
+    isKept = read !== null;
     if (read === 'broken') {
       black = null;
 
@@ -685,7 +691,8 @@ export function createDarkScreens({
   async function tick() {
     // before anything is asked, and though the last look still waits: behind a game an answer comes later than the way back's 12 s
     if (black) startWayBack(black.screens);
-    if (isBusy) return;
+    // with the clock at rest only a screen still to be lit is looked after
+    if (isBusy || (clock.isAtRest() && !isKept)) return;
     isBusy = true;
 
     try {

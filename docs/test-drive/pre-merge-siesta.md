@@ -345,3 +345,5 @@ Ticket: none
 - 2026-12-29 21:34, main, since 20:26, medium · ~153k tokens · 0 high, 2 medium (both real), 2 low · 2 of 2 acted: a reply that named one cause where two short jumps had no key, a hub «dropped just before» that nobody measured
 - 2026-12-29 21:44, main, one pr before its merge (bytes#319, the CV's links and strip), medium · ~69k tokens · 0 high, 1 medium (real), 4 low · 5 of 5 sent back: a link's name glued to its address for a program that reads the page
 - 2026-12-29 22:11, main, since 21:31, medium · ~170k tokens · 0 high, 3 medium (all real), 2 low · 3 of 3 acted: a fix sealed on four tickets where two fit, a count told him at half its size, «nothing left» beside a slowed test queue still open on our own list
+- 2026-12-30 00:23, main, since 22:05 with the handoff, medium · ~80k tokens · 1 high (real), 4 medium, 2 low · 5 of 5 acted
+- 2026-12-30 00:37, main, since 00:20, medium · ~174k tokens · 0 high, 2 medium (both real), 0 low · 2 of 2 acted: three news lines of his cleared as out of date, a trial told closed while its ticket and page were not

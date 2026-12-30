@@ -47,6 +47,17 @@ export const SHELF_FOLDERS = [
   { name: 'seen', what: 'what you were already told, so nobody says it twice' },
 ] as const;
 
+// the map, word for word; shelf-ledger/move.test.ts holds the file to it
+export const mapText = () =>
+  [
+    '# the shelf',
+    '',
+    'what the fleet keeps between threads, one folder a kind. a new thing gets its row in `shelf-ledger/table.ts` first.',
+    '',
+    ...SHELF_FOLDERS.map(({ name, what }) => `- **${ name }** — ${ what }`),
+    '',
+  ].join('\n');
+
 const shelf = (
   name: string,
   folder: ShelfFolder | null,
@@ -125,6 +136,9 @@ export const SHELF_PLACES: readonly Place[] = [
   }),
   shelf('band-presses', 'board', 'presses on herdr’s bottom band', {
     reads: [ `${ STASH }/orbit.ts`, `${ HERDR }/shelf-paths.js` ],
+  }),
+  shelf('band-settings.json', 'board', 'how long an override press holds', {
+    reads: [ `${ STASH }/override.ts` ],
   }),
   shelf('delivery-ledger', 'board', 'which message reached whom', {
     reads: [ `${ STASH }/delivery-books.ts`, 'x/go/merge_unread.go' ],
@@ -310,6 +324,13 @@ const STATE_PLACES: readonly Place[] = [
   place(`${ X }/owed-trees`, 'commits that still owe their tests', 5, LIVE, [
     'script/test-commit.sh',
   ]),
+  place(
+    `${ X }/shelf-ledger-move`,
+    'the shelf as it was before its move, whole',
+    200,
+    keep('the way back, until dima says it can go'),
+    [ 'shelf-ledger/move.ts' ],
+  ),
   place(`${ X }/credit`, 'cards run on the free credit', 50, LIVE, [
     'script/credit-run.sh',
   ]),

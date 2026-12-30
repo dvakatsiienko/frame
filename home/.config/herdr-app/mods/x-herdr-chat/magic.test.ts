@@ -249,9 +249,9 @@ describe('the thread’s state settles a mark', () => {
     const w = world();
     await w.magic.click(THREAD, SID, 'also the tests', ON);
     w.type('also the tests');
-    expect(w.magic.settle(THREAD, ON)).toBeNull();
+    expect(await w.magic.giveUp(THREAD, () => ON)).toBeNull();
     w.pass(JOIN_TAKE_MS);
-    expect(w.magic.settle(THREAD, ON)).toEqual({
+    expect(await w.magic.giveUp(THREAD, () => ON)).toEqual({
       id:   'id-1',
       note: 'not taken, still in the box',
     });

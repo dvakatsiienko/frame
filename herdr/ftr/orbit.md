@@ -63,9 +63,16 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given a pick that quotes a command in backticks, a program and its arguments
   - then the ➡️ leads, the pick's words follow, and the command draws under them in his terminal's monospace, wrapped at the card's edge, never one line past it
   - and a pick with no quoted command, or a backtick span with no space, draws as before
+- ⬜ every ask shows when it was posted (FRM-811:W1)
+  - given an ask posted today, then the muted line under its words opens with «11:40»; any earlier day reads «28 Dec 02:10», another year's «28 Dec 2025 02:10»; who relayed it stands after the time, and only that name is cut when the board is narrow
+  - given another round on an ask, then the time is that round's
+  - given an ask with no stamp, or one that is no time, then no time shows
+  - decision: a line of its own at one place on every card, never in the title row, where it would push the title onto a new line
+  - draws: x-mod-stash's `openedAt` in `herdr-state/<sid>.json`; the day is read at each draw, so no timer
+  - proof: x-herdr-orbit/ask-card.test.ts::when an ask was posted; x-herdr-orbit/ask-view.test.ts::an ask’s time leads the muted line…
 - ⬜ under a relayed ask, a muted line says who started it (FRM-670:W5–W8)
   - given an ask crow relayed, then the line reads «🐦‍⬛ crow»; one a codie relayed, its area and ticket, «🔧 herdr | FRM-569»
-  - and a session's own ask has no line and no room for one; the why never shows
+  - and a session's own ask names nobody, its line holds the time alone; the why never shows
   - and a long one is cut with «…» on one line, with no tooltip; an ask updated in place takes its new starter
   - decision: only who relayed it, never the why — dima, 26 Nov 18:22, of a why under wing 1's own ask: «not needed»
 - ✅ a file named in an ask's code span opens on a press (FRM-723:W23)
@@ -105,12 +112,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ✅ an ask its thread updates under the same id comes back as a new round and starts clean (FRM-620 slice 1; T11, FRM-591 G)
   - given an ask in orbit, with or without his steer typed or his tick on it
   - when its thread follows it up: a new text or pick under the same id
-  - then its card turns sky blue, 🔁 stands for its emoji and a «🔁 2» pill before its area, the words that changed wear a highlighter, yellow in the light theme and a deep one in the dark (theme key `ask_changed`), the words keeping their own ink and no code-span box around them, and «🔁 you asked: «…»» quotes his steer under the pick; its steer box is empty and it reads open, his old tick gone (W1, W2, W13) (FRM-753)
+  - then its card turns sky blue and 🔁 stands for its emoji, while a look or a test keeps its own colour and opens with its emoji and 🔁, «🧪 🔁» (FRM-798:W7), a ⚠️ ask its amber; a «🔁 2» pill before its area, the words that changed wear a highlighter, yellow in the light theme and a deep one in the dark (theme key `ask_changed`), the words keeping their own ink and no code-span box around them, and «🔁 you asked: «…»» quotes his steer under the pick; its steer box is empty and it reads open, his old tick gone (W1, W2, W13) (FRM-753)
   - decision: herdr shows the round, cc's own deck keeps its 🆕 (spec G)
 - ⬜ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
   - given asks in orbit from clio main and wing 1: plain asks, a look card and a 🧪 test card by the `kind` x-mod-stash writes on the ask, never by how its text opens, and a ⚠️ ask
   - then the pinned group leads, every thread's look and test cards in antenna's order, under its thread's one heading, the same as a section's (W63); then clio main's section, its ⚠️ asks first, then its plain asks; then wing 1's (W16, W17, W18)
-  - and a thread with a pinned card and a plain ask has its name twice, once in each part; a ⚠️ ask's card looks like a plain one
+  - and a thread with a pinned card and a plain ask stands under one name where the two parts follow each other, «tick all» on it and taking the plain asks alone; with another thread's cards between, its name is on both (FRM-798:W5); a ⚠️ ask's card looks like a plain one
   - and an arriving ask or a tick moves no other row: a section's place follows antenna, a thread antenna does not show goes last by name, never by its status
   - given his «general › orbit › look and test cards» row in settings set to bottom
   - then the same pinned group sits last, the threads' sections above in their order

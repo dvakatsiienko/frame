@@ -527,7 +527,8 @@ export function createWindow(
       scrollTop += dy;
       drawRows();
     },
-    selectedAt: (time: number) => list.selectedAt(time),
+    selectedAt:    (time: number) => list.selectedAt(time),
+    tripleRefusal: () => list.tripleRefusal(),
     /** the list's own height grows by `px`: the cards under it shrank */
     tall(px: number) {
       viewH += px;
@@ -544,6 +545,11 @@ export function createWindow(
         { click_count: 3 },
         cx,
       );
+    },
+    /** a message of his the thread has not got yet */
+    waits(id: string) {
+      rows = rows.map((r) => (r.id === id ? { ...r, isWaiting: true } : r));
+      isDirty = true;
     },
     /** a row's next version, its words as given, drawn as `look` says */
     version(id: string, text: string, look?: 'fold') {

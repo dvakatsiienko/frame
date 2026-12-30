@@ -65,7 +65,10 @@ const flat = (text) => text.replace(/\s+/g, ' ').trim();
 export function sentenceOf({ source, range, words }) {
   if (!range) return null;
   let from = 0;
-  let to = source.length;
+  // a heading's closing marks are never drawn
+  let to = /^\s*#{1,6}\s/.test(source)
+    ? source.replace(/\s+#+\s*$/, '').length
+    : source.length;
 
   for (const end of source.matchAll(SENTENCE_END)) {
     const after = end.index + end[ 0 ].length;
@@ -155,6 +158,8 @@ export const LEVELS = /** @type {const} */ ([ 'halt', 'siesta', 'hot' ]);
 export const NO_WHY = 'no why';
 // a grade's line leads with this, so the stash hands it to the thread apart from his words, and the chat finds it back
 export const GRADE_LEAD = '🎚️ grade: ';
+/** how a note's line opens, a grade's too */
+export const NOTE_LEAD = new RegExp(`^(?:dima on "|${ GRADE_LEAD })`, 'u');
 
 /**
  * the line a graded note joins as: a case for clio to log, never a request (FRM-630). a whole message is quoted by its

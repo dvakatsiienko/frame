@@ -126,15 +126,3 @@ export function toggleOwn(own, messageId, emoji) {
     ? own.filter((r) => !(r.messageId === messageId && r.emoji === emoji))
     : [ ...own, { emoji, messageId }];
 }
-
-/**
- * the picker's first row: his seven, then the ones he picks most
- * @param {Record<string, number>} uses how often he picked each
- */
-export const frequentOf = (uses) => [
-  ...REACT_SEVEN,
-  ...Object.entries(uses)
-    .filter(([ e ]) => !REACT_SEVEN.includes(e))
-    .sort((a, b) => b[ 1 ] - a[ 1 ])
-    .map(([ e ]) => e),
-];

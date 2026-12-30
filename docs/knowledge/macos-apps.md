@@ -37,6 +37,7 @@ read when adopting, installing or removing a mac app; `rules/fleet-tooling.md` (
   casks cannot adopt at all. cask↔app identity is `codesign -dv` team vs the cask homepage vendor;
   casks carry no bundle id, `brew search` is a guess and `brew info --cask` the check (`sherlock`
   resolves to an iOS debugger, 2026-09-16)
+- an app with system extensions (a vpn) leaves them switched on after `brew uninstall --zap`: `systemextensionsctl gc` then takes the orphaned ones, no password asked, gone at the next restart (ClearVPN, 2026-12-30). `Group Containers` and `Containers` refuse `trash` from a shell
 - a gui uninstall that moves the bundle to the Trash leaves its login items alive — appcleaner's
   `SmartDelete` helper ran out of `~/.Trash` for two days and popped on every later deletion
   (2026-09-15). after any app removal: `sfltool dumpbtm | grep -i <name>` (macOS asks for an administrator, so only with dima at the Mac) and empty the Trash

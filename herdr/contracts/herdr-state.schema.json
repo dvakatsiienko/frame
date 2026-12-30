@@ -78,6 +78,10 @@
           "mark": {
             "enum": ["accepted", "rejected"]
           },
+          "openedAt": {
+            "description": "when this round was posted, ms; an ask from before the stamp has none",
+            "type": "number"
+          },
           "pick": {
             "type": "string"
           },

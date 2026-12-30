@@ -1,12 +1,10 @@
-// his reactions from the chat (FRM-582 B): the react icon on a bubble's dim line opens his seven (react-seven.js), or
-// herdr's own whole picker (the shipped `chat-react` mod) when his setting says so; either pick comes back on shared
-// `chat.reactreq`; on an agent's message the pick is one reaction
+// his reactions from the chat (FRM-582 B): the react icon on a bubble's dim line opens his seven (react-seven.js);
+// the pick comes back on shared `chat.reactreq`; on an agent's message the pick is one reaction
 // row in the thread's join file, on his own message it stays in the chat's data folder
 import { mkdir, readFile, writeFile } from 'fs/promises';
-import { appHome, home, notify, openOverlay } from 'herdr';
+import { appHome, home, notify } from 'herdr';
 
 import {
-  frequentOf,
   hisOn,
   ownReactionsOf,
   pickOp,
@@ -24,10 +22,6 @@ import { sidOf } from './thread.js';
 
 const DATA = 'data/x-herdr-chat';
 const OWN_FILE = 'own-reactions.json';
-const USES_FILE = 'react-uses.json';
-// the picker's size, as herdr's own chat opens it
-const PICKER_W = 360;
-const PICKER_H = 420;
 // his seven's popup (react-seven.js): one row of cells
 
 // the shared key the seven's popup writes as it closes (main.js `close()`)
@@ -46,10 +40,10 @@ const PICK_FRESH_MS = 5000;
 
 /**
  * where the picker opens: its left edge at the press, above it when there is room, else below
- * @param {{ x: number, y: number } | null} press the press, in window px @param {number} [height] the picker's
+ * @param {{ x: number, y: number } | null} press the press, in window px @param {number} height the picker's
  * @returns {{ x: number, y: number } | 'pointer'}
  */
-export function pickerAt(press, height = PICKER_H) {
+export function pickerAt(press, height) {
   if (!press) return 'pointer';
   const above = press.y - 14 - height - 4;
 
@@ -72,13 +66,9 @@ export function createReactPicks(deps) {
   const sevenToggle = createPopupToggle(SEVEN_CLOSED_AT);
   /** @type {import('./his-reactions.js').OwnReaction[]} */
   let own = [];
-  /** @type {Record<string, number>} */
-  let uses = {};
   /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, isLatest: boolean, file: string, firstWords: string } | null} */
   let asked = null;
   let lastAt = 0;
-  /** his setting: the whole picker in place of his seven */
-  let isFull = false;
   /** each of the seven with his word, from settings @type {[string, string][]} */
   let words = REACT_SEVEN.map((e) => [ e, e ]);
 
@@ -98,9 +88,8 @@ export function createReactPicks(deps) {
       : hisOn(deps.joinRows(), row.id);
 
   return {
-    /** his picker setting and his words for the seven @param {Record<string, unknown>} values */
+    /** his words for the seven @param {Record<string, unknown>} values */
     applySettings(values) {
-      isFull = values[ 'react.fullPicker' ] === true;
       words = REACT_SEVEN.map((e) => {
         const word = values[ `react.${ e }.label` ];
 
@@ -129,9 +118,7 @@ export function createReactPicks(deps) {
       const it = asked;
       const { emoji } = ask;
       asked = null;
-      uses = { ...uses, [ emoji ]: (uses[ emoji ] ?? 0) + 1 };
       cx.spawn(async (cx) => {
-        await keep(USES_FILE, uses).catch(() => {});
         if (it.isMine) {
           // read again first: another chat may have kept a pick of his since this one loaded
           own = toggleOwn(
@@ -180,20 +167,9 @@ export function createReactPicks(deps) {
       });
     },
     hisOn: hisOnRow,
-    /** his own bubbles' reactions and his uses, read once @param {import('gpui-kit').AsyncContext} cx */
+    /** his own bubbles' reactions, read once @param {import('gpui-kit').AsyncContext} cx */
     async load(cx) {
       own = ownReactionsOf(await read(OWN_FILE));
-      try {
-        const parsed = JSON.parse((await read(USES_FILE)) ?? '{}');
-        uses =
-          parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-            ? Object.fromEntries(
-                Object.entries(parsed).filter(([ , n ]) => typeof n === 'number'),
-              )
-            : {};
-      } catch {
-        uses = {};
-      }
       cx.notify();
     },
     /**
@@ -212,42 +188,25 @@ export function createReactPicks(deps) {
         target:   row.id,
       };
       // the seven close on the same bubble's next press (popup-toggle); another bubble's press opens its own
-      if (!isFull)
-        return sevenToggle.press(
-          () => ({
-            at:     pickerAt(press, SEVEN_H),
-            height: SEVEN_H,
-            kind:   'popup',
-            mod:    'x-herdr-chat',
-            props:  {
-              reactSeven: {
-                mine:   hisOnRow(row),
-                pane,
-                target: row.id,
-                text:   firstWords,
-                words,
-              },
+      sevenToggle.press(
+        () => ({
+          at:     pickerAt(press, SEVEN_H),
+          height: SEVEN_H,
+          kind:   'popup',
+          mod:    'x-herdr-chat',
+          props:  {
+            reactSeven: {
+              mine:   hisOnRow(row),
+              pane,
+              target: row.id,
+              text:   firstWords,
+              words,
             },
-            width: SEVEN_W,
-          }),
-          row.id,
-        );
-      openOverlay({
-        at:     pickerAt(press),
-        height: PICKER_H,
-        kind:   'popup',
-        mod:    'chat-react',
-        props:  {
-          frequent: frequentOf(uses),
-          height:   PICKER_H,
-          mine:     hisOnRow(row),
-          pane,
-          target:   row.id,
-          text:     firstWords,
-          width:    PICKER_W,
-        },
-        width: PICKER_W,
-      });
+          },
+          width: SEVEN_W,
+        }),
+        row.id,
+      );
     },
   };
 }

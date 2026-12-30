@@ -126,8 +126,7 @@ cask "battle-net"                # blizzard launcher — the cask is an INSTALLE
 cask "saffsanity/sill/sill"      # a mac window on the iphone/ipad, touch + pencil + keys; the ios app is App Store id6816359860 (2026-10-15)
 cask "keka"                      # archiver — bundles its own 7zz/unar/unrar/zstd, so no archive CLIs are needed alongside it
 brew "mas"                       # app store cli — the door for App-Store-only apps below; an app must be «gotten» once on the account first
-cask "clearvpn"                  # the vpn — macpaw, free for ukrainians via diia until 15 feb 2027, then paid (adopted 2026-10-13)
-cask "windscribe"                # a free vpn beside clearvpn, 10 GB a month, on trial (2026-12-29); the cask is an INSTALLER, run it once
+cask "windscribe"                # the vpn, free, 10 GB a month, on trial (2026-12-29); clearvpn left 2026-12-30; the cask is an INSTALLER, run it once
 cask "coderabbit"                # `coderabbit` cli — local ai code review; the gh app is retired, cli only
 cask "wispr-flow"                # voice-to-text dictation, ai auto-edit; auto_updates, brew only installs
 cask "handy"                     # dictation, free, open source, offline; on trial beside wispr, docs/test-drive/dictation-handy.md
