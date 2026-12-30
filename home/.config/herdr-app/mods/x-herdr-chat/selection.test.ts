@@ -80,11 +80,6 @@ describe('the words he selected, read at a right press', () => {
     expect(textFor('a#spare', now)).toBe('off it');
   });
 
-  test('a half’s words are gone once its message is drawn whole', () => {
-    select('a#spare', 0, 'off it');
-    expect(textFor('a', (key) => (key === 'a' ? now(key) : ''))).toBeNull();
-  });
-
   test('a message off the screen holds none when it comes back', () => {
     select('a', 0, 'first');
     select('b', 0, 'second');

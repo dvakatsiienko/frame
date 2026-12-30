@@ -164,6 +164,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he right-clicks a message, words selected in it or not, then the menu holds «copy message», the whole of it, and with words selected «tell <thread>»
   - and a selection lives while any line of its message is on screen, and is gone once the whole message left it or the chat was hidden (herdr's own, dima's look 25 Nov)
   - and a reply whose own words change under his selection loses it; one that only rose a version keeps it
+  - ⬜ and words marked right after he dragged the scrollbar inside a reply that has grown are gone at his next wheel step
   - and a second right-click on the open menu opens it again whole, never empty (FRM-723:W2)
 - ✅ F6, or «tell <thread>» in the right-click menu, opens the quill-mini: a small box for a note on the words he selected (FRM-585:W3, W12, W35, W67)
   - makes: one line per note the thread got, graded or not, in `~/.local/state/x/herdr-notes/trial.jsonl`

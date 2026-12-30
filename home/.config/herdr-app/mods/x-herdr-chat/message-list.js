@@ -548,7 +548,7 @@ export function createMessageList(deps) {
     if (deps.rows.stampOf(row, pre) === stamp) return true;
     const sources = drawnBlocks(row);
 
-    // a reply that grew is drawn anew and loses his words (herdr/ftr/chat.md, F6)
+    // a block whose own words changed loses his (herdr/ftr/chat.md, F6)
     return parts.every((p) => sources[ p.block ] === p.source);
   }
 

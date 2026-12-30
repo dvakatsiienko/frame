@@ -236,3 +236,38 @@ test('F6 still says why a block takes no note once its reply grew', () => {
   w.run(300);
   expect(w.tripleRefusal()).toBe('a code block takes no note');
 });
+
+/** he reads 600 px above the end of a tall reply that has grown since: it is cut in two at his place */
+const cutReply = () => {
+  const w = createWindow([ 300, 300, 300, 28, 3000 ], (px) => px);
+  w.run(1_000);
+  w.version('r4', 'the written source');
+  w.scroll(-600);
+  w.run(1_500);
+  w.grow(4, 3040);
+  w.run(300);
+
+  return w;
+};
+
+test('the half on screen stands in its box as a whole row does, only moved up', () => {
+  const w = cutReply();
+  const top = -w.above(4);
+  w.glide(-50);
+  expect(w.halves()).toEqual([
+    { isWrapped: false, top: undefined },
+    { isWrapped: false, top },
+  ]);
+});
+
+test('words marked in the half he dragged the scrollbar to are gone once the reply is whole: no old ones in the menu', () => {
+  const w = cutReply();
+  w.glide(-400);
+  (w.bodies.reports.get('r4#spare') as Handler)({
+    text: 'two words',
+  } as never);
+  expect(w.menu('r4#spare', 3).items).toHaveLength(2);
+  w.scroll(-20);
+  w.run(300);
+  expect(w.menu('r4').items).toEqual([ 'copy message' ]);
+});

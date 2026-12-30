@@ -64,9 +64,9 @@ export function createWindow(
     notified:     new Set<unknown>(),
     /** the square each click on a row opens */
     opened:       [] as (string | null)[],
-    /** a drawn body's selection handler, by row */
     /** what each row's text ids open with, as last drawn */
     pres:         new Map<string, string>(),
+    /** a drawn body's selection handler, by row */
     reports:      new Map<string, Handler>(),
     /** the note whose row under a message is `r4` */
     rowNote:      'n1',
@@ -374,6 +374,15 @@ export function createWindow(
         .map((box) => box.has('overflow_hidden'));
     },
     cx,
+    /** the two halves of a cut row: how far each is moved in its own box, and whether anything stands between box and row */
+    halves() {
+      draw();
+
+      return boxes
+        .filter((box) => box.has('overflow_hidden'))
+        .map((box) => raw(box.kids[ 0 ]))
+        .map((el) => ({ isWrapped: el.kids.length > 0, top: el.value('top') }));
+    },
     earlier,
     /** his click on a link in a message */
     async follow(id: string, url: string) {
