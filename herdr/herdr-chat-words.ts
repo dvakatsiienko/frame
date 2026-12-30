@@ -6,10 +6,11 @@ import { join } from 'node:path';
 /** the chat's own store files, by name: one per place it stands in */
 type Stores = Record<string, Record<string, string>>;
 
+const MARKS = 'joins:marks';
 /** what still waits to reach a thread, and lives in the store alone */
 const UNSENT_KEYS = [
   'draft:',
-  'joins:marks',
+  MARKS,
   'joins:waiting-words',
   // handed to a turn that may end before it has them
   'back:taken',
@@ -80,21 +81,27 @@ export function keepUnsent(unsent: Stores, dir: string, at: Date) {
 /**
  * his words of before that no unsent text of the same place holds now: one a thread had long ago, or one of another
  * place, does not stand for them, and each text now stands for one of before. words that moved, from the quill into a
- * note or a join, are found; few letters stand in many a text, so they count only as a whole one
+ * note or a join, are found; few letters stand in many a text, so they count only as a whole one or a paragraph
  */
 export function lostWords(before: Stores, now: Stores): string[] {
   const unsentNow = unsentIn(now);
 
   return Object.entries(before).flatMap(([ place, store ]) => {
-    const left = wordsOfHis(unsentNow[ place ] ?? {});
+    const left = wordsOfHis(unsentNow[ place ] ?? {}, store);
     // the longest first, so a short one never takes the text a long one stands in
-    const wanted = wordsOfHis(store).toSorted((a, b) => b.length - a.length);
+    const wanted = wordsOfHis(store, store).toSorted(
+      (a, b) => b.length - a.length,
+    );
 
     return wanted.filter((words) => {
       const whole = left.indexOf(words);
       const at =
-        whole < 0 && words.length >= FEW_LETTERS
-          ? left.findIndex((text) => text.includes(words))
+        whole < 0
+          ? left.findIndex((text) =>
+              words.length < FEW_LETTERS
+                ? text.split('\n\n').includes(words)
+                : text.includes(words),
+            )
           : whole;
       if (at < 0) return true;
       left[ at ] = (left[ at ] ?? '').replace(words, () => TAKEN);
@@ -104,32 +111,28 @@ export function lostWords(before: Stores, now: Stores): string[] {
   });
 }
 
-/** a draft whole; of a record, the fields he wrote; what does not read, as it stands */
-function wordsOfHis(store: Record<string, string>) {
+/**
+ * a draft whole; a note's text, what any other record says; an entry that does not read, as it stands. words marked to
+ * join stand in the quill of before until a turn takes them: they are that one text, and a mark alone holds none of it
+ */
+function wordsOfHis(
+  store: Record<string, string>,
+  before: Record<string, string>,
+) {
   return Object.entries(store)
     .flatMap(([ key, value ]) => {
       const records = key.startsWith('draft:') ? null : recordsIn(value);
+      if (!records) return [ value ];
 
-      return records ? records.flatMap(wordsOfRecord) : [ value ];
+      return records
+        .filter(
+          ({ said, thread }) =>
+            key !== MARKS || !before[ `draft:${ thread }` ]?.includes(String(said)),
+        )
+        .map(({ said, text }) => text ?? said);
     })
+    .filter((words): words is string => typeof words === 'string')
     .filter((words) => words.trim());
-}
-
-function wordsOfRecord({ said, text }: Record<string, unknown>) {
-  const words = [
-    text,
-    // a note keeps each line written for it
-    ...(Array.isArray(said) ? said.map((line) => line?.text) : [ said ]),
-  ].filter((field) => typeof field === 'string');
-
-  // a line its own text holds moves with it
-  return words.filter(
-    (field, at) =>
-      !words.some(
-        (other, i) =>
-          i !== at && other.includes(field) && (other !== field || i < at),
-      ),
-  );
 }
 
 function recordsIn(value: string): Record<string, unknown>[] | null {

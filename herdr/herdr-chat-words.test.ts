@@ -119,6 +119,73 @@ test.each([
     [ '[{"text":"half' ],
   ],
   [
+    'in the quill and in its mark as one, the mark off since',
+    {
+      a: {
+        'draft:/a':    WORDS,
+        'joins:marks': JSON.stringify([{ said: WORDS, thread: '/a' }]),
+      },
+    },
+    { a: { 'draft:/a': WORDS } },
+    [],
+  ],
+  [
+    'in its mark alone, gone from the quill',
+    {
+      a: {
+        'draft:/a':    WORDS,
+        'joins:marks': JSON.stringify([{ said: WORDS, thread: '/a' }]),
+      },
+    },
+    { a: { 'joins:marks': JSON.stringify([{ said: WORDS, thread: '/a' }]) } },
+    [ WORDS ],
+  ],
+  [
+    'nowhere, a note with a line written for it',
+    {
+      a: {
+        'notes:/a': JSON.stringify([
+          { said: [{ text: WORDS }], state: 'waiting', text: WORDS },
+        ]),
+      },
+    },
+    { a: {} },
+    [ WORDS ],
+  ],
+  [
+    'nowhere, a mark whose words had left the quill',
+    {
+      a: {
+        'draft:/a':    'and more',
+        'joins:marks': JSON.stringify([{ said: WORDS, thread: '/a' }]),
+      },
+    },
+    { a: { 'draft:/a': 'and more' } },
+    [ WORDS ],
+  ],
+  [
+    'under a send that came back, few letters',
+    { a: { 'draft:/a': 'ok wait' } },
+    { a: { 'draft:/a': `${ WORDS }\n\nok wait` } },
+    [],
+  ],
+  [
+    'in a note taken back, its older line gone',
+    {
+      a: {
+        'notes:/a': JSON.stringify([
+          {
+            said:  [{ text: 'the first wording' }],
+            state: 'waiting',
+            text:  WORDS,
+          },
+        ]),
+      },
+    },
+    { a: { 'notes:/a': JSON.stringify([ note('draft', WORDS) ]) } },
+    [],
+  ],
+  [
     'in one join with another: both found',
     {
       a: {
