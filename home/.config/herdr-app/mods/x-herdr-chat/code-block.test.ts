@@ -85,3 +85,25 @@ test.each([ 1, 2, 5, 40 ])(
     expect(lines * 20 + Math.max(tall / 2, 3 * 20)).toBeLessThanOrEqual(tall);
   },
 );
+
+// clio, 30 Dec: only the bar at the side goes, a long line keeps the one at the foot
+test('a block scrolls sideways alone, as wide as the words it draws unseen', () => {
+  const code = createCodeBlocks();
+  const long = { lang: 'js', text: `a\n\t${ 'word '.repeat(60) }` };
+  const drawn = { isPlain: false, paints: [] };
+  code.view(long, 'r1-0', t, drawn);
+  code.prepare(cx);
+  const parts = all(code.view(long, 'r1-0', t, drawn));
+  const box = parts.find((d) => d.has('overflow_x_scrollbar'));
+  const unseen = all(box).find((d) => d.has('invisible'));
+  expect([
+    hasEditor(box),
+    unseen?.has('whitespace_nowrap'),
+    unseen?.kids,
+  ]).toEqual([ true, true, [ long.text.replace('\t', '  ') ]]);
+  expect(
+    parts.some(
+      (d) => d.has('overflow_y_scrollbar') || d.has('overflow_scrollbar'),
+    ),
+  ).toBe(false);
+});

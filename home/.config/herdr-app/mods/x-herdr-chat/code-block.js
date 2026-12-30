@@ -23,6 +23,10 @@ const GUTTER_GAP = 14;
 const EDITOR_INSET = 6;
 /** the rows herdr's editor leaves empty under its last line, half its own height at least: what it scrolls over */
 const EDITOR_EMPTY_ROWS = 3;
+/** the room herdr's editor wants past its longest line before it scrolls sideways on its own, px */
+const EDITOR_SLACK = 40;
+/** the room after a long line's last letter, once it is scrolled to its end, px */
+const LINE_END = 8;
 /** the board's head, px */
 const HEAD = 34;
 /** editors kept at once: a long thread's oldest blocks let theirs go */
@@ -129,6 +133,45 @@ function paintedRows(text, paints, t, inkOf, leadOf = () => '') {
     return row;
   });
 }
+
+/**
+ * herdr's editor held larger than its words both ways, so it never scrolls on its own: it would scroll down over its empty rows, and
+ * its bar for a long line would stand under them. the box round it scrolls a long line instead, as wide as the words it draws unseen
+ * @param {import('gpui-base').EditorState} state @param {string} text @param {string} id @param {number} height the lines', px
+ */
+const editorView = (state, text, id, height) =>
+  h_flex()
+    .id(id)
+    .w_full()
+    .h_full()
+    .items_start()
+    .overflow_x_scrollbar()
+    .child(
+      div()
+        .relative()
+        .flex_grow(1)
+        .flex_shrink_0()
+        .h(height)
+        .overflow_hidden()
+        .child(
+          div()
+            .invisible()
+            .whitespace_nowrap()
+            .pr(LINE_END)
+            // the editor's own tab, two columns
+            .child(text.replaceAll('\t', '  ')),
+        )
+        .child(
+          div()
+            .absolute()
+            .top(0)
+            // the editor sets its words 6 px in: drawn back to the board's column
+            .left(-EDITOR_INSET)
+            .right(-EDITOR_SLACK)
+            .h(editorHeight(height))
+            .child(Editor.new(state).size_full()),
+        ),
+    );
 
 export function createCodeBlocks() {
   /** @type {Map<string, { state: import('gpui-base').EditorState, text: string }>} */
@@ -263,21 +306,16 @@ export function createCodeBlocks() {
           .child(
             v_flex()
               .flex_1()
-              // a long line never widens the reply: it is cut at the box, as the editor scrolls it
+              // a long line never widens the reply: it is cut at the box, which scrolls it sideways
               .w(0)
               .min_w(0)
-              .h_full()
+              // down into the block's own foot, where a long line's bar stands clear of the words
+              .h(height + CODE_PAD)
               .overflow_hidden()
               .map((el) =>
                 !isPlain && ready
                   ? el.child(
-                      // herdr's editor sets its words 6 px in: drawn back to the board's column; the box cuts its empty rows
-                      div()
-                        .flex_none()
-                        .ml(-EDITOR_INSET)
-                        .w_full()
-                        .h(editorHeight(height))
-                        .child(Editor.new(ready.state).size_full()),
+                      editorView(ready.state, text, `code-x-${ key }`, height),
                     )
                   : el.children(
                       paintedRows(text, paints, t, () => t.foreground),
