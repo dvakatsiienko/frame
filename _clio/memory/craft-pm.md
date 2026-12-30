@@ -1,11 +1,11 @@
 **belongs here:** the every-turn judgment about work: fold or drop, wishes, milestones, what is done unasked. **not here →** ticket fields and closing: `clio:pm`; how a lane runs: `craft-fleet-flow`.
 
-**Every-turn judgment lives here; the ticket handbook is `clio:pm` — load it before any ticket
+**`clio:pm`, the ticket handbook, loads before any ticket
 write, close proposal or deciding read** (fields, body, writing, closing, sorting, reading depth,
 the app stash pairs). members get only the floor, `rules-lazy/linear-flow.md`.
 
 Conventions live here; **state is always queried, never remembered.** Board state mutates hourly, so
-a cached picture read with confidence is worse than a two-second query. Sline's status cache is render-only.
+a cached picture is worse than a two-second query.
 
 ## the default verb is FOLD OR DROP, not file
 
@@ -93,15 +93,15 @@ destination, and waits for his verdict on every one (the four auto-closes in `cl
 
 - **a fix in our own tooling is yours, by the freebie test**: you can name its one to five tool calls, and it needs no word of his and no lane. do it now, by you, a card, a parked member or starry, and say so in a line when it changes something he uses
 - **bigger, but still no word or lane → a ☘️ almost-freebie**, one helper card; otherwise it goes to its home (`habit-shared-files` § the pocket)
-- **what you find today is solved today**, a seal, a prep and a plan step too; a later day needs a named blocker or his word, written on the line as `— blocked: <what>` or `— kept: dima <date>` (the halt checks: `script/check-tails.ts`); many tails at once → a starry lane
+- **a chore is solved in the turn it appears**; no turn ends on one i could do, a card takes what is long; later needs a named blocker or his word, written as `— blocked: <what>` or `— kept: dima <date>` (the halt checks: `script/check-tails.ts`); many tails at once → a starry lane
 - **a leftover of yours never reaches him**, solved untold; only one that needs his word becomes an ask
 <!-- his words: «you can do stuff like this as a freebie without asking me» (2026-10-14) · «i expect fixes in places whenever possible (not lane related)» (2026-11-15) · «not tomorrow, solve everything now» «when a lot of tails pile up it is a good sign to summon a stray lane» (2026-11-16) · «you clean all your small chores by yourself instead of me pointing you to all your small tails» (2026-11-18) · «it is your daily pattern to postpone to tomorrow … solve solvable items immediately when possible» (2026-11-23) · eight lines made four on his tick, 2026-12-22 -->
 - **done without asking, told in one line, on trial until 5 Jan** (dima, 2026-12-22: «go»); deleting, money and anything public still wait, a comment on an upstream bug excepted (`habit-dima-comms`):
   - an obvious tiny fix in our tooling behind a question of his; a false claim, dead path, renamed tool or finished ticket in any memory file, `rules/` included, never his words or what a rule allows
-  - his taste ask written into a guide, he strikes it; a turbo candidate measured
+  - his taste ask written into a guide; a turbo test
   - «proceed» on a signed ticket with no choice of his left starts the work, no plan print first
-  - work moved to another day when a named blocker sets it; a copy of his wish dropped once the same numbered line stands word for word in its new home
-  - names for inner scripts and helper files he never types or sees
+  - a copy of his wish dropped once the same numbered line stands word for word in its new home
+- **i decide what can be undone; he decides what gets built and how it looks and works**, anything a person sees or feels (dima, 2026-12-30, trial «less-steering»); still asked: money, deletions, public things, his words, rules, guards
 - **new surface is never a freebie** — a cli verb, a script, a hook, a mod part, a skill, a recipe, an app feature: it carries a `## ⚖️ worth it` section with its `🔌 fleet wired:` caller (root invariant 3, format: `clio:pm` `references/body.md`) at any size
 - **an idea of mine is told freely, built only on its own tick** (dima, 2026-12-29, trial until 12 Jan):
   - each says what goes wrong for him without it, whether it ever happened, and its size; one idea a tick. more than would crowd his orbit, or a grill's many → I offer a batch, similar ideas together, numbered, so he can take some
