@@ -82,10 +82,11 @@ pre-commit:
     repo-rules:
       # the small tests that hold one rule over the whole repo (a spawn's timeout, a file's line cap, node's starts, a stash variable
       # no quit gives back): no import ties a file to them, so the related test run never picks one and main went red after the push
-      # (11 of 22 reds from 22 to 30 Dec, FRM-572). they all read text and start next to nothing: 0.6 s together. a new one that reads the whole repo
-      # joins here; one past 0.6 s alone waits for the piece's end. no glob: a deleted file meets its dead row too. a pocket commit skips them
+      # (10 of 22 reds from 22 to 30 Dec, FRM-572). they all read text and start next to nothing: 0.6 s together. a new one that reads the whole repo
+      # joins here, unless it reads a file outside the repo, which could red a commit nobody made wrong; one past 0.6 s alone waits for
+      # the piece's end. no glob: a deleted file meets its dead row too. a commit of only pocket notes skips them, a script there does not
       run: >-
-        git diff --cached --name-only --no-renames | grep -qv '^_clio/pocket/' || exit 0;
+        git -c core.quotePath=false diff --cached --name-only --no-renames | grep -qvE '^_clio/pocket/.*\.(md|txt)$' || exit 0;
         script/index-run.sh bun run test
         script/lib/ci-binaries.test.ts script/lib/code-rule-coverage.test.ts script/lib/code-size.test.ts
         script/lib/emoji-literals.test.ts script/lib/git-fixture.test.ts script/lib/node-starts.test.ts
@@ -94,7 +95,7 @@ pre-commit:
         home/.claude/plugin-x/mods/hooks-cycles.test.ts home/.claude/plugin-x/mods/names.test.ts
         home/.claude/plugin-x/mods/stash-map.test.ts home/.claude/plugin-x/mods/stash-owners.test.ts
         home/.claude/plugin-x/mods/stash-session-keys.test.ts home/.claude/plugin-x/mods/twins.test.ts
-        herdr/design/capabilities.test.ts herdr/design/states.test.ts
+        herdr/design/states.test.ts
         home/.config/herdr-app/mods/_shared/bound-keys.test.ts home/.config/herdr-app/mods/_shared/emoji.test.ts
         home/.config/herdr-app/mods/_shared/shelf-paths.test.ts
     mods-boots:
