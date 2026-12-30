@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T14:47:02Z'
+updated_date: '2026-12-30T15:07:36Z'
 field_updated_at:
-  content: '2026-12-30T14:47:02.259Z'
+  content: '2026-12-30T15:07:36.473Z'
 labels:
   - s
 dependencies: []
@@ -158,4 +158,20 @@ PK-539:W65 (2026-12-30 16:40, dima, on the Speak talk): not today. Today I only 
 homes 30 Dec 16:55: PK-539:W33 to W47 stand in BYT-86 (W26 to W40), its talk in six steps on top; PK-539:W53, the lane plan, is ~/.local/state/x/lanes/week-4-jan/lane-plan.md; his why, the portfolio, is BYT-141:W49
 
 the planning days, in order: 1 his CV text, then the names, then the 24/7 line (BYT-36) · 2 vellum: the board test, then the tour (FRM-796) · 3 Speak part one: the lit word, then the one key, then the rest (FRM-282) · 4 trophies in six steps (BYT-86) · 5 Speak part two (FRM-668). Duet's drawing goes in between, on his word. each talk ends as lines in the lane plan
+
+PK-539:W66 (2026-12-30 17:04, dima): my ask from today about the low effort mode is the most important part here. I spotted that I micromanage too much and spend too much energy on it; I want to spend less and move towards a low effort mode for myself.
+
+PK-539:W67 (2026-12-30 17:04, dima): applying for jobs is my part; I will resume it, I think, somewhere next week.
+
+PK-539:W68 (2026-12-30 17:04, dima): these weeks: an unexpected spike of usage, the 2x promotion from Anthropic and one weekly reset I spent last week, so we did a large amount of 24/7 builds. Now we do this planning and create a proper plan for next week, and next week I start you in 24/7 mode.
+
+PK-539:W69 (2026-12-30 17:04, dima): I want the weekly spent in a smart way, on what is most useful and what I want the most; this is for us to pick during the planning.
+
+PK-539:W70 (2026-12-30 17:04, dima): next week's usage is spent ideally on Wednesday or before it, at about 85, 88 or 90 %. On Wednesday the building part is done; the leftover 10 to 15 % is for you: planning, maybe design tails from what I manage to draw with Duet this week, and the rest of the chores.
+
+PK-539:W71 (2026-12-30 17:04, dima): this is the new mode I want to run the fleet in. Previously I spread our activity through the entire week, roughly 15 % of the weekly a day. Now: we plan up front, start on Monday and run 24/7 to use up the weekly ideally before Wednesday, Thursday tops, and Thursday is too long; everything is finished on Wednesday, roughly like today, at about 85 %, maybe 90; the leftover goes to planning the next week with you, then chores and everything else.
+
+PK-539:W72 (2026-12-30 17:04, dima): can you shape this operational mode for yourself in the behavioral parts of your memory? ❓ Where would it sit best? ❓ You run in it, and I found myself repeating this at least a second time, so you should be fully aware of it.
+
+PK-539:W73 (2026-12-30 17:04, dima): do you fully understand what we are currently doing and how, and my plans for this week, next week and the weeks after? ❓ Quickly pass through the previous two weeks, from where the 2x usage started, and tell if my description of the new mode aligns with what we were roughly doing. ❓ Ask about anything unclear, and propose a final memory update and the place for it. ❓
 <!-- SECTION:NOTES:END -->
