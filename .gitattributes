@@ -1,2 +1,3 @@
 gmail/blocklist.json filter=git-crypt diff=git-crypt
 recipes/refresh-job-market/** filter=git-crypt diff=git-crypt
+docs/knowledge/fleet-stories/dima-micromanages-the-fleet/** filter=git-crypt diff=git-crypt
