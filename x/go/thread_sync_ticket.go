@@ -56,7 +56,7 @@ func threadSyncTicket(r *Run, sid, id, dispatchedAt string) (any, error) {
 	}
 	drawNames(t)
 	display := t.Display
-	err = writeThreadStore(path, time.Now(), store.Threads)
+	err = writeThreadStore(path, time.Now(), store)
 	// the store is free before any slow call: every refresh and hook waits on this lock
 	unlock()
 	if err != nil {

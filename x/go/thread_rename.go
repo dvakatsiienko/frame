@@ -489,7 +489,7 @@ func clearThreadTicket(id string) (string, error) {
 		unlock()
 		return "no record names it", nil
 	}
-	err = writeThreadStore(path, time.Now(), store.Threads)
+	err = writeThreadStore(path, time.Now(), store)
 	// the store is free before any slow call: every refresh and hook waits on this lock
 	unlock()
 	if err != nil {
@@ -591,7 +591,7 @@ func threadRenameRun(r *Run, args []string, flags Flags) (any, error) {
 	drawNames(&store.Threads[i])
 	// every place takes the record's own string, so a name typed with a stray space still reads as one name everywhere
 	title = store.Threads[i].Display
-	err = writeThreadStore(path, time.Now(), store.Threads)
+	err = writeThreadStore(path, time.Now(), store)
 	unlock()
 	if err != nil {
 		return nil, &Fail{Msg: "the thread store was not written: " + err.Error(), Next: "x thread list"}

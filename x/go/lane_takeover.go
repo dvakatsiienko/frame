@@ -69,7 +69,7 @@ func laneTakeover(r *Run, args []string, flags Flags) (any, error) {
 	if result.Members == 0 {
 		return nil, &Fail{Msg: "no member record in lane " + quote(lane), Next: "x thread list"}
 	}
-	if err := writeThreadStore(path, time.Now(), store.Threads); err != nil {
+	if err := writeThreadStore(path, time.Now(), store); err != nil {
 		return nil, err
 	}
 	if file := filepath.Join(stateDir(), "lanes", lane, "lane.md"); exists(file) {

@@ -310,6 +310,7 @@ func leaf(m mode, verb Verb) *cobra.Command {
 			flags := Flags{}
 			c.Flags().VisitAll(func(f *pflag.Flag) { flags[f.Name] = flagValue(f) })
 			flags[argsBeforeDash] = c.ArgsLenAtDash()
+			c.Flags().Visit(func(f *pflag.Flag) { flags[typedFlag+f.Name] = true })
 			exitCode = dispatch(m, verb, args, flags)
 			return nil
 		},
@@ -572,6 +573,9 @@ func sourceDir() string {
 
 // the flags' key for how many args came before a `--`, -1 with none; no flag can take the name
 const argsBeforeDash = "--"
+
+// the flags' key prefix that says the line typed a flag, so a set but empty value is told from none
+const typedFlag = "typed "
 
 func optionsOf(argv []string) []string {
 	if end := slices.Index(argv, "--"); end != -1 {

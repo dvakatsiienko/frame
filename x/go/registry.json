@@ -885,6 +885,20 @@
           "type": "string",
           "value": "kind"
         },
+        "reserve-cancel": {
+          "description": "with --role and --apply, and no command: drop the role's waiting reservation",
+          "type": "boolean"
+        },
+        "reserve-from": {
+          "description": "with --reserve-until: the ISO time before which no session takes the reserved record",
+          "type": "string",
+          "value": "time"
+        },
+        "reserve-until": {
+          "description": "with --role, --apply and --reserve-from: a session of the minted id takes the record until this ISO time, at most 8 days ahead; no effect while none is live; one waits per role",
+          "type": "string",
+          "value": "time"
+        },
         "role": {
           "description": "a standing role, for a thread no lane brief starts: coordinator, wing:<n> or adviser",
           "type": "string",

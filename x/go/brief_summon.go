@@ -41,6 +41,8 @@ type summonPlanned struct {
 	argv string
 	// a member home whose trust key --apply sets true before the member starts, "" when there is none
 	trustHome string
+	// the --reserve flags, zero for a start now
+	reserve reservation
 }
 
 func askSummon(plan any) string {
@@ -50,6 +52,9 @@ func askSummon(plan any) string {
 // briefSummonApply writes the record a check planned, then prints the command that starts the thread under the recorded id
 func briefSummonApply(r *Run, _ []string, _ Flags, planned any) (any, error) {
 	plan := planned.(summonPlanned)
+	if plan.reserve.isCancel {
+		return cancelReservationApply(r, plan)
+	}
 	if plan.trustHome != "" {
 		if err := setTrust(plan.trustHome); err != nil {
 			if fail, isFail := errors.AsType[*Fail](err); isFail {
@@ -58,7 +63,13 @@ func briefSummonApply(r *Run, _ []string, _ Flags, planned any) (any, error) {
 			return nil, &Fail{Msg: "the trust key of " + plan.trustHome + " was not set: " + err.Error(), Next: "x brief summon"}
 		}
 	}
-	if err := writeThreadRecord(plan.record, time.Now(), plan.isFresh); err != nil {
+	write := func() error { return writeThreadRecord(plan.record, time.Now(), plan.isFresh) }
+	if !plan.reserve.until.IsZero() {
+		write = func() error {
+			return reserveThreadRecord(plan.record, time.Now(), plan.reserve.from, plan.reserve.until)
+		}
+	}
+	if err := write(); err != nil {
 		if fail, isFail := errors.AsType[*Fail](err); isFail {
 			return nil, fail
 		}
@@ -82,11 +93,12 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if sid := flagString(flags, "session"); sid != "" {
-		if len(args) > 0 || standing.Role == "" {
-			return nil, usageFail("--session records a running thread: --role and no command", "x brief summon --role <role> --session "+sid)
-		}
-		return recordRunningPlan(r, standing, sid)
+	reserve, err := reserveFlags(flags, standing, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	if sid := flagString(flags, "session"); sid != "" || reserve.isCancel {
+		return commandlessPlan(r, args, standing, reserve, sid)
 	}
 	if len(args) == 0 {
 		return nil, usageFail("no summon command", "x brief summon <the summon command>")
@@ -116,7 +128,7 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 		if flagString(flags, "lane-kind") != "" || flagString(flags, "area") != "" {
 			return nil, usageFail("--lane-kind and --area name a lane member's thread; a standing role draws its whole display from roles.json", "x brief summon --role "+flagString(flags, "role")+" …")
 		}
-		return summonStandingPlan(r, command, words[claude:], home, standing)
+		return summonStandingPlan(r, command, words[claude:], home, standing, reserve)
 	}
 	argv := words[claude:]
 	prompt := slices.IndexFunc(argv, isSummonPrompt)
@@ -302,12 +314,12 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return summonPlanned{ordered{{"brief", brief}, {"home", home}, {"role", role}, {"display", threadDisplay(record)}}, record, true, out, mendHome}, nil
+	return summonPlanned{ordered{{"brief", brief}, {"home", home}, {"role", role}, {"display", threadDisplay(record)}}, record, true, out, mendHome, reservation{}}, nil
 }
 
 // the four standing roles start by a door of their own, never a lane brief, so their summon checks only what a start
 // needs: a claude call and the trusted home; a --bg start records after cc prints its job, through --session
-func summonStandingPlan(r *Run, command string, words []string, home string, record thread) (any, error) {
+func summonStandingPlan(r *Run, command string, words []string, home string, record thread, reserve reservation) (any, error) {
 	var failed []summonCheck
 	step := func(name, detail, next string, check func() string) {
 		_ = r.Step(name, detail, func() (string, error) {
@@ -351,7 +363,7 @@ func summonStandingPlan(r *Run, command string, words []string, home string, rec
 	if err != nil {
 		return nil, err
 	}
-	return summonPlanned{ordered{{"home", home}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, true, out, mendHome}, nil
+	return summonPlanned{ordered{{"home", home}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, true, out, mendHome, reserve}, nil
 }
 
 // a thread already running gets its standing role: a --bg start once cc printed its job, or the cutover's backfill;
@@ -362,7 +374,7 @@ func recordRunningPlan(r *Run, record thread, sid string) (any, error) {
 		return nil, err
 	}
 	record.SessionID = sid
-	return summonPlanned{ordered{{"sessionId", sid}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, false, "", ""}, nil
+	return summonPlanned{ordered{{"sessionId", sid}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, false, "", "", reservation{}}, nil
 }
 
 // the caller gate, plus round 2's pane rule: a coordinator or wing record is never written for a caller in a herdr

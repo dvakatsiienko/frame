@@ -204,7 +204,7 @@ func threadRoleSwitch(r *Run, key, role string) (any, error) {
 		drawNames(&store.Threads[demote])
 		moved = append(moved, store.Threads[demote].SessionID)
 	}
-	err = writeThreadStore(path, now, store.Threads)
+	err = writeThreadStore(path, now, store)
 	if err == nil {
 		err = writeMainSession(mainSessionPath(), seated.Pid, next.SessionID)
 	}

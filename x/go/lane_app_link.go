@@ -101,5 +101,5 @@ func writeLaneApp(app laneApp) (lane string, err error) {
 		return "", &Fail{Refused: true, Msg: "this thread is in no lane, so no card could take the link", Next: "x thread list"}
 	}
 	store.Threads[i].App = &app
-	return store.Threads[i].Lane, writeThreadStore(path, time.Now(), store.Threads)
+	return store.Threads[i].Lane, writeThreadStore(path, time.Now(), store)
 }

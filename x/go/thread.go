@@ -61,6 +61,16 @@ type threadStore struct {
 	V       int      `json:"v"`
 	At      int64    `json:"at"`
 	Threads []thread `json:"threads"`
+	// records signed ahead of their start (--reserve-until): outside threads, so no reader of the store meets one
+	Reserved []reservedThread `json:"reserved,omitempty"`
+}
+
+// a record a session of its id takes between from and until, ms: joinThreads makes it that thread's, again after a
+// resume, and only its time or a cancel drops it
+type reservedThread struct {
+	thread
+	From  int64 `json:"from"`
+	Until int64 `json:"until"`
 }
 
 // a record written for a summon waits this long for its session to start before a refresh drops it
@@ -283,14 +293,16 @@ func refreshThreads(now time.Time) ([]thread, error) {
 	if err != nil {
 		return nil, err
 	}
-	threads := joinThreads(now, store.Threads)
-	return threads, writeThreadStore(path, now, threads)
+	store.Threads = joinThreads(now, store.Threads, store.Reserved...)
+	return store.Threads, writeThreadStore(path, now, store)
 }
 
 // the live registry, each entry joined to its record by session id, or by its pid and start when /clear or /resume
 // minted a new id for the same process; a joined record's time moves to now, a dead pid or a gone file drops out, and
-// a record not seen stays only through its launch wait, once seen live only while its registry file reads torn
-func joinThreads(now time.Time, stored []thread) []thread {
+// a record not seen stays only through its launch wait, once seen live only while its registry file reads torn. a
+// reserved record counts only here, once a live session with no record bears its id inside its times: it then reads as
+// written now
+func joinThreads(now time.Time, stored []thread, reserved ...reservedThread) []thread {
 	records, byProcess := map[string]thread{}, map[string]string{}
 	for _, t := range stored {
 		if t.Role != "" && !t.Fallback {
@@ -298,6 +310,12 @@ func joinThreads(now time.Time, stored []thread) []thread {
 			if t.Pid > 0 && t.ProcStart != "" {
 				byProcess[strconv.Itoa(t.Pid)+" "+t.ProcStart] = t.SessionID
 			}
+		}
+	}
+	signed := map[string]thread{}
+	for _, r := range reserved {
+		if r.From <= now.UnixMilli() && now.UnixMilli() < r.Until {
+			signed[r.SessionID] = r.thread
 		}
 	}
 	threads, seen := []thread{}, map[string]bool{}
@@ -315,7 +333,10 @@ func joinThreads(now time.Time, stored []thread) []thread {
 				key = old
 			}
 		}
-		t := records[key]
+		t, isRecorded := records[key]
+		if r, isSigned := signed[key]; isSigned && !isRecorded {
+			t, t.DispatchedAt = r, now.UnixMilli()
+		}
 		t.SessionID, t.Pid, t.Name, t.Cwd, t.ProcStart = entry.SessionID, entry.Pid, entry.Name, entry.Cwd, entry.ProcStart
 		if t.Role != "" {
 			t.At = now.UnixMilli()
@@ -369,8 +390,14 @@ func nameFallback(threads []thread) {
 	}
 }
 
-func writeThreadStore(path string, now time.Time, threads []thread) error {
-	body, err := json.Marshal(threadStore{V: 1, At: now.UnixMilli(), Threads: threads})
+// every writer hands back the store it read, so a reservation outlives each rewrite until its time
+func writeThreadStore(path string, now time.Time, store threadStore) error {
+	store.V, store.At = 1, now.UnixMilli()
+	store.Reserved = slices.DeleteFunc(slices.Clone(store.Reserved), func(r reservedThread) bool { return now.UnixMilli() >= r.Until })
+	if store.Threads == nil {
+		store.Threads = []thread{}
+	}
+	body, err := json.Marshal(store)
 	if err != nil {
 		return err
 	}
@@ -500,7 +527,55 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 	record.LaneSince = laneSince(record, before, now.UnixMilli())
 	drawNames(&record)
 	store.Threads = append(store.Threads, record)
-	return writeThreadStore(path, now, store.Threads)
+	return writeThreadStore(path, now, store)
+}
+
+// a record signed ahead of its start: it waits in the store's reserved list, one a standing role, so a later one for
+// the same role takes its place
+func reserveThreadRecord(record thread, now, from, until time.Time) error {
+	path := threadStorePath()
+	if path == "" {
+		return nil
+	}
+	unlock, err := lockThreadStore(path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	store, err := readThreadStore(path)
+	if err != nil {
+		return err
+	}
+	record.At = now.UnixMilli()
+	drawNames(&record)
+	store.Reserved = slices.DeleteFunc(store.Reserved, func(r reservedThread) bool { return r.isFor(record) })
+	store.Reserved = append(store.Reserved, reservedThread{record, from.UnixMilli(), until.UnixMilli()})
+	return writeThreadStore(path, now, store)
+}
+
+func (r reservedThread) isFor(role thread) bool { return r.Role == role.Role && r.Wing == role.Wing }
+
+// drops the role's reservation; false when none waits
+func cancelReservation(role thread, now time.Time) (bool, error) {
+	path := threadStorePath()
+	if path == "" {
+		return false, nil
+	}
+	unlock, err := lockThreadStore(path)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+	store, err := readThreadStore(path)
+	if err != nil {
+		return false, err
+	}
+	held := len(store.Reserved)
+	store.Reserved = slices.DeleteFunc(store.Reserved, func(r reservedThread) bool { return r.isFor(role) && now.UnixMilli() < r.Until })
+	if len(store.Reserved) == held {
+		return false, nil
+	}
+	return true, writeThreadStore(path, now, store)
 }
 
 // the stash hooks run this at session start, turn end and exit: it rewrites the store, so a display reads it with no spawn

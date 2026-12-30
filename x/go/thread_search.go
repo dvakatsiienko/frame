@@ -238,7 +238,7 @@ func threadTranscript(key string, now time.Time) (string, error) {
 		return "", &Fail{Msg: err.Error(), Next: list}
 	}
 	var ids []string
-	for _, t := range joinThreads(now, store.Threads) {
+	for _, t := range joinThreads(now, store.Threads, store.Reserved...) {
 		if sameName(key, t.Name) || sameName(key, t.Display) || sameName(key, threadDisplay(t)) {
 			ids = append(ids, t.SessionID)
 		}
