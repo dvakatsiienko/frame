@@ -116,8 +116,8 @@ func isCommitEntry(did string) bool {
 }
 
 // why a branch is not at its end though main may carry it: a stash names it, or its lane has not begun, since it never got a
-// commit of its own. a branch past main holds commits, whatever its reflog says; at main, its reflog is the one witness, and
-// one that does not read says it has not begun
+// commit of its own and its ticket is not done. a branch past main holds commits, whatever its reflog says; at main, its reflog
+// is the one witness, and one that does not read says it has not begun
 func (reads *laneReads) unendedBranchStay(ref string) string {
 	main := reads.main
 	if why := reads.stashStay(ref); why != "" {
@@ -132,7 +132,11 @@ func (reads *laneReads) unendedBranchStay(ref string) string {
 			return ""
 		}
 	}
-	return "its lane has not begun: no commit of its own"
+	// nothing of it can be lost, main holds all it has: only a lane still to come would miss it
+	if why := reads.notLandedStay(worktreeEntry{branch: ref}); why != "" {
+		return "its lane has not begun: no commit of its own, " + why
+	}
+	return ""
 }
 
 // a stash outlives its branch, but only the branch says what it was made on
