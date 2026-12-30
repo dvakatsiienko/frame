@@ -6,6 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
+updated_date: '2026-12-30T13:56:16Z'
+field_updated_at:
+  content: '2026-12-30T13:56:16.137Z'
 labels:
   - s
 dependencies: []
@@ -17,4 +20,112 @@ workflow_history:
     status: open
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+PK-539:W1 (2026-12-30 15:55, dima, peek): Let's start solving the plan. First go through lowtide-peek-lanes and show what's there for frame and bytes right now.
+
+PK-539:W2 (2026-12-30 15:55, dima, peek): Then let's plan our next moves: there are a few areas I want to begin with you, and they're not straightforward.
+
+PK-539:W3 (2026-12-30 15:55, dima, design): First is Duet and design: I have quite a bunch queued for design in Duet. Everything I ask for from now on and everything we already have, organize and plan it, maybe into BYT-144, so the whole design plan sits in one place and is easy to execute.
+
+PK-539:W4 (2026-12-30 15:55, dima, design): My Duet budget for this week is nearly untouched: 50 dollars used, 450 of free weekly usage left. Today is Wednesday, so I have a few days to use it, mostly on the designs. That's why it goes into a single place that's easy to transfer to Duet.
+
+PK-539:W5 (2026-12-30 15:55, dima, design): The tricky part is when to do it: designs need my attention, I want to see the drawings and steer them. This is the micro-steering phase I agree with. So go and find all the design-related stuff and put it into an easy, executable queue in this ticket.
+
+PK-539:W6 (2026-12-30 15:55, dima, design): Then there are a few areas to check in with you, each with its own quirks, not straightforward, so let's make them straightforward somehow.
+
+PK-539:W7 (2026-12-30 15:55, dima, vellum): First is vellum: it got quite a bunch of updates after our last app tour, and I barely looked at it, I opened it only once today. So we do another app tour, in the previous mode, via the app-tour skill.
+
+PK-539:W8 (2026-12-30 15:55, dima, vellum): On top of the tour, verify how the blueprint part works from your side. I tested the design lens myself, in design takes with Duet last week, and it was already decent; I'll probe it more when I summon the designer in Duet next time and tell my steers then. We still pass through the lens part during the tour.
+
+PK-539:W9 (2026-12-30 15:55, dima, vellum): The blueprint part, on your own: try it out yourself, as we planned. I asked for blueprint to be easily approachable both for me and for you, so it must be agent-friendly; let's see if we built the right thing.
+
+PK-539:W10 (2026-12-30 15:55, dima, vellum): Test it on our old blueprint in Excalidraw, the PM board with the tickets flow and your PM and coordination part: unfold it, translate it into vellum, measure a number of things and answer a number of questions.
+
+PK-539:W11 (2026-12-30 15:55, dima, vellum): First question: which door is better for blueprints and diagramming for yourself, to see a big picture more easily, Excalidraw or vellum? ❓
+
+PK-539:W12 (2026-12-30 15:55, dima, vellum): The done test: vellum shows better numbers. If vellum is an easier and better door for you than Excalidraw, we made the right thing. If not, I want to know what's off and how to fix it.
+
+PK-539:W13 (2026-12-30 15:55, dima, vellum): For you, blueprinting in vellum should be lightning fast, lightweight and easy, both to create new blueprints and to edit existing ones, and easy to read.
+
+PK-539:W14 (2026-12-30 15:55, dima, vellum): For me, the blueprints you create should look decent: when I open one, it's easy to read, to grasp and to parse.
+
+PK-539:W15 (2026-12-30 15:55, dima, vellum): Test both doors from your side, the agentic door and the UX door for me; then I give my own verdict on what I see in the blueprint part. I never had a case to pick into it, so this area should get more attention.
+
+PK-539:W16 (2026-12-30 15:55, dima, vellum): The short of vellum: 1. the blueprint test drive, measured; 2. the app tour, us; 3. we gather everything into a solvable plan.
+
+PK-539:W17 (2026-12-30 15:55, dima, vellum): I think at this point vellum should count as a completed MVP: all the features I asked for are in, and now only steers and fixes are left? ❓ And its design, with the designer, is unblocked? ❓
+
+PK-539:W18 (2026-12-30 15:55, dima, vellum): What I expect to be off: elements in wrong places, not the greatest UX, maybe some layout shift I don't like, unnecessary explanations, tooltips and texts that I steer, and the look itself. Most of it can be fixed with the designer.
+
+PK-539:W19 (2026-12-30 15:55, dima, vellum): So what I want from vellum is to be unblocked for the design phase with Duet and to be in good shape for design: FTR.md fully clean and in sync with the actual app, and PRODUCT.md showing the true state too.
+
+PK-539:W20 (2026-12-30 15:55, dima, speak): Speak and trophies are not straightforward either. Speak, because I ask to turn it into something different, a product that is downloadable and installable; trophies, because it's big and needs a lot of questions answered.
+
+PK-539:W21 (2026-12-30 15:55, dima, speak): Start with Speak, but no full dive in: that would take nearly half a day of grilling, too much at once. Split Speak v2 into two parts.
+
+PK-539:W22 (2026-12-30 15:55, dima, speak): Part one: you go in and unfold it into a discussable list of topics we can solve in easy mode, and turn what we discuss into a solvable plan for a lane.
+
+PK-539:W23 (2026-12-30 15:55, dima, speak): I asked for quite a bunch of magic features and UX improvements for Speak. One of my most wanted: the selected text is highlighted while it's read aloud, on any surface, not in the pill. If I select text in herdr and press F4, it gets highlighted as it reads.
+
+PK-539:W24 (2026-12-30 15:55, dima, speak): The main exit criterion for the highlight: it works flawlessly on any surface, it just works everywhere.
+
+PK-539:W25 (2026-12-30 15:55, dima, speak): I expect it won't work everywhere, since surfaces are tricky and each app has its own quirks. So your part is to probe all of this and tell what can be done.
+
+PK-539:W26 (2026-12-30 15:55, dima, speak): I may accept some compromises, maybe a decent half-working mode. I don't want to patch every app in the world to make highlighting work. I want one unified solution that covers the most surfaces with the least effort and patching.
+
+PK-539:W27 (2026-12-30 15:55, dima, speak): This is one example of what we can discuss and turn into a solvable plan without much time and effort; unfold and prepare the discussion plan based on stuff like this.
+
+PK-539:W28 (2026-12-30 15:55, dima, speak): Part two, the rest: turning Speak into an installable app, public, a part of my portfolio. It needs many questions covered: installability, support for many users, unbinding it from my personal type of app so it's universal.
+
+PK-539:W29 (2026-12-30 15:55, dima, speak): Part two also holds: a new look with the designer, most likely a landing page, deploying it, most likely a new name, which must be a weighed decision, and the unobvious parts: license, buy me a coffee and similar questions. Everything more complicated goes after.
+
+PK-539:W30 (2026-12-30 15:55, dima, speak): Another reason for this order: part two is riskier to do first, since the app should be good and decent in the first place. It already is decent, but I want to try all the smart features first and see what capabilities we can fold into Speak before shaping it as an installable app.
+
+PK-539:W31 (2026-12-30 15:55, dima, speak): The short of Speak: 1. the easier discussion and the smart features, a good lane plan is born out of it; 2. the rebrand: new name, new look, Speak goes as an installable app.
+
+PK-539:W32 (2026-12-30 15:55, dima, speak): Your part here is to groom and split the ticket this way properly, so it isn't messy: I asked for a lot, and mess is not allowed here.
+
+PK-539:W33 (2026-12-30 15:55, dima, trophies): Trophies is easier and harder at once. Easier: it can be streamlined, we unfold it and solve it in one sitting, I think that's possible. Harder: it has quite a bunch of unsolved stuff, so it's not quick, maybe a few hours.
+
+PK-539:W34 (2026-12-30 15:55, dima, trophies): I'm not fully aware of what I actually want out of trophy-sys. That's my part.
+
+PK-539:W35 (2026-12-30 15:55, dima, trophies): Trophy-sys was frozen long ago, in a half-done, old state. Since then we created new approaches for apps: PRODUCT.md, proper FTR.md writing. I raised the lack of them while we worked on trophies, then we sharpened it all on the other apps. Now the loop closes on trophies: we unfreeze it with everything we have sharpened.
+
+PK-539:W36 (2026-12-30 15:55, dima, trophies): So we approach trophies in full-scale mode, as a whole: rethink everything, even the framework it's built on. In my memory it's Vite, and I once raised whether to switch to Next.js. All of this should be in tickets: verify it is, and I steer you as we go.
+
+PK-539:W37 (2026-12-30 15:55, dima, trophies): 1. The full revisit and review that's in the ticket.
+
+PK-539:W38 (2026-12-30 15:55, dima, trophies): 2. Review all the features trophy-sys has: cut the ones not needed, keep the ones I like, groom the ones left.
+
+PK-539:W39 (2026-12-30 15:55, dima, trophies): 3. Plan its upgrade to our current standards: FTR.md, PRODUCT.md, domain modeling, base scripts and skills like app-run and app-verify (app essentials), and everything else.
+
+PK-539:W40 (2026-12-30 15:55, dima, trophies): 4. Vite or Next? ❓
+
+PK-539:W41 (2026-12-30 15:55, dima, trophies): 5. I think an app tour over trophy-sys is needed too.
+
+PK-539:W42 (2026-12-30 15:55, dima, trophies): 6. Somewhere I have a wish for trophy-sys to support many users. It shares the symptom of most of my apps: they work only for me. I want to deploy them as public products where anyone can sign in and use them.
+
+PK-539:W43 (2026-12-30 15:55, dima, trophies): That's a big one: PSN and the npsso token have a lot of quirks, and which providers to support is a hard, important decision that brings a lot of complexity. PSN is in for sure. Steam is under question; the two candidates are PSN and Steam, because I use them. GOG, Xbox and all others are definitely out for now.
+
+PK-539:W44 (2026-12-30 15:55, dima, trophies): And how do we make them real products, with authentication and so on? ❓
+
+PK-539:W45 (2026-12-30 15:55, dima, trophies): 7. What other useful and cool features could trophies have? ❓ Maybe a smart integration with outside services like PSNProfiles? ❓
+
+PK-539:W46 (2026-12-30 15:55, dima, trophies): An important idea: turn trophies into a kind of agentic guide for people who play games. Maybe connect it to firelink or bring ideas from firelink into it: they're disconnected now, firelink is my private mode, but some parts of it can travel to trophies, and that could make it a product. I haven't thought it through yet.
+
+PK-539:W47 (2026-12-30 15:55, dima, trophies): 8. Eventually trophy-sys should be unblocked for its redesign, ideally sooner rather than later.
+
+PK-539:W48 (2026-12-30 15:55, dima, order): The order, roughly as I wrote: 1. you groom and unify the Duet designer ticket; 2. the vellum part; 3. Speak's first part; 4. trophies, full; 5. Speak's second part.
+
+PK-539:W49 (2026-12-30 15:55, dima, order): Somewhere in between comes Duet, because its almost full free usage waits until I draw something with the designer. So ideally it's unblocked.
+
+PK-539:W50 (2026-12-30 15:55, dima, order): The designing mode: ideally you're parked beside while I draw with it, helping me, maybe logging stuff or fixing it right away if applicable. The sooner we get there the better: that's why I pushed to reach about 90 % of the week as soon as possible, for a wider window to unblock the designs and draw them this week.
+
+PK-539:W51 (2026-12-30 15:55, dima, matters): On all steps you help me shape everything and invent ideas for what to have on each surface: vellum, Speak, trophies.
+
+PK-539:W52 (2026-12-30 15:55, dima, matters): You help me with the drawings too, if you're there; let's see how the weekly stands when we get to the designer.
+
+PK-539:W53 (2026-12-30 15:55, dima, matters): During all of this you keep writing a proper lane plan. The far plan is next week: on Monday I just want to tell you «start», you summon a lane or lanes, I think one, since the 2x will be gone, and it moves on an already optimized execution plan, to burn the weekly sooner rather than later, in 24/7 mode.
+<!-- SECTION:NOTES:END -->
