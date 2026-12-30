@@ -17,7 +17,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 n8n on npm gets security fixes alone, 3.x is Docker (his o11): does a move pay — due: 2027-01-05
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
 ⏰ rerun `refresh-lint-format`: is `bun lint` worth it a month after its release? — due: 2027-01-21
-⏰ 🦉 his track record, weekly, never dies: read the week by the head of `~/projects/lookout/track-record.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2026-12-30
+⏰ 🦉 his track record, weekly, never dies: read the week by the head of `~/projects/lookout/track-record.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2027-01-06
 ⏰ 🦉 the 5.6 model refresh again, all lanes, 14 days in, at normal limits (dima, 29 Dec) — due: 2027-01-04
 ⏰ the shelf's folder move, one command he types, every thread comes back by itself (FRM-777) — due: 2026-12-30
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-31
@@ -27,4 +27,3 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-06
 ⏰ with dima at a calm moment, seven each: a new domain for his cv app, one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-29
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-29
-⏰ ClearVPN is paid from 15 Feb 2027, 50 % off after a check in Diia: keep it, or stay on Windscribe free — set 2026-12-29 · due: 2027-02-10

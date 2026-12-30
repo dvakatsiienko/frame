@@ -394,11 +394,13 @@ export type StashOrbit = {
 // the session's phases: its next moves, the turn count they were set at, and what dima did to them on the deck — a
 // reorder, a tick on the order, his steer — for the next turn or tool call to take (o84)
 export type StashPlan = {
-  lines:    string[];
-  at:       number;
-  isMoved?: boolean;
-  mark?:    'accepted';
-  steer?:   string;
+  lines:        string[];
+  at:           number;
+  isMoved?:     boolean;
+  mark?:        'accepted';
+  steer?:       string;
+  // his ticked steer no turn has told, the lines he ticked gone since
+  isSteerOwed?: boolean;
 };
 
 // 🛼 glide (FRM-385): one live lane of the fleet, kept in one shelf file every deck reads and only clio writes;

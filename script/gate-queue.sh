@@ -389,8 +389,7 @@ fi
 ticket=$tickets/${is_suite:+0.}$began.$$
 cmd_line=$(printf %s "$*" | tr '\n\t' '  ')
 printf '%s\n%s\n%s\n%s\n' "$(started_at $$)" "$cmd_line" "${CLAUDE_CODE_SESSION_ID:-}" "$PWD" >"$tickets/.new.$$"
-mv "$tickets/.new.$$" "$ticket"
-leave() { rm -f "$ticket"; }
+leave() { rm -f "$ticket" "$tickets/.new.$$"; }
 # a run ended while it waits leaves its row too; one past its deadline wrote it already
 leave_unrun() {
     local code=$?
@@ -404,6 +403,8 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 141' PIPE
+# in line only now: a signal to a run that stands there finds the traps
+mv "$tickets/.new.$$" "$ticket"
 next_say=0
 until first_in_line && mkdir "$turn" 2>/dev/null; do
     # only the first in line frees a stale turn, so it never takes a turn a newer run just made
