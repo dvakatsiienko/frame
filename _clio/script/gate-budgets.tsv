@@ -1,8 +1,6 @@
 # gate step budgets for siesta-checks § gate budget (FRM-539): src, step (absolute paths folded to …, cut at 60), measure, budget s, quiet runs
 # source window: gate-steps.log rows 2026-11-06 21:01 → 2026-11-11 15:58 with 1-min load under 10 and exit 0, p90; moved by hand on a read, never auto-tuned
 # the renamed steps (node and pnpm → bun, turbo in the commit check) re-read 2026-12-19 over rows since 2026-12-05, same filter; dead names dropped
-commit	bun --bun x --no-install vitest run script/lib/code-size.tes	wall	2.0	386
-commit	bun --bun x --no-install vitest run script/lib/stash-resets.	wall	3.0	44
 commit	bun ./script/commit-agent-trailer.ts …	wall	1.0	724
 commit	bun ./script/commit-msg-lint.ts …	wall	1.0	717
 commit	bun run mods:test --skip-tested	wall	121.4	20
