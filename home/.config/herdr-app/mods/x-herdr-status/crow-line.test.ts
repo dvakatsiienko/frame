@@ -167,13 +167,17 @@ const dotOf = (line: ReturnType<typeof all>[ number ] | undefined) =>
 
 test('an unopened tip keeps its dot however long it stands, a press takes it, a newer tip brings it back', async () => {
   const { frame, line, minutes, write } = await bar(600);
+  const notify = vi.fn();
   minutes(600);
   expect(dotOf(line())?.value('bg')).toBe('violet');
+  // it takes no room, or the words would move as it goes
+  expect(dotOf(line())?.has('absolute')).toBe(true);
   expect(line()?.value('text_color')).toBe('ink');
   line()?.handler('on_mouse_down')?.(
     { bounds: { x: 400, y: 900 } },
-    { notify: () => {} },
+    { notify },
   );
+  expect(notify).toHaveBeenCalledTimes(1);
   expect(dotOf(line())).toBeUndefined();
   await write(fileOf('b', 'a'));
   await frame();
