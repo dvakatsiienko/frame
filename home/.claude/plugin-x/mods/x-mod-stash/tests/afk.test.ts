@@ -132,7 +132,7 @@ test('a prompt carries the away note only while afk is on', async ($, on) => {
   expect(seen[ 0 ] ?? []).not.toContainEqual(expect.stringContaining('afk'));
   expect(seen[ 1 ]).toContainEqual(
     expect.stringMatching(
-      /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a pick with a clear default\) is yours: do it, log it with its undo\. a look or a design call never holds a merge or a lane: .* still waiting for him: .*a deletion.* his own words, rules and guards, .* send no ping\.$/,
+      /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a clean landing that restarts his chats, a pick with a clear default\) is yours: do it, log it with its undo\. a look or a design call never holds a merge or a lane: .* still waiting for him: .*a deletion.* his own words, rules and guards, .* send no ping\.$/,
     ),
   );
 });
@@ -497,23 +497,18 @@ const awayLine = async ($: Engine, s: World) => {
   );
 };
 
-test('a clock press turns afk on in effect at once, and its away line says so and hands over no real-pointer click', async ($, on) => {
-  const s = await session($, on);
-  await pressed(s, { by: 'clock', on: true });
-  const line = await awayLine($, s);
-  expect(line).toMatch(
-    /^dima is afk since HH:MM, the clock turned it on: run on your own\. a pick with a clear default is yours: .* a real-pointer click and a chat land still wait for his yes\. .* send no ping\.$/,
-  );
-});
-
-test('a press that names nobody counts him away and is no yes of his', async ($, on) => {
-  const s = await session($, on);
-  await pressed(s, { on: true });
-  await s.clock.advance(31_000);
-  expect(await awayLine($, s)).toMatch(
-    /^dima is afk since HH:MM: run on your own\. .* a real-pointer click and a chat land still wait for his yes\./,
-  );
-});
+for (const [ who, press, graceMs ] of [
+  [ 'the clock, in effect at once', { by: 'clock', on: true }, 0 ],
+  [ 'nobody named, its grace passed', { on: true }, 31_000 ],
+] as const)
+  test(`the away line of a press by ${ who }, hands over a real-pointer click and a landing, as his own does`, async ($, on) => {
+    const s = await session($, on);
+    await pressed(s, press);
+    await s.clock.advance(graceMs);
+    expect(await awayLine($, s)).toMatch(
+      /^dima is afk since HH:MM: run on your own\. .*\(a real-pointer click, a probe, a clean landing that restarts his chats, .*\) is yours: .* still waiting for him: .*a deletion.* his own words, rules and guards, a yes he tied to a condition\. send no ping\.$/,
+    );
+  });
 
 test('a clock press never takes the place of his own', async ($, on) => {
   const s = await session($, on);
@@ -655,7 +650,7 @@ test('a seat that ran no turn while he was away hears of his return too, once', 
   ]);
 });
 
-test('a 💨 that passed from his hand to the clock inside one tool call is told once, with no real-pointer yes', async ($, on) => {
+test('a 💨 that passed from his hand to the clock inside one tool call still parks his shift at its end', async ($, on) => {
   const s = await session($, on);
   shiftOn(s);
   afkOn(s);
@@ -663,15 +658,26 @@ test('a 💨 that passed from his hand to the clock inside one tool call is told
   await prompt($, 'peer');
   await touched(s);
   afkOn(s, 'clock');
-  const told = [ await step($), await step($) ];
+  await step($);
   await touched(s, 60_000, 'clock');
-  const back = await step($);
-  expect([
-    told.map((t) =>
-      t.includes('a real-pointer click and a chat land still wait'),
-    ),
-    back.includes(`${ BACK }${ PARKS }`),
-  ]).toEqual([[ true, false ], true ]);
+  expect(await step($)).toContain(`${ BACK }${ PARKS }`);
+});
+
+// a press of his over the clock's is told to nobody
+test('a 💨 the clock turned on and he pressed himself mid-turn parks his shift at its end', async ($, on) => {
+  const s = await session($, on);
+  shiftOn(s);
+  afkOn(s, 'clock');
+  await prompt($, 'peer');
+  await step($);
+  afkOn(s);
+  await s.clock.advance(31_000);
+  await step($);
+  await touched(s);
+  afkOn(s, 'clock');
+  await step($);
+  await touched(s, 60_000, 'clock');
+  expect(await step($)).toContain(`${ BACK }${ PARKS }`);
 });
 
 test('a line he sent mid-turn parks a running shift the same way, in its «afk off» line', async ($, on) => {

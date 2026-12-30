@@ -10,7 +10,6 @@ import {
   isUnsendRow,
   isWaitingId,
   itemRow,
-  lowerItem,
   noteIdOf,
   noteRowId,
   otherHalf,
@@ -19,8 +18,8 @@ import {
   rowIdNow,
   sentRowId,
   sideRowId,
+  spareItem,
   unsendRowId,
-  upperItem,
   waitingRowId,
 } from './row-id.js';
 
@@ -46,8 +45,7 @@ describe('every row under a message names it, and moves with it to its new id', 
     expect(ownerOf(id)).toBe(OWNER);
     expect(rowIdNow(id, () => 'page')).toBe(now);
 
-    for (const key of [ upperItem(id), lowerItem(id) ])
-      expect(itemRow(key)).toBe(id);
+    for (const key of [ id, spareItem(id) ]) expect(itemRow(key)).toBe(id);
   });
 });
 
@@ -66,10 +64,9 @@ test('files an older page brought above count into a file’s place, and into no
   expect(rowIdNow('u#note-2', page, 2)).toBe('page#note-2');
 });
 
-test('a cut row’s halves name each other; a whole row has none', () => {
-  expect(otherHalf(upperItem('u#sent'))).toBe(lowerItem('u#sent'));
-  expect(otherHalf(lowerItem('u'))).toBe(upperItem('u'));
-  expect(otherHalf('u')).toBeNull();
+test('a cut row’s halves name each other', () => {
+  expect(otherHalf(spareItem('u#sent'))).toBe('u#sent');
+  expect(otherHalf('u')).toBe(spareItem('u'));
 });
 
 test('each kind of row is told by its id alone', () => {

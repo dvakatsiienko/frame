@@ -37,8 +37,26 @@ export function createMessageRowTexts(deps) {
   /** each text view's markdown as last drawn, `<row id>#<block>`, kept while words stand selected in it @type {Map<string, { source: string, linked: ReturnType<typeof linkNotes> }>} */
   const drawnLinks = new Map();
 
-  /** the drawing a message's text views stand in: a new one is new text views @param {Row} row @param {string} pre */
+  /** the version each block's words were first drawn at, by `<row id>#<block>` @type {Map<string, { source: string, version: number }>} */
+  const drawnAt = new Map();
+
+  /** the drawing a message's text views stand in @param {Row} row @param {string} pre */
   const stampOf = (row, pre) => `${ pre }${ row.id }@${ row.version }`;
+
+  /**
+   * a text view's id: a new one only when its own words changed, or herdr takes a paragraph of a growing reply for a new
+   * text and his marked words go dark (FRM-723)
+   * @param {Row} row @param {string} pre @param {number} block @param {string} source
+   */
+  function viewId(row, pre, block, source) {
+    const key = `${ row.id }#${ block }`;
+    const last = drawnAt.get(key);
+    const version = last?.source === source ? last.version : row.version;
+    if (last?.source !== source) drawnAt.set(key, { source, version });
+    const id = stampOf({ ...row, version }, pre);
+
+    return row.kind === 'mine' && !block ? id : `${ id }-${ block }`;
+  }
 
   /**
    * a message's text views, under one another
@@ -53,13 +71,12 @@ export function createMessageRowTexts(deps) {
     reporting = (view) => view,
     tripling = (view) => view,
   ) {
-    const id = stampOf(row, pre);
     /** @param {number} block @param {string} source */
     const viewAt = (block, source) =>
       reporting(
         textView(row, t, {
           block,
-          id: row.kind === 'mine' && !block ? id : `${ id }-${ block }`,
+          id: viewId(row, pre, block, source),
           isShown,
           source,
         }),
@@ -245,8 +262,11 @@ export function createMessageRowTexts(deps) {
 
   return {
     bodyLook,
-    /** the old thread's drawn links */
-    clear: () => drawnLinks.clear(),
+    /** the old thread's drawn texts */
+    clear() {
+      drawnLinks.clear();
+      drawnAt.clear();
+    },
     stampOf,
     textView,
     texts,

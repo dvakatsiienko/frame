@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  🔎 x-vellum-live — keeps vellum, dima's canvas for design asks and drawings, running.
+  🔎 x-vellum-live — keeps vellum, dima's canvas for design decisions and drawings, running.
 
   - schedule — always on: RunAtLoad plus KeepAlive, relaunch throttled to one start per 10s
   - serves — http://localhost:5181 — the server of the main checkout and its built page; a merge shows once `bun run page:build` ran there

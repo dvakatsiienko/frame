@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 type Handler = (...args: never[]) => unknown;
 
@@ -162,4 +162,131 @@ test('a thread read anew follows its newest', () => {
   w.reset();
   w.run(500);
   expect(w.grow()).toBe(true);
+});
+
+// FRM-723: the list cuts the row under his reading place in two as a tall reply grows, and the words he had just marked
+// went with the row's old key: F6 opened nothing
+describe.each([
+  [
+    'a triple click',
+    (w: ReturnType<typeof createWindow>) => w.triple('r4'),
+    'the written source',
+  ],
+  [
+    'a drag',
+    (w: ReturnType<typeof createWindow>) =>
+      (w.bodies.reports.get('r4') as Handler)({ text: 'two words' } as never),
+    'two words',
+  ],
+] as const)('words marked by %s in a tall reply', (_how, mark, words) => {
+  /** he reads its last lines, or 600 px above them */
+  const reading = (isScrolledUp: boolean) => {
+    const w = createWindow([ 300, 300, 300, 28, 3000 ], (px) => px);
+    w.run(1_000);
+    w.version('r4', 'the written source');
+    w.run(100);
+    if (isScrolledUp) w.scroll(-600);
+    w.run(1_500);
+
+    return w;
+  };
+  const marked = (w: ReturnType<typeof createWindow>) =>
+    w.selectedAt(Date.now())?.passage.parts[ 0 ]?.words;
+
+  test('outlive its first growth since he scrolled up, their text under its old id', () => {
+    const w = reading(true);
+    mark(w);
+    const before = w.bodies.pres.get('r4');
+    w.grow(4, 3040);
+    w.run(300);
+    expect([ marked(w), w.bodies.pres.get('r4') ]).toEqual([ words, before ]);
+  });
+
+  test('outlive a growth right after the click, at the newest', () => {
+    const w = reading(false);
+    w.leftDown(653, 400, 3);
+    mark(w);
+    w.leftUp();
+    w.run(100);
+    w.grow(4, 3040);
+    w.run(700);
+    expect(marked(w)).toBe(words);
+  });
+
+  test('outlive his small step once it has grown', () => {
+    const w = reading(true);
+    w.grow(4, 3040);
+    w.run(300);
+    mark(w);
+    w.scroll(-20);
+    w.run(300);
+    expect(marked(w)).toBe(words);
+  });
+});
+
+// each lays every text anew, which puts the marking out with no word from herdr
+test.each([
+  [
+    'a narrower window',
+    (w: ReturnType<typeof createWindow>) => w.told(600, 700),
+  ],
+  [ 'another text size', (w: ReturnType<typeof createWindow>) => w.textSize(17) ],
+])('words marked before %s are let go', (_how, change) => {
+  const w = createWindow([ 300, 300 ], (px) => px);
+  w.run(1_000);
+  w.version('r1', 'the written source');
+  w.run(100);
+  (w.bodies.reports.get('r1') as Handler)({ text: 'two words' } as never);
+  expect(w.selectedAt(Date.now())).not.toBeNull();
+  change(w);
+  w.run(300);
+  expect(w.selectedAt(Date.now())).toBeNull();
+});
+
+test('F6 still says why a block takes no note once its reply grew', () => {
+  const w = createWindow([ 300, 300, 300, 28, 3000 ], (px) => px);
+  w.bodies.source = '```\ncode\n```';
+  w.run(1_000);
+  w.version('r4', w.bodies.source);
+  w.scroll(-600);
+  w.run(1_500);
+  w.triple('r4');
+  w.grow(4, 3040);
+  w.run(300);
+  expect(w.tripleRefusal()).toBe('a code block takes no note');
+});
+
+/** he reads 600 px above the end of a tall reply that has grown since: it is cut in two at his place */
+const cutReply = () => {
+  const w = createWindow([ 300, 300, 300, 28, 3000 ], (px) => px);
+  w.run(1_000);
+  w.version('r4', 'the written source');
+  w.scroll(-600);
+  w.run(1_500);
+  w.grow(4, 3040);
+  w.run(300);
+
+  return w;
+};
+
+test('the half on screen stands in its box as a whole row does, only moved up', () => {
+  const w = cutReply();
+  const top = -w.above(4);
+  w.glide(-50);
+  expect(w.halves()).toEqual([
+    { isWrapped: false, top: undefined },
+    { isWrapped: false, top },
+  ]);
+});
+
+test('words marked in the half he dragged the scrollbar to are gone once the reply is whole: no old ones in the menu', () => {
+  const w = cutReply();
+  w.glide(-400);
+  (w.bodies.reports.get('r4#spare') as Handler)({
+    text: 'two words',
+  } as never);
+  expect(w.menu('r4#spare', 3).items).toHaveLength(2);
+  w.scroll(-20);
+  w.run(300);
+  expect(w.menu('r4').items).toEqual([ 'copy message' ]);
 });
