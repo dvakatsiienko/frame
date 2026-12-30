@@ -63,11 +63,15 @@ test.each([
     const card = byId(drawn, 'crow-card');
     // a cut one has a set height, or herdr would not scroll it
     expect(card.value(isCut ? 'h' : 'max_h')).toBe(spec.props.height);
+    const tips = byId(drawn, 'crow-card-tips');
+    expect(tips.has('overflow_y_scrollbar')).toBe(isCut);
+    // an edge or a ground of the scroll box itself would move with the words
+    expect(tips.has('border_1') || tips.has('bg')).toBe(false);
     const fade = all(drawn).find((el) => el.id === 'crow-card-more');
     expect(Boolean(fade)).toBe(isCut);
     // at the end of the scroll the fade lies under the last word, never on it
     if (fade)
-      expect(card.children.at(-1)?.value('pb')).toBeGreaterThanOrEqual(
+      expect(tips.children.at(-1)?.value('pb')).toBeGreaterThanOrEqual(
         fade.children.reduce((sum, el) => sum + Number(el.value('h')), 0),
       );
   },

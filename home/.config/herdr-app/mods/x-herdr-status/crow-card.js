@@ -130,9 +130,9 @@ const moreFollows = (ground) =>
   v_flex()
     .id('crow-card-more')
     .absolute()
-    .left(1)
+    .left(0)
     .right(BAR)
-    .bottom(1)
+    .bottom(0)
     .child(
       div()
         .relative()
@@ -184,22 +184,26 @@ export function crowCard(t) {
         .on_mouse_down('left', () => closeOverlay(overlay)),
     )
     .child(
-      div()
+      v_flex()
+        .id('crow-card')
         .relative()
         .flex_none()
         .w_full()
+        .max_h(height)
+        // herdr scrolls inside a set height alone: under a greatest one it draws the words whole and only cuts them
+        .when(isCut, (el) => el.h(height))
+        .overflow_hidden()
+        .rounded(RADIUS)
+        .border_1()
+        .border_color(edge)
+        .bg(ground)
+        .shadow_md()
         .child(
+          // the tips alone scroll: herdr moves a scroll box's own edge and ground with its words
           v_flex()
-            .id('crow-card')
+            .id('crow-card-tips')
             .w_full()
-            // herdr scrolls inside a set height alone: under a greatest one it draws the words whole and only cuts them
-            .map((el) => (isCut ? el.h(height) : el.max_h(height)))
-            .overflow_y_scrollbar()
-            .rounded(RADIUS)
-            .border_1()
-            .border_color(edge)
-            .bg(ground)
-            .shadow_md()
+            .when(isCut, (el) => el.h_full().overflow_y_scrollbar())
             .children(
               crowTips.map((tip, i) =>
                 v_flex()
