@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:38:24Z'
+updated_date: '2026-12-30T15:41:35Z'
 field_updated_at:
-  content: '2026-12-30T15:38:24.278Z'
+  content: '2026-12-30T15:41:35.139Z'
 labels:
   - s
 dependencies: []
@@ -192,4 +192,6 @@ PK-539:W85 (2026-12-30 17:32, dima): propose top seven names; I think about this
 PK-539:W86 (2026-12-30 17:32, dima): are there any other unobvious parts that can break this or interfere? ❓ I assume herdr should be open at this moment. Can the flow be automated as much as possible: if herdr is closed, it opens? ❓ Do you need Rex open for this? ❓ What else can go wrong? ❓ Go through all the possible fault places, so it is fully automated, with fallbacks.
 
 PK-539:W87 (2026-12-30 17:37, dima): what happens currently when I close the lid of my laptop? ❓ Will it stop everyone if I do it right now, or will you be alive? ❓ I never tried it.
+
+PK-539:W88 (2026-12-30 17:41, dima, on the closed lid): let's probe it once you finish everything and I am about to stop you, which is soon: I will close the lid and we do the test. I think a closed lid shouldn't stop everyone, and I think it's easy to fix: I saw a lot of tools that solved it. But let's see how it works now.
 <!-- SECTION:NOTES:END -->
