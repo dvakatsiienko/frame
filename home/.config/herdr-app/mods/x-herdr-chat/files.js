@@ -140,7 +140,7 @@ function filesOf(row, home, cache) {
 }
 
 /**
- * the file a list click names, by the key the list reported: a cut half's key carries a suffix
+ * the file a list click names, by the key the list reported: the spare half's carries a tail
  * @param {readonly Row[]} rows @param {string} key
  * @returns {string | null}
  */

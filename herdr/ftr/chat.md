@@ -163,7 +163,9 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a right-click never copies a selection: ⌘C does (FRM-723:W40, dima, 28 Dec)
   - when he right-clicks a message, words selected in it or not, then the menu holds «copy message», the whole of it, and with words selected «tell <thread>»
   - and a selection lives while any line of its message is on screen, and is gone once the whole message left it or the chat was hidden (herdr's own, dima's look 25 Nov)
-  - and a reply whose own words change under his selection loses it; one that only rose a version keeps it
+  - and while a reply grows, his marked words stay lit in each paragraph whose own words stand, and F6 opens on those; a paragraph that changes under his selection loses it, the others keep theirs; another width or text size lets all of them go, as their light goes
+    - ⬜ seen in a window: the light over a growth (30 Dec, before this mend, it went out)
+  - ⬜ and words marked right after he dragged the scrollbar inside a reply that has grown are gone at his next wheel step
   - and a second right-click on the open menu opens it again whole, never empty (FRM-723:W2)
 - ✅ F6, or «tell <thread>» in the right-click menu, opens the quill-mini: a small box for a note on the words he selected (FRM-585:W3, W12, W35, W67)
   - makes: one line per note the thread got, graded or not, in `~/.local/state/x/herdr-notes/trial.jsonl`
@@ -172,9 +174,9 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and words he selected stay selected while the box opens and shuts: a message keeps its text as drawn while words stand selected in it, its note links coming at his next press; meanwhile a click on a note's words in that message opens nothing (W77)
   - and any selection opens it, a whole paragraph with bold in it too, by F6 or the menu; one the note cannot link across still opens it, with no link (W79, W80)
   - ⬜ and words that overlap a note the thread has not got open that note, never a second one
-  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still opens it by F6 or «tell <thread>» on the block it lit, until his next left press or that block's words change; herdr's own report wins when it comes after the click (FRM-723:W14, W41)
+  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still opens it by F6 or «tell <thread>» on the block it lit, until his next left press or that block's words change, also while its reply grows or he scrolls a little; herdr's own report wins when it comes after the click (FRM-723:W14, W41)
     - takes a note: a paragraph, a list item, a heading, a quote of one paragraph, each paragraph of his own message; a reply draws each as its own text view, spaced as one view drew them
-    - takes none, and F6 says why in the chat's line for four seconds: code; a message of his still waiting; and a table, an item with a nested list, a numbered list reaching «10.», a heading with words right under it, a quote of several paragraphs, where a drag does it
+    - ⬜ no note opens there yet, and F6 says why in the chat's line for four seconds; whether it should is asked of dima, 30 Dec: code; a message of his still waiting; and a table, an item with a nested list, a numbered list reaching «10.», a heading with words right under it, a quote of several paragraphs, where a drag does it
   - and the words are those that stood selected at the press; with none, in one scrolled away, or with the picture viewer open, F6 does nothing, and no view moves (W4)
   - and the menu shows «tell <thread>», the thread as antenna names it, only on the message that holds the words
   - and the line the thread gets holds the sentence his words sit in as he reads it, no markdown, his words marked ⟦ ⟧ in it (cut to about 160 characters around them; words longer than their sentence go alone, up to 160), which message and when, and his note; a message 20 or more replies back is named by its first words too (FRM-585:W72)

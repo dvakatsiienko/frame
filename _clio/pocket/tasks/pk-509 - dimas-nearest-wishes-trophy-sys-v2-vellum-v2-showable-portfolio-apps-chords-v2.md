@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T11:12:28Z'
+updated_date: '2026-12-30T10:40:01Z'
 field_updated_at:
-  content: '2026-12-28T11:12:28.489Z'
+  content: '2026-12-30T10:40:01.895Z'
 labels:
   - m
 dependencies: []
@@ -379,4 +379,7 @@ PK-509:W207 (2026-12-28 11:58, dima): I caught up with your pace and answered ev
 PK-509:W208 (2026-12-28 11:38, dima, on the two test drives due): are two due today, counting yesterday as a day of inactivity? ❓ If yes, let us solve them.
 
 PK-509:W209 (2026-12-28 13:01, dima): the order of our solving pipeline: 1. all chores and tails solved fully on your side; 2. all test drives and date-gated stuff solved; 3. all my inbox asks solved; 4. all other stuff solved; 5. then only the big stuff for planning is left: first I drop a few side asks; 6. then we continue planning, and think when it's a good time for me to start Duet in design mode.
+
+PK-509:W210 (2026-12-29 16:02, dima, from PK-534:W133): let's do it, uxhunter on Opus 5.6 beside Sonnet, on trophy-sys after its redesign and Speak after its redesign. Maybe the CV? ❓ But it is bare, there are barely a few buttons there.
+PK-509:W211 (2026-12-29 16:53, dima, from PK-534:W175): with the remaining 10 % of the week we plan next week.
 <!-- SECTION:NOTES:END -->

@@ -19,7 +19,7 @@ import { isNoteRow, notesBefore } from './note-rows.js';
 import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { createPlace, END_GLIDE_MS, isHoldOver } from './place.js';
-import { itemRow, lowerItem, upperItem } from './row-id.js';
+import { itemRow, spareItem } from './row-id.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
 import { createTripleCopy, refusalOf } from './triple-copy.js';
 import { missingNote } from './viewer.js';
@@ -197,18 +197,15 @@ export function createMessageList(deps) {
     if (!at.isHeld) landing = null;
     const isSettling = landing !== null;
     if (isSettling) watchLanding(cx);
+    // of a row cut in two, the item asked to the top is the one on screen: it stays the row's own, its key, its texts'
+    // ids and its place in the tree, or herdr takes them for new and lets go the words he selected (FRM-723)
+    const spareAt = cutAt < 0 ? -1 : plan.seekAt === cutAt ? cutAt + 1 : cutAt;
     /** @param {number} i */
-    const preOf = (i) =>
-      i === cutAt
-        ? `${ pre }a-`
-        : i === cutAt + 1 && cutAt >= 0
-          ? `${ pre }b-`
-          : pre;
+    const preOf = (i) => (i >= 0 && i === spareAt ? `${ pre }s-` : pre);
     const keys = itemSizes.map((_, i) => {
       const id = rows[ rowAt(i) ]?.id ?? `end-${ i }`;
-      if (i === cutAt) return upperItem(id);
 
-      return i === cutAt + 1 && cutAt >= 0 ? lowerItem(id) : id;
+      return i === spareAt ? spareItem(id) : id;
     });
     isNewestShown = !at.isAtNewest;
     watchEnd(cx, END_LOOK_MS);
@@ -267,16 +264,7 @@ export function createMessageList(deps) {
             drawnItems.push(box.overflow_hidden().child(drawnRow));
           else if (cutAt >= 0 && i === cutAt + 1)
             drawnItems.push(
-              box
-                .overflow_hidden()
-                .child(
-                  div()
-                    .absolute()
-                    .top(-cutOffset)
-                    .left(0)
-                    .w_full()
-                    .child(drawnRow),
-                ),
+              box.overflow_hidden().child(drawnRow.relative().top(-cutOffset)),
             );
           else drawnItems.push(box.child(drawnRow));
         }
@@ -293,7 +281,9 @@ export function createMessageList(deps) {
           ? selections.partsFor(
               key,
               (k, stamp, parts) =>
-                isDrawnNow(row, preOf(keys.indexOf(k)), stamp, parts),
+                keys.includes(k)
+                  ? drawnNow(row, preOf(keys.indexOf(k)), stamp, parts)
+                  : [],
               deps.rows.textsCount(row),
             )
           : null;
@@ -390,13 +380,13 @@ export function createMessageList(deps) {
           const height = drawnSize(size.height);
           // told again with nothing changed: the chat was off the screen, where herdr drops every selection unsaid
           if (Math.abs(drawnWidth - width) <= 1 && height === viewH) {
-            drawnKeys = [];
-            keepDrawn();
+            letGoAll();
             measurer.remounted();
           }
           if (Math.abs(drawnWidth - width) > 1) {
             width = drawnWidth;
             widthGen += 1;
+            letGoAll();
             readPlace();
             deps.heights.clear();
             // every height is guessed again: his place is brought back as the real ones arrive
@@ -551,16 +541,19 @@ export function createMessageList(deps) {
   }
 
   /**
-   * words reported from what a row draws now: its drawing, or one whose texts are the row's still, a version that only
-   * added what it never draws (FRM-585:W79 W80: a whole paragraph of the newest reply found no words)
-   * @param {Row} row @param {string} pre @param {string} stamp @param {readonly import('./selection.js').Part[]} parts
+   * of the words he selected, those the row draws still and herdr keeps lit: a block whose own words changed loses his
+   * (herdr/ftr/chat.md, F6)
+   * @param {Row} row @param {string} pre @param {string} stamp @param {import('./selection.js').Part[]} parts
    */
-  function isDrawnNow(row, pre, stamp, parts) {
-    if (deps.rows.stampOf(row, pre) === stamp) return true;
+  function drawnNow(row, pre, stamp, parts) {
+    return deps.rows.stampOf(row, pre) === stamp ? parts : stillIn(row, parts);
+  }
+
+  /** @param {Row} row @param {import('./selection.js').Part[]} parts */
+  function stillIn(row, parts) {
     const sources = drawnBlocks(row);
 
-    // a reply that grew is drawn anew and loses his words (herdr/ftr/chat.md, F6)
-    return parts.every((p) => sources[ p.block ] === p.source);
+    return parts.filter((p) => sources[ p.block ] === p.source);
   }
 
   /**
@@ -617,9 +610,7 @@ export function createMessageList(deps) {
     const { block, range, source, stamp, text } = triple;
     const parts = [{ block, position: null, range, source, words: text }];
 
-    return isDrawnNow(row, items.preOf(i), stamp, parts)
-      ? noteOn(row, parts, null)
-      : null;
+    return noteOn(row, drawnNow(row, items.preOf(i), stamp, parts), null);
   }
 
   /** he follows the newest: the thread opens there again */
@@ -633,6 +624,12 @@ export function createMessageList(deps) {
     selections.keep(new Set(drawnKeys), Date.now());
     const triple = tripled.current();
     if (triple && !drawnKeys.includes(triple.key)) tripled.clear();
+  };
+
+  /** every text view is a new one: the words marked in them are dark, and herdr says nothing of it */
+  const letGoAll = () => {
+    drawnKeys = [];
+    keepDrawn();
   };
 
   /**
@@ -686,7 +683,9 @@ export function createMessageList(deps) {
             /** @type {Context} */ cx,
           ) => {
             const isHeld = selections.heldIn(row.id).includes(block);
-            selections.report(key, stamp, block, part, Date.now());
+            selections.report(key, stamp, block, part, Date.now(), (parts) =>
+              stillIn(row, parts),
+            );
             if (part) holdOn(cx);
             // words let go: its note links come back once his press ends
             if (isHeld && !part) letGo.add(`${ row.id }#${ block }`);
@@ -877,19 +876,15 @@ export function createMessageList(deps) {
         return tripledAt(triple);
       const i = selected ? (items?.keys.indexOf(selected.key) ?? -1) : -1;
       const row = items?.rowOf(i);
-      if (
-        !selected ||
-        !items ||
-        !row ||
-        !isDrawnNow(row, items.preOf(i), selected.stamp, selected.parts)
-      )
-        return null;
+      if (!selected || !items || !row) return null;
       // a fold leaves the rest of its message out, and they never say so
       const blocks = deps.rows.textsCount(row);
 
       return noteOn(
         row,
-        selected.parts.filter((p) => p.block < blocks),
+        drawnNow(row, items.preOf(i), selected.stamp, selected.parts).filter(
+          (p) => p.block < blocks,
+        ),
         selected.at,
       );
     },
@@ -911,6 +906,7 @@ export function createMessageList(deps) {
       ].join('|');
       if (lookKey && key !== lookKey) {
         widthGen += 1;
+        letGoAll();
         at.scrolled(scrolled());
         if (at.restyle(shownRows, sizes, rows)) hideLanding();
         deps.heights.clear();
