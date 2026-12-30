@@ -571,8 +571,16 @@ inTurn(
 );
 
 inTurn(
-  'it refuses on a full disk and inside herdr, and --dry closes nothing',
+  'it refuses on a full disk, inside herdr and at a flag it does not know, and --dry closes nothing',
   inWorld(async (w) => {
+    const before = w.live();
+    const asked = await w.type('--dry', '--help');
+    expect(asked).toMatchObject({
+      code: 2,
+      out:  expect.stringMatching(/^🔴 nothing done: --help is no flag/),
+    });
+    expect(w.live()).toEqual(before);
+    expect(w.read('home/.local/state/x/shelf-ledger-move/switch.log')).toBe('');
     expect((await w.type('--dry')).last).toMatch(/nothing done: --dry/);
     w.fake('du', 'echo 99999999999');
     expect((await w.type()).last).toMatch(
