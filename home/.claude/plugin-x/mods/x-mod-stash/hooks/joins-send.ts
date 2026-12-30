@@ -12,12 +12,15 @@ import {
   settleJoins,
   settleSends,
   takeJoins,
+  typedJoinAt,
   untakeJoins,
 } from './joins.ts';
+import { endAfkByTyping } from './keep-warm.ts';
 import type { JoinRow } from './orbit.ts';
 import { currentId, homeDir } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { partsShown } from './settings-store.ts';
+import { noteStopSend } from './turn-log.ts';
 import { turn } from './turn.ts';
 import { errorText } from './util.ts';
 
@@ -285,6 +288,24 @@ export async function joinStep(
   );
 
   return { context, fresh };
+}
+// a turn about to end while a message of his waits: someone else woke it and it ran no tool, or he sent the words as its last
+// lines came. they go in as what he types behind a running turn does, and the turn after this one opens on them. a press and a
+// command only his hand runs wait on for a step to carry them; and he typed, so afk ends, which that next turn's first step says
+export async function sendAtStop($: EngineInterface, isLive: () => boolean) {
+  const sid = await currentId($);
+  const home = await homeDir($).catch(() => undefined);
+  if (!sid || !home || !(await partsShown($))('stash.joins')) return;
+  const fresh = await joinsLocked(async () => {
+    const { fresh, prompts } = await readyJoins($, home, sid, 'step');
+    if (!prompts.length || !isLive()) return [];
+    const out = await sendAll($, home, sid, prompts, isLive);
+    if (out.length < prompts.length) noteStopSend();
+
+    return fresh;
+  });
+  const typedAt = await typedJoinAt($, fresh);
+  if (typedAt !== undefined) await endAfkByTyping($, typedAt);
 }
 // his messages into the queue, in order; answers the ids that did not get in, which join this step as context
 async function sendAll(

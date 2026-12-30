@@ -62,6 +62,8 @@ const nextCards = new Map<string, number>();
 let nextTicks: TurnTick[] = [];
 // the 65 % ask the prompt path makes lands before its turn starts
 let nextWindAsked = 0;
+// his herdr words sent as a turn ended open the next one, with no prompt.submit to name it
+let isStopSent = false;
 let lastEnd: number | undefined;
 let isCompacted = false;
 
@@ -113,6 +115,10 @@ export function dropSelfSubmit(reason: TurnModReason) {
   if (at !== -1) pending.splice(at, 1);
 }
 
+export const noteStopSend = () => {
+  isStopSent = true;
+};
+
 async function eventsRoot($: EngineInterface) {
   if ((await $.env.get('X_MODS_TEST_CHILD')) === '1')
     return `${ await $.env.get('CLAUDE_CODE_PLUGIN_CACHE_DIR') }/events`;
@@ -131,7 +137,11 @@ export async function startRow(
   turnId: string,
   isOn: boolean,
 ) {
-  const slot = pending.shift() ?? { isQueued: false, starter: 'unknown' };
+  const slot: Slot = pending.shift() ?? {
+    isQueued: isStopSent,
+    starter:  isStopSent ? 'typed' : 'unknown',
+  };
+  isStopSent = false;
   const cards = Object.fromEntries(nextCards);
   const ticks = nextTicks;
   const wind = nextWind;
@@ -349,6 +359,7 @@ export function resetTurnLog() {
   nextCards.clear();
   nextTicks = [];
   nextWindAsked = 0;
+  isStopSent = false;
   lastEnd = undefined;
   isCompacted = false;
 }
