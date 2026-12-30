@@ -158,8 +158,8 @@ const editorView = (state, text, id, height) =>
             .invisible()
             .whitespace_nowrap()
             .pr(LINE_END)
-            // the editor's own tab, two columns
-            .child(text.replaceAll('\t', '  ')),
+            // the editor's tab reaches to the next stop, 28 px at most: four letters are never less
+            .child(text.replaceAll('\t', '    ')),
         )
         .child(
           div()

@@ -100,7 +100,7 @@ test('a block scrolls sideways alone, as wide as the words it draws unseen', () 
     hasEditor(box),
     unseen?.has('whitespace_nowrap'),
     unseen?.kids,
-  ]).toEqual([ true, true, [ long.text.replace('\t', '  ') ]]);
+  ]).toEqual([ true, true, [ long.text.replace('\t', '    ') ]]);
   expect(
     parts.some(
       (d) => d.has('overflow_y_scrollbar') || d.has('overflow_scrollbar'),
