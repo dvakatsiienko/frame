@@ -663,6 +663,23 @@ test('a 💨 that passed from his hand to the clock inside one tool call still p
   expect(await step($)).toContain(`${ BACK }${ PARKS }`);
 });
 
+// a press of his over the clock's is told to nobody
+test('a 💨 the clock turned on and he pressed himself mid-turn parks his shift at its end', async ($, on) => {
+  const s = await session($, on);
+  shiftOn(s);
+  afkOn(s, 'clock');
+  await prompt($, 'peer');
+  await step($);
+  afkOn(s);
+  await s.clock.advance(31_000);
+  await step($);
+  await touched(s);
+  afkOn(s, 'clock');
+  await step($);
+  await touched(s, 60_000, 'clock');
+  expect(await step($)).toContain(`${ BACK }${ PARKS }`);
+});
+
 test('a line he sent mid-turn parks a running shift the same way, in its «afk off» line', async ($, on) => {
   const s = await session($, on);
   shiftOn(s);
