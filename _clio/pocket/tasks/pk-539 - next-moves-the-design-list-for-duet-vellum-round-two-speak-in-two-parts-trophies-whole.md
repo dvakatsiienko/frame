@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T14:34:08Z'
+updated_date: '2026-12-30T14:47:02Z'
 field_updated_at:
-  content: '2026-12-30T14:34:08.336Z'
+  content: '2026-12-30T14:47:02.259Z'
 labels:
   - s
 dependencies: []
@@ -152,4 +152,10 @@ PK-539:W63 (2026-12-30 16:25, dima, on vellum's two finds, how to colour a box a
 PK-539:W64 (2026-12-30 16:25, dima): the CV app's names: let's grill tomorrow, when I drop my CV text steer at the next boot. The 24/7 line the same: solve everything CV at once, one thing at a time. GTA IV's picture settings: ? ❓ (nothing to pick)
 
 Speak split 30 Dec 16:45: PK-539:W21 to W27, W30 to W32 stand in FRM-282 (W101 to W110), W20, W28, W29 in FRM-668 (W44 to W46); part one printed to dima
+
+PK-539:W65 (2026-12-30 16:40, dima, on the Speak talk): not today. Today I only plan how we plan tomorrow; I've used all my laziness quota. We finish the plan, then I ask you about mashed potatoes, since I go cook them with salmon and eggs, and somewhere then I stop you. I want the planning fully planned, and all your tails and chores solved before I halt you today, so at the next boot you have none and we start planning at once.
+
+homes 30 Dec 16:55: PK-539:W33 to W47 stand in BYT-86 (W26 to W40), its talk in six steps on top; PK-539:W53, the lane plan, is ~/.local/state/x/lanes/week-4-jan/lane-plan.md; his why, the portfolio, is BYT-141:W49
+
+the planning days, in order: 1 his CV text, then the names, then the 24/7 line (BYT-36) · 2 vellum: the board test, then the tour (FRM-796) · 3 Speak part one: the lit word, then the one key, then the rest (FRM-282) · 4 trophies in six steps (BYT-86) · 5 Speak part two (FRM-668). Duet's drawing goes in between, on his word. each talk ends as lines in the lane plan
 <!-- SECTION:NOTES:END -->
