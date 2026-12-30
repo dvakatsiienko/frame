@@ -11,10 +11,14 @@ const UNSENT_KEYS = [
   'draft:',
   'joins:marks',
   'joins:waiting-words',
+  // handed to a turn that may end before it has them
+  'back:taken',
   'sends:going',
 ];
 const NOTES = 'notes:';
-const UNSENT_NOTES = [ 'draft', 'waiting', 'sending' ];
+const UNSENT_NOTES = [ 'draft', 'waiting', 'taken', 'sending' ];
+
+const FEW_LETTERS = 12;
 
 /** the chat's stores as they are now; throws when there is none or one does not read, so nothing is taken for «no words» */
 export function readChatStores(dir: string): Stores {
@@ -44,11 +48,14 @@ export function unsentIn(stores: Stores): Stores {
           if (UNSENT_KEYS.some((start) => key.startsWith(start)))
             return [[ key, value ]];
           if (!key.startsWith(NOTES)) return [];
-          const notes = (JSON.parse(value) as { state: string }[]).filter(
-            ({ state }) => UNSENT_NOTES.includes(state),
+          const notes = recordsIn(value);
+          // one that does not read is copied as it stands
+          if (!notes) return [[ key, value ]];
+          const unsent = notes.filter(({ state }) =>
+            UNSENT_NOTES.includes(String(state)),
           );
 
-          return notes.length ? [[ key, JSON.stringify(notes) ]] : [];
+          return unsent.length ? [[ key, JSON.stringify(unsent) ]] : [];
         }),
       ),
     ]),
@@ -68,46 +75,50 @@ export function keepUnsent(unsent: Stores, dir: string, at: Date) {
   return path;
 }
 
-/** his words of before that stand nowhere in the stores now; words that moved, from the quill into a note or a join, are found */
+/**
+ * his words of before that stand nowhere now. words that moved, from the quill into a note or a join, are found; few
+ * letters stand in many a text, so they count only as a whole one
+ */
 export function lostWords(before: Stores, now: Stores): string[] {
-  const all = wordsIn(now);
+  const all = wordsOfHis(now);
 
   return wordsOfHis(before).filter(
-    (words) => !all.some((text) => text.includes(words)),
+    (words) =>
+      !all.some(
+        (text) =>
+          text === words ||
+          (words.length >= FEW_LETTERS && text.includes(words)),
+      ),
   );
 }
 
-/** a draft whole; of a record, only the fields he wrote */
-function wordsOfHis(unsent: Stores) {
-  return Object.values(unsent)
+/** a draft whole; of a record, the fields he wrote */
+function wordsOfHis(stores: Stores) {
+  return Object.values(stores)
     .flatMap(Object.entries<string>)
-    .flatMap(([ key, value ]) =>
-      key.startsWith('draft:')
-        ? [ value ]
-        : (JSON.parse(value) as { said?: unknown; text?: unknown }[]).flatMap(
-            ({ said, text }) =>
-              [ said, text ].filter((words) => typeof words === 'string'),
-          ),
-    )
+    .flatMap(([ key, value ]) => {
+      if (key.startsWith('draft:')) return [ value ];
+      if (![ ...UNSENT_KEYS, NOTES ].some((start) => key.startsWith(start)))
+        return [];
+
+      return (recordsIn(value) ?? []).flatMap(({ said, text }) => [
+        text,
+        // a note keeps each line written for it
+        ...(Array.isArray(said) ? said.map((line) => line?.text) : [ said ]),
+      ]);
+    })
+    .filter((words): words is string => typeof words === 'string')
     .filter((words) => words.trim());
 }
 
-function wordsIn(stores: Stores) {
-  const strings = (value: unknown): string[] =>
-    typeof value === 'string'
-      ? [ value ]
-      : typeof value === 'object' && value
-        ? Object.values(value).flatMap(strings)
-        : [];
+function recordsIn(value: string): Record<string, unknown>[] | null {
+  try {
+    const records: unknown = JSON.parse(value);
 
-  return Object.values(stores)
-    .flatMap((store) => Object.values(store))
-    .flatMap((value) => {
-      try {
-        // a draft that happens to read as json is still his words
-        return [ value, ...strings(JSON.parse(value)) ];
-      } catch {
-        return [ value ];
-      }
-    });
+    return Array.isArray(records)
+      ? records.filter((record) => typeof record === 'object' && record)
+      : null;
+  } catch {
+    return null;
+  }
 }

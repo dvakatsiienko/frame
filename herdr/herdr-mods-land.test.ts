@@ -348,9 +348,9 @@ describe('a land of the chat keeps his unsent words first', () => {
   test.each([
     [ 'no store', null ],
     [ 'a store cut short', '{"draft:/t.jsonl":"half' ],
-  ])('with %s nothing lands', (_, store) => {
+  ])('with %s nothing lands, by a name the shell completed too', (_, store) => {
     const { env, live } = chat(store);
-    const out = run(env, 'x-herdr-chat', '--now');
+    const out = run(env, 'x-herdr-chat/', '--now');
     expect(out.status).toBe(1);
     expect(out.stderr).toContain('no copy');
     expect(readFileSync(live, 'utf8')).toBe('old');

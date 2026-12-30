@@ -42,10 +42,26 @@ test.each([
     [],
   ],
   [
+    'the same letters in another text alone',
+    {
+      'store-1.json': {
+        ...before[ 'store-1.json' ],
+        'notes:/a': JSON.stringify([ note('joined', 'was my note there') ]),
+      },
+    },
+    [ 'my note' ],
+  ],
+  [
     'an empty store',
     { 'store-1.json': {} },
     [ 'line one\nand "two"', 'for later', 'my note' ],
   ],
 ])('after the land, %s', (_, now, lost) => {
   expect(lostWords(unsentIn(before), now as never)).toEqual(lost);
+});
+
+test('notes that do not read are copied as they stand', () => {
+  const store = { 's.json': { 'notes:/a': '[{"text":"half' } };
+  expect(unsentIn(store)).toEqual(store);
+  expect(lostWords(unsentIn(store), {})).toEqual([]);
 });

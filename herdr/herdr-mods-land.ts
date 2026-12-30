@@ -20,7 +20,12 @@ import {
 import { homedir, loadavg, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
-import { askText, seeChatDraw, waitForChat } from './herdr-chat-land.ts';
+import {
+  askText,
+  DRAW_MS,
+  seeChatDraw,
+  waitForChat,
+} from './herdr-chat-land.ts';
 import {
   keepUnsent,
   lostWords,
@@ -57,7 +62,10 @@ const SWEEP_MS = 1000;
 const SHARED = '_shared';
 
 const args = process.argv.slice(2);
-const named = args.filter((a) => !a.startsWith('--'));
+// a name completed by the shell ends on a slash: the chat's own rules know it by its bare name
+const named = args
+  .filter((a) => !a.startsWith('--'))
+  .map((a) => a.replace(/\/+$/, ''));
 if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
   console.log(
     'usage: bun run herdr-mods:land <mod> [--dry]   (--dry: check a staged copy, copy nothing)',
@@ -147,8 +155,11 @@ async function lookThatItDrew(landedAt: number) {
     },
     landedAt,
     now:    Date.now,
-    reload: () => copyWhole(main, main),
-    sleep:  Bun.sleep,
+    // he may have typed since the first copy
+    reload: () => {
+      if ('path' in copyHisWords()) copyWhole(main, main);
+    },
+    sleep: Bun.sleep,
   });
   const line = {
     bare:        '⚠️ the chat drew no thread, not after a reload either: look at `herdr-app shot`',
@@ -316,7 +327,7 @@ function isLanded(name: string) {
 async function land(mod: string, isDry: boolean, isChecked = false) {
   const source = join(sourceRoot, mod);
   const target = join(targetRoot, mod);
-  if (!existsSync(join(source, 'mod.json'))) {
+  if (mod !== basename(mod) || !existsSync(join(source, 'mod.json'))) {
     console.error(`herdr-mods:land: no mod.json in ${ source }`);
 
     return false;
@@ -404,7 +415,11 @@ async function land(mod: string, isDry: boolean, isChecked = false) {
     `herdr-mods:land: ${ stamp() } ${ mod } landed, ${ changed.length } file(s)`,
   );
   if (isHisChat) await lookThatItDrew(landedAt);
-  if (words) lookForHisWords(words);
+  if (words) {
+    // the look above waits for the draw; under --watch there is none
+    if (!isHisChat) await Bun.sleep(DRAW_MS);
+    lookForHisWords(words);
+  }
 
   return true;
 }
@@ -435,7 +450,7 @@ function lookForHisWords({
   try {
     const lost = lostWords(unsent, readChatStores(chatData())).length;
     if (lost)
-      line = `⚠️ ${ lost } of his unsent texts are not in the chat now, sent meanwhile or lost: they stand in ${ path }`;
+      line = `⚠️ ${ lost } of his unsent texts are not in the chat now, changed or sent meanwhile, or lost: they stand in ${ path }`;
   } catch (error) {
     line = `⚠️ the chat's store does not read after the land, ${ (error as Error).message }: his words stand in ${ path }`;
   }
