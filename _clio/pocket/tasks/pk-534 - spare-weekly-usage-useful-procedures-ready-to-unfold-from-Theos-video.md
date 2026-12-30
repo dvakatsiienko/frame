@@ -1,12 +1,13 @@
 ---
 id: PK-534
 title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s video'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T15:03:52Z'
+updated_date: '2026-12-30T10:40:02Z'
 field_updated_at:
-  content: '2026-12-29T15:03:52.310Z'
+  content: '2026-12-30T10:40:02.014Z'
+  status: '2026-12-30T10:40:02.269Z'
 labels:
   - s
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 31000
 workflow_history:
   - at: '2026-12-28T12:40:30Z'
     status: open
+  - at: '2026-12-30T10:40:02Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -358,4 +362,6 @@ PK-534:W201 (2026-12-29 18:52, dima): 🐞 I pressed ⌘D, and now phases shows 
   → its home: FRM-819
 PK-534:W202 (2026-12-29 18:52, dima): I started the fl thread to play GTA IV, it's mine.
 PK-534:W203 (2026-12-29 18:52, dima): is any other AFK-related stuff left, or is all of it solved? ❓
+
+close: PK-534:W18, W27, W32, W33 moved to FRM-184 (W4, W1, W2, W3); W133, W175 moved to PK-509 (W210, W211); every other line done, answered or homed, read one by one on 30 Dec
 <!-- SECTION:NOTES:END -->
