@@ -216,6 +216,19 @@ export function ungroomedStamps(
 // one batch about each hour, never a stop per prompt: he waits while a groom runs (dima, 2026-12-28, PK-534:W36); the raw is saved at once
 export const GROOM_AFTER_MINUTES = 60;
 
+// a raw whose minute has a no-wish line was read and holds no wish: its groom is that line
+const isNoWishRaw = (file: string) => {
+  const noWish = path.join(groomDir, `${ file.slice(0, 10) }.no-wish.md`);
+  const hhmm = `${ file.slice(11, 13) }:${ file.slice(13, 15) }`;
+
+  return (
+    existsSync(noWish) &&
+    [ ...noWishIds(readFileSync(noWish, 'utf8')) ].some((id) =>
+      id?.startsWith(hhmm),
+    )
+  );
+};
+
 // a raw prompt file from the rules start on, older than an hour, with no groomed twin: the groom was started and never finished
 export function strayRaws(files: string[], now: Date) {
   return files.filter((file) => {
@@ -873,7 +886,7 @@ if (import.meta.main) {
     }
     if (existsSync(groomDir))
       for (const file of strayRaws(readdirSync(groomDir), new Date()).filter(
-        (f) => f.slice(0, 10) >= since,
+        (f) => f.slice(0, 10) >= since && !isNoWishRaw(f),
       )) {
         red++;
         console.log(
