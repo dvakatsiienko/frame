@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T13:56:16Z'
+updated_date: '2026-12-30T13:57:15Z'
 field_updated_at:
-  content: '2026-12-30T13:56:16.137Z'
+  content: '2026-12-30T13:57:15.711Z'
 labels:
   - s
 dependencies: []
@@ -128,4 +128,8 @@ PK-539:W51 (2026-12-30 15:55, dima, matters): On all steps you help me shape eve
 PK-539:W52 (2026-12-30 15:55, dima, matters): You help me with the drawings too, if you're there; let's see how the weekly stands when we get to the designer.
 
 PK-539:W53 (2026-12-30 15:55, dima, matters): During all of this you keep writing a proper lane plan. The far plan is next week: on Monday I just want to tell you «start», you summon a lane or lanes, I think one, since the 2x will be gone, and it moves on an already optimized execution plan, to burn the weekly sooner rather than later, in 24/7 mode.
+
+PK-539:W54 (2026-12-30 15:57, dima, matters): when we solve everything, remind me to ask you about mashed potatoes.
+
+PK-539:W55 (2026-12-30 15:57, dima, order): today we only «plan our planning»; the actual peeking in is tomorrow or on Friday, I'll see myself. So today I stop you in about 1 to 2 hours, maybe.
 <!-- SECTION:NOTES:END -->
