@@ -21,6 +21,10 @@ const keep = (why: string) => ({ how: 'keep', why }) as const;
 const age = (days: number) => ({ days, how: 'age' }) as const;
 // each folder whose lane is closed: its tickets are, no thread sits in it, nothing live points at it, two weeks untouched
 const lane = { days: 14, how: 'lane' } as const;
+// `lane`, and of the data copies inside a folder that stays, only the newest `copies` stay
+const laneCopies = { ...lane, copies: 2 } as const;
+// a thread's temp folder: unchanged for `days`, no live thread names it, no program holds it, and a repo in it is saved elsewhere
+const scratch = { days: 3, how: 'scratch' } as const;
 // another program already cleans it, and stays its one owner
 const owner = (by: string, days: number) =>
   ({ by, days, how: 'owner' }) as const;
@@ -271,7 +275,7 @@ const STATE_PLACES: readonly Place[] = [
     `${ X }/lanes`,
     'a folder a lane: its plan, its measures, its notes',
     1500,
-    lane,
+    laneCopies,
     [ `${ STASH }/lanes-follow.ts` ],
   ),
   place(
@@ -366,6 +370,8 @@ const SCRATCH_PLACES: readonly Place[] = [
     40_000,
     keep('live threads work here'),
   ),
+  // its size is counted in the row above
+  place('/private/tmp/claude-501/s', 'a folder a thread', null, scratch),
 ];
 
 const frame = (what: string, ...names: string[]) =>
@@ -677,7 +683,9 @@ export type Clean =
   | ReturnType<typeof age>
   | ReturnType<typeof keep>
   | ReturnType<typeof owner>
-  | typeof lane;
+  | typeof lane
+  | typeof laneCopies
+  | typeof scratch;
 
 export type Place = {
   at:    string;

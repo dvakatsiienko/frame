@@ -1,19 +1,25 @@
 #!/usr/bin/env bun
-// clean.ts [--apply] — what is past its age or belongs to a closed lane, by the rows of table.ts that say so. bare, it only lists;
+// clean.ts [--apply] — what is past its age, belongs to a closed lane or is an old data copy, by the rows of table.ts that say so. bare, it only lists;
 // with --apply it goes to the Trash, and a tracked file is listed for the halt, never moved. anything it can't read is kept
-import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   realpathSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { homeOf, type LastClean, onDisk, overCap } from './check.ts';
+import {
+  filesIn,
+  repoWhy,
+  run,
+  textOf,
+  type Thread,
+  threadUse,
+} from './scratch.ts';
 import { LAST_CLEAN, PLACES, SHELF } from './table.ts';
 
 const DAY_MS = 86_400_000;
@@ -21,33 +27,22 @@ const TICKET = /\b(?:FRM|BYT)-\d+\b/gi;
 // a lane's folder as any text names it, the full stop of its sentence left out
 const FOLDER = /(?:\.scratch|state\/x\/lanes)\/((?:_archive\/)?[\w.-]*[\w-])/g;
 const SPEC = /(?:~\/frame\/)?\.scratch\/[\w./-]+?\.md/g;
+const COPY = /^(copy-before-|his-data-)/;
 
-// one locale for every program: lsof writes a name it can't spell in the caller's as escapes
-const run = (cmd: string, args: string[], cwd?: string) =>
-  spawnSync(cmd, args, {
-    cwd,
-    encoding:  'utf8',
-    env:       { ...process.env, LC_ALL: 'C.UTF-8' },
-    maxBuffer: 1 << 28,
-  });
-
-// the newest change anywhere under a path, links never followed
-function newestIn(path: string): number {
+// the newest change anywhere under a path, links never followed; the walk ends at the first one later than `enough`
+function newestIn(path: string, enough: number): number {
   const stat = lstatSync(path);
-  if (!stat.isDirectory()) return stat.mtimeMs;
+  let newest = stat.mtimeMs;
 
-  return Math.max(
-    stat.mtimeMs,
-    ...readdirSync(path).map((name) => newestIn(join(path, name))),
-  );
+  if (stat.isDirectory())
+    for (const name of readdirSync(path)) {
+      if (newest > enough) break;
+      newest = Math.max(newest, newestIn(join(path, name), enough));
+    }
+
+  return newest;
 }
 
-const filesIn = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? filesIn(join(dir, e.name)) : [ join(dir, e.name) ],
-  );
-
-const textOf = (path: string) => readFileSync(path, 'utf8');
 const shelfText = (name: string) => {
   const row = PLACES.find((p) => p.at === `${ SHELF }/${ name }`);
   if (!row) throw new Error(`no row for ${ name }`);
@@ -57,8 +52,11 @@ const shelfText = (name: string) => {
 
 // every path a running program holds open. lsof exits 1 on a process it may not read, so only an empty answer is a failure
 function heldPaths() {
-  const out = run('lsof', [ '-w', '-n', '-P', '-Fn' ]).stdout ?? '';
-  const paths = out
+  const lsof = run('lsof', [ '-w', '-n', '-P', '-Fn' ]);
+  // half a list names too little: a run cut short cleans nothing
+  if (lsof.error || lsof.signal)
+    throw new Error(`lsof did not finish: ${ lsof.error ?? lsof.signal }`);
+  const paths = lsof.stdout
     .split('\n')
     .filter((line) => line.startsWith('n/'))
     .map((line) => line.slice(1));
@@ -190,7 +188,7 @@ function foldersInGit() {
       '--',
       ...HISTORY.map((path) => `:(exclude)${ path }`),
     ],
-    onDisk('~/frame'),
+    { cwd: onDisk('~/frame') },
   );
   // 1: no line names one
   if (found.status !== 0 && found.status !== 1)
@@ -246,17 +244,50 @@ function laneWhy(
   return null;
 }
 
+// the copies inside a lane's folder past the newest `kept`, by each folder's own mtime
+const oldCopies = (dir: string, kept: number) =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && COPY.test(e.name))
+    .map((e) => ({
+      name:  e.name,
+      mtime: lstatSync(join(dir, e.name)).mtimeMs,
+    }))
+    .sort((a, b) => b.mtime - a.mtime)
+    .slice(kept)
+    .map((e) => e.name);
+
+const unread = (error: unknown) =>
+  `can’t be read: ${ (error as Error).message.split('\n')[ 0 ] }`;
+
+// asked again right before the Trash: what was listed may have been opened or written to since
+function sinceWhy({ path, newest }: Entry) {
+  if (newest === undefined) return null;
+  try {
+    const real = realpathSync(path);
+    if (heldPaths().some((open) => inside(open, real)))
+      return 'a program holds it open';
+
+    return newestIn(path, newest) > newest
+      ? 'it changed after it was listed'
+      : null;
+  } catch (error) {
+    return unread(error);
+  }
+}
+
 export function plan(now = Date.now()) {
   const goes: Entry[] = [];
   const stays: Entry[] = [];
   const forHalt: Entry[] = [];
-  const rows = PLACES.filter(
-    (row) => row.clean.how === 'age' || row.clean.how === 'lane',
+  const rows = PLACES.filter((row) =>
+    [ 'age', 'lane', 'scratch' ].includes(row.clean.how),
   )
     .map((row) => ({ dir: onDisk(homeOf(row)), row }))
     .filter(({ dir }) => existsSync(dir));
   const held = heldPaths();
   const work = liveWork();
+  const threadWhy = threadUse(work.threads);
+  const isHeld = (real: string) => held.some((open) => inside(open, real));
   // a place inside another has its own row
   const own = new Set(rows.map(({ dir }) => dir));
   const entriesOf = (dir: string) =>
@@ -284,6 +315,8 @@ export function plan(now = Date.now()) {
 
   for (const { dir, row } of rows) {
     for (const name of entriesOf(dir)) {
+      // a thread's folder is a number; what else sits beside them is not this row's
+      if (row.clean.how === 'scratch' && !/^\d+$/.test(name)) continue;
       const path = join(dir, name);
       const at = `${ homeOf(row) }/${ name }`;
       try {
@@ -292,8 +325,14 @@ export function plan(now = Date.now()) {
           stays.push({ at, path, why: 'a link' });
           continue;
         }
-        const days = Math.floor((now - newestIn(path)) / DAY_MS);
-        if (row.clean.how === 'age' && days <= row.clean.days) continue;
+        // a change later than this keeps the entry, unsaid; a lane's folder is walked whole, its age is printed
+        let enough = Infinity;
+        if (row.clean.how === 'age')
+          enough = now - (row.clean.days + 1) * DAY_MS;
+        if (row.clean.how === 'scratch') enough = now - row.clean.days * DAY_MS;
+        const newest = newestIn(path, enough);
+        if (newest > enough) continue;
+        const days = Math.floor((now - newest) / DAY_MS);
         if (row.clean.how === 'lane') {
           const why = stat.isDirectory()
             ? laneWhy(path, work, tickets.get(path) ?? null, states)
@@ -307,9 +346,10 @@ export function plan(now = Date.now()) {
         const session = work.threads.find((t) => name.includes(t.sessionId));
         const why =
           (session && `${ session.name } is live`) ||
-          (held.some((open) => inside(open, real)) &&
-            'a program holds it open') ||
-          (stat.isDirectory() && unsavedWhy(path)) ||
+          (row.clean.how === 'scratch' && threadWhy(name)) ||
+          (isHeld(real) && 'a program holds it open') ||
+          (stat.isDirectory() &&
+            (row.clean.how === 'scratch' ? repoWhy(path) : unsavedWhy(path))) ||
           (row.clean.how === 'lane' &&
             days <= row.clean.days &&
             `its lane is closed, touched ${ days } days ago`);
@@ -320,17 +360,14 @@ export function plan(now = Date.now()) {
           goes.push({
             at,
             path,
+            newest: row.clean.how === 'scratch' ? newest : undefined,
             why:
-              row.clean.how === 'age'
-                ? `${ days } days old`
-                : 'its lane is closed',
+              row.clean.how === 'lane'
+                ? 'its lane is closed'
+                : `${ days } days old`,
           });
       } catch (error) {
-        stays.push({
-          at,
-          path,
-          why: `can’t be read: ${ (error as Error).message.split('\n')[ 0 ] }`,
-        });
+        stays.push({ at, path, why: unread(error) });
       }
     }
   }
@@ -355,6 +392,43 @@ export function plan(now = Date.now()) {
     i = -1;
   }
 
+  // a lane's folder that goes takes its copies with it; in one that stays, the old ones go by themselves
+  const whole = new Set(goes.map((e) => e.path));
+
+  for (const { dir, row } of rows) {
+    if (!('copies' in row.clean)) continue;
+
+    for (const name of entriesOf(dir)) {
+      const folder = join(dir, name);
+      if (whole.has(folder)) continue;
+      const at = `${ homeOf(row) }/${ name }`;
+      try {
+        if (!lstatSync(folder).isDirectory()) continue;
+
+        for (const copy of oldCopies(folder, row.clean.copies)) {
+          const path = join(folder, copy);
+          const entry = { at: `${ at }/${ copy }`, path };
+          try {
+            // walked whole: a part that can't be read keeps it
+            const newest = newestIn(path, Infinity);
+            if (isHeld(realpathSync(path)))
+              stays.push({ ...entry, why: 'a program holds it open' });
+            else
+              goes.push({
+                ...entry,
+                newest,
+                why: `a copy older than the newest ${ row.clean.copies }`,
+              });
+          } catch (error) {
+            stays.push({ ...entry, why: unread(error) });
+          }
+        }
+      } catch (error) {
+        stays.push({ at, path: folder, why: `its copies ${ unread(error) }` });
+      }
+    }
+  }
+
   return { forHalt, goes, stays };
 }
 
@@ -367,10 +441,17 @@ function main() {
   for (const e of forHalt)
     console.log(`🟡 ${ e.at } is the halt’s to delete: ${ e.why }`);
   let failed = 0;
+  let kept = 0;
 
   for (const e of goes) {
     if (!isApply) {
       console.log(`🗑️ ${ e.at } would go: ${ e.why }`);
+      continue;
+    }
+    const since = sinceWhy(e);
+    if (since) {
+      kept += 1;
+      console.log(`⚪ ${ e.at } stays: ${ since }`);
       continue;
     }
     const isGone = run('trash', [ e.path ]).status === 0 && !existsSync(e.path);
@@ -382,7 +463,7 @@ function main() {
     );
   }
   console.log(
-    `${ goes.length - failed } ${ isApply ? 'gone' : 'would go' }, ${ forHalt.length } for the halt, ${ stays.length } stay`,
+    `${ goes.length - failed - kept } ${ isApply ? 'gone' : 'would go' }, ${ forHalt.length } for the halt, ${ stays.length + kept } stay`,
   );
 
   return failed ? 1 : 0;
@@ -409,12 +490,6 @@ if (import.meta.main) {
 /* Types */
 
 type Tickets = { claims: string[]; named: string[] };
-type Entry = { at: string; path: string; why: string };
-type Thread = {
-  sessionId: string;
-  name:      string;
-  cwd:       string;
-  lane?:     string;
-  ticket?:   string;
-};
+// `newest`: the last change seen, on an entry that is asked about again before it goes
+type Entry = { at: string; path: string; why: string; newest?: number };
 type Card = { title: string; plan?: string; ticket?: string; endedAt?: number };
