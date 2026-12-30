@@ -2,14 +2,15 @@
 
 dima's live heading for today and the coming week. it outranks the roadmap's order and the initiative's queues on «what's next»; the vector in `dima-strategy` stays. written only on his word: clio proposes a change, never edits alone (PK-416:W11, his o14–o16 ticks, 2026-11-15).
 
-## the next days — his plan, 25 Dec 15:03
+## the week — his mode, 30 Dec (PK-539:W66–W75)
 
-- Sat: the milestones first, then Duet draws covers
-- the night from Sat to Sun: one lane
-- Sun: he rests, no fleet activity
-- Mon 28 Dec (dima, 26 Dec 12:22): both lanes busy; he and I do the small chores first (CV names, job sites, FOP), planning beside them
-- Mon and Tue nights: I stay, the lanes run on
-- about Wed 30 Dec, near 90 % of the week: the lanes stop; to Sunday he rests or calls me for chores
+- plan first, together: what is most useful and what he wants most, as one lane plan
+- his «start» opens it, usually on Monday: one lane, day and night, to 85 %, 90 at most, about two days later, three at the latest; the number is his, he may change it
+- the start day is not set in stone: he may skip Monday or Tuesday and start on Wednesday, then the whole week shifts with it, and a quiet Monday is no miss
+- the last 10 to 15 %: planning the next week, design tails, chores; never burned just to burn it
+- low effort for him: he picks what and how it looks, I carry the rest
+- builds are fun first; the portfolio grows beside them: for each new idea I propose one easy way to show it to a stranger, never as a condition (BYT-141:W50–W54)
+- Sunday: he rests, no fleet activity (his plan for 27 Dec; every Sunday is asked)
 
 ## now — from wednesday 2026-12-23
 

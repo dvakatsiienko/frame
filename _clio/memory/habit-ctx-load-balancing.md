@@ -12,4 +12,4 @@ dima, 2026-10-08 (boot line): «for the 5h window — keep an eye on it and pace
 - **a cold thread (an hour with no turn or ping) is never woken unasked** (dima, 2026-12-23: «You are not allowed to do cold wakes»): his pick first, a fresh start from its handoff or the wake; he is away → the fresh start
 - the plan spreads over the window left at boot
 - **«what could we spend spare quota on?»** (dima, 2026-10-20) → the spare-quota items under FRM-184's «from the pocket», the skill eval first
-- **the weekly window is dima's to watch, no ping, spent to 99.5–99.75 %** (PK-509:W84): the lane's handoff at 97, fresh after each landed piece; from 99 only pieces of minutes, then the halt
+- **the weekly window is dima's to watch, no ping**; lanes stop by `dima-fleet-priority` § the week. spent whole only on his word: the lane's handoff at 97, fresh after each piece; from 99 only minutes-long ones, then the halt (PK-509:W84)
