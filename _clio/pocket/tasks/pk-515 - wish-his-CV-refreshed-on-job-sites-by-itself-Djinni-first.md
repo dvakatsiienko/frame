@@ -4,10 +4,10 @@ title: 'wish: his CV refreshed on job sites by itself, Djinni first'
 status: done
 assignee: []
 created_date: '2026-12-25T10:35:35Z'
-updated_date: '2026-12-30T10:40:03Z'
+updated_date: '2026-12-30T10:40:12Z'
 field_updated_at:
-  content: '2026-12-30T10:40:02.139Z'
   status: '2026-12-30T10:40:03.461Z'
+  content: '2026-12-30T10:40:12.629Z'
 labels:
   - s
 dependencies: []
@@ -43,4 +43,6 @@ corrected 28 Dec 14:3x: the CV changes often now (W3), so the list of places and
 
 ticket: BYT-36
 close: W1 to W3 moved to BYT-36 (W156 to W158); the list of places and its habit stand in ~/projects/lookout/cv/places.md; every place refreshed 28 Dec
+
+close: PK-515:W1–W3 moved to BYT-36
 <!-- SECTION:NOTES:END -->
