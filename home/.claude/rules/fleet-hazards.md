@@ -18,7 +18,7 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 
 - `rebase.updateRefs` is on since the git overhaul (2026-09-03): a safety BRANCH made before a
   rebase is dragged forward with the rewrite and stops being a recovery point — a tag or the
-  reflog is the net. guard: none · FRM-220
+  reflog is the net. guard: none · FRM-184
 
 ## the shared working tree
 
@@ -31,17 +31,17 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 
 ## node
 
-- `.node-version` holds the MAJOR (`26`) in frame and bytes; fnm resolves the installed one. a `Can't find an installed Node version` prompt means a pin drifted back to a patch — repin to the major, never install the patch (2026-09-17). guard: none · FRM-220
+- `.node-version` holds the MAJOR (`26`) in frame and bytes; fnm resolves the installed one. a `Can't find an installed Node version` prompt means a pin drifted back to a patch — repin to the major, never install the patch (2026-09-17). guard: none · FRM-184
 
 ## the bash tool
 
 - **a cli new to you is probed with a bare `<cli> --help`, never `<cli> <verb> --help`** — some clis run the verb and ignore the flag. guard: `x-mod-guard` hints it, with the first run, for every cli new to the session, obsidian included (FRM-428, FRM-729); partial, a hint never stops the run
 - **cc asks before a Bash call it cannot parse, bypass included** — a zsh parameter or subscript flag does it (`${(j:,:)arr}`; cc 2.1.330, FRM-684); such a line goes in a script file run by path. guard: `shelf/hooks/permission-request-bypass-allow.py` refuses a delete, kill or truncation call (naming its door), allows the rest
 - **a hand edit goes through `Edit`/`Write`; a bulk transform may script** — the tools fire the hooks (oxc-polish, the `x-mod-holds` lock, read-before-write) and fail loud; a script sees no hook and fails silent. a change across many files (a rename, a date shift, 40 files) stays one script call, never 40 Edits. a Bash write takes no hold and fires no format hook. guard: partial, `x-mod-guard` hints it
-- **a delete names the file the grep proved, never its dir** — the unit of a delete is the path the evidence named. guard: none · FRM-220
-- **a hand-kept plist or json changed for one value gets a one-line edit, never a re-serialize**. guard: none · FRM-220
-- **vendored code gets its exclusion, `ignorePatterns` in `oxfmt.config.ts` and `oxlint.config.ts`, in the same commit that adds it** — the commit hook formats staged files only, ci runs `bun run lint` over the repo. guard: none · FRM-220
-- **`op run` masks secrets in its child's stdout** — a script that reads a key back from an `op-run` child gets `<concealed by 1Password>`; the child sets `OP_RUN_NO_MASKING=true` and keeps the key in memory only. guard: none · FRM-220
+- **a delete names the file the grep proved, never its dir** — the unit of a delete is the path the evidence named. guard: none · FRM-184
+- **a hand-kept plist or json changed for one value gets a one-line edit, never a re-serialize**. guard: none · FRM-184
+- **vendored code gets its exclusion, `ignorePatterns` in `oxfmt.config.ts` and `oxlint.config.ts`, in the same commit that adds it** — the commit hook formats staged files only, ci runs `bun run lint` over the repo. guard: none · FRM-184
+- **`op run` masks secrets in its child's stdout** — a script that reads a key back from an `op-run` child gets `<concealed by 1Password>`; the child sets `OP_RUN_NO_MASKING=true` and keeps the key in memory only. guard: none · FRM-184
 
 <!-- failure: obsidian delete --help deleted the active note (2026-10-07, restored) · 37 % of a week's fleet writes went through Bash and took no hold (dima, 2026-10-05, docs/test-drive/mods.md) -->
 
@@ -57,21 +57,21 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 - **a green status answers «did this fail», never «did this run»** — github counts a skipped job as satisfying a required check, vercel reports a
   skipped deploy as `success`, our own `review:clean` went green when the reviewer filed its
   findings in one comment and no inline thread. before trusting a green, ask what would have
-  been red if the thing had not run at all. guard: none · FRM-220
+  been red if the thing had not run at all. guard: none · FRM-184
 - **no run at all reads exactly like checks still pending** — the inverse case: `gh pr checks`
   prints a short calm list and nothing is red. before trusting a quiet pr, ask «was a RUN
   created for this head», never «is a check green». guard: a `commit-msg` hook in frame and bytes
-- **a green typecheck answers «did the configured files pass», never «are my files configured»** — `hotkeys/*.ts` sat in no tsconfig for a week and a reverted interface field left the gate green (2026-09-20). a new dir of `.ts` is proven by planting a type error and watching `bun run typecheck` go red. guard: none · FRM-220
+- **a green typecheck answers «did the configured files pass», never «are my files configured»** — `hotkeys/*.ts` sat in no tsconfig for a week and a reverted interface field left the gate green (2026-09-20). a new dir of `.ts` is proven by planting a type error and watching `bun run typecheck` go red. guard: none · FRM-184
 
 <!-- failure: bytes #84 (2026-09-12), a commit body quoted the skip marker and no run was created for its head -->
 
 ## app exports
 
-- **an app export is a secrets container until decrypted or inspected** — a raycast `.rayconfig` held the whole clipboard history and every extension's stored keys behind the passphrase typed in the export dialog; a weak passphrase is plaintext. an export never enters a repo; it lives outside git and is read by a tool. guard: none · FRM-220
+- **an app export is a secrets container until decrypted or inspected** — a raycast `.rayconfig` held the whole clipboard history and every extension's stored keys behind the passphrase typed in the export dialog; a weak passphrase is plaintext. an export never enters a repo; it lives outside git and is read by a tool. guard: none · FRM-184
 
 ## declarative tools
 
-- **a tool that treats its config as the whole truth imports the live state before its first apply** — `gmailctl`, renovate's first run, `frame:link apply`, a launchd bootstrap. the first apply on a live account is preceded by the tool's own import verb. guard: none · FRM-220
+- **a tool that treats its config as the whole truth imports the live state before its first apply** — `gmailctl`, renovate's first run, `frame:link apply`, a launchd bootstrap. the first apply on a live account is preceded by the tool's own import verb. guard: none · FRM-184
 
 <!-- the stories behind the lines (22 dec groom): updateRefs, a coder lost its net on a reword, 5 sep · a subagent's half-compiled .ts blocked commits for two rounds, 22 sep · `trash src/elements/icons` took a live ExternalLinkSvg.tsx, 21 sep · plistlib.dumps rewrote 984 lines for one value, 1 oct
 a vendored skill turned main red after a green commit, 28 sep · speak's daemon lost 15 min to op's masking, 29 sep · green statuses: three systems in one day, 11 sep
