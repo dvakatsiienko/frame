@@ -79,11 +79,24 @@ pre-commit:
       # it judges only what the commit changes; what a live program dropped is clio's boot's red. it reads git alone, so the commit's
       # own table and check, taken out of the index, are enough: 0.05 s where a whole copy of the commit took 0.8
       run: t=$(mktemp -d "${TMPDIR:-/tmp}/shelf-ledger.XXXXXX") && trap 'rm -rf "$t"' EXIT && git checkout-index --prefix="$t/" shelf-ledger/check.ts shelf-ledger/table.ts && SHELF_LEDGER_FRAME=$PWD bun "$t/shelf-ledger/check.ts" --staged
-    code-size:
-      # each code file's line cap (x:guide-code § file size): no import ties a file to its size test, so the related
-      # test run never picks it; on a month's test drive, docs/test-drive/size-cap.md. no glob: lefthook's staged list
-      # drops a deleted file, and a deleted giant must meet its dead row in the commit that deletes it
-      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh bun run test script/lib/code-size.test.ts
+    repo-rules:
+      # the small tests that hold one rule over the whole repo (a spawn's timeout, a file's line cap, node's starts, a stash variable
+      # no quit gives back): no import ties a file to them, so the related test run never picks one and main went red after the push
+      # (11 of 22 reds from 22 to 30 Dec, FRM-572). they all read text and start next to nothing: 0.6 s together. a new one that reads the whole repo
+      # joins here; one past 0.6 s alone waits for the piece's end. no glob: a deleted file meets its dead row too. a pocket commit skips them
+      run: >-
+        git diff --cached --name-only --no-renames | grep -qv '^_clio/pocket/' || exit 0;
+        script/index-run.sh bun run test
+        script/lib/ci-binaries.test.ts script/lib/code-rule-coverage.test.ts script/lib/code-size.test.ts
+        script/lib/emoji-literals.test.ts script/lib/git-fixture.test.ts script/lib/node-starts.test.ts
+        script/lib/package-json-shape.test.ts script/lib/plugin-bin-imports.test.ts script/lib/stash-resets.test.ts
+        script/lib/turbo-tasks.test.ts
+        home/.claude/plugin-x/mods/hooks-cycles.test.ts home/.claude/plugin-x/mods/names.test.ts
+        home/.claude/plugin-x/mods/stash-map.test.ts home/.claude/plugin-x/mods/stash-owners.test.ts
+        home/.claude/plugin-x/mods/stash-session-keys.test.ts home/.claude/plugin-x/mods/twins.test.ts
+        herdr/design/capabilities.test.ts herdr/design/states.test.ts
+        home/.config/herdr-app/mods/_shared/bound-keys.test.ts home/.config/herdr-app/mods/_shared/emoji.test.ts
+        home/.config/herdr-app/mods/_shared/shelf-paths.test.ts
     mods-boots:
       # a mods test file starts more hosts than its row in boots.tsv, counted from the file with no run, and a cpu cap in
       # test-cpu-budget.tsv raised with no tick of dima's (FRM-678). no glob:
@@ -91,10 +104,6 @@ pre-commit:
       # no table, so a new file's row is not there yet
       tags: [commit-only]
       run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/|^script/test-cpu-budget\.tsv$' || exit 0; script/index-run.sh bun home/.claude/plugin-x/mods/boots.ts
-    stash-resets:
-      # a stash module variable no quit gives back (FRM-678); the test reads the hooks by path, so the related test run
-      # never picks it. no glob: lefthook's staged list drops a deleted file
-      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh bun run test script/lib/stash-resets.test.ts
     surface-mirror:
       # the herdr and desktop leaves keep one heading list in one order. no glob: lefthook's staged list drops a deleted
       # file, so the script reads the index itself and passes at once when neither leaf nor it is staged
