@@ -59,7 +59,7 @@ export const HOT = 'hot:';
 export const hotOf = (key: unknown) =>
   key && (key as { off?: boolean }).off !== true ? (key as Hot) : undefined;
 type Hot = { hours?: number; since: number };
-// who pressed 💨: his hand, or the Mac's idle clock (FRM-767). a record without it counts him away and is no yes of his
+// who pressed 💨: his hand, or the Mac's idle clock (FRM-767). a record without it counts him away
 export type PressedBy = 'clock' | 'hand';
 // `awayBy`: on an off record, who had turned on the 💨 it ended
 export type Afk = {

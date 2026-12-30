@@ -258,18 +258,14 @@ export async function onToolCall(
   let back: string | undefined;
   if (turn.turnAfk !== undefined) {
     const inEffect = await afkInEffect($).catch(() => undefined);
-    // a 💨 that changed hands is told too: the clock's own is no yes to a real-pointer click
-    if (
-      turn.turnAfk !== (inEffect !== undefined) ||
-      turn.afkBy !== inEffect?.by
-    ) {
-      setTurnAfk(inEffect);
-      if (isOn('stash.afk')) {
-        const away = await awayNote($);
-        back = away ? undefined : await backNote($);
-        const told = away ?? back;
-        if (told) notes.push(told);
-      }
+    const isNew = turn.turnAfk !== (inEffect !== undefined);
+    // his own press over the clock's is no news, yet it parks his shift once he is back
+    setTurnAfk(inEffect);
+    if (isNew && isOn('stash.afk')) {
+      const away = await awayNote($);
+      back = away ? undefined : await backNote($);
+      const told = away ?? back;
+      if (told) notes.push(told);
     }
   }
   // a keep-hot ping's turn is none he reads: what it owes stays for the next one
