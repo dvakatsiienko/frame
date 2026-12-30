@@ -504,7 +504,7 @@ func (t textTurn) isUndoneBy(held, written string) bool {
 			return w[at.word] > h[at.word] && (at.isNewIn(written, held) || len(hunk.in) > 0 && h[at.word] == 0 && at.isTelling())
 		})
 		isGone := len(hunk.in) == 0 || slices.ContainsFunc(hunk.in, func(at placedWord) bool {
-			return w[at.word] == 0 && at.isTelling() || !at.standsIn(held) && !at.standsIn(written) || at.isNewIn(held, written)
+			return !at.standsIn(held) && !at.standsIn(written) || at.isNewIn(held, written)
 		})
 		if isBack && isGone {
 			return true
