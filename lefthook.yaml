@@ -86,7 +86,7 @@ pre-commit:
       # joins here, unless it reads a file outside the repo, which could red a commit nobody made wrong; one past 0.6 s alone waits for
       # the piece's end. no glob: a deleted file meets its dead row too. a commit of only pocket notes skips them, a script there does not
       run: >-
-        git -c core.quotePath=false diff --cached --name-only --no-renames | grep -qvE '^_clio/pocket/.*\.(md|txt)$' || exit 0;
+        git diff --cached --name-only --no-renames | grep -qvE '^"?_clio/pocket/.*\.(md|txt)"?$' || exit 0;
         script/index-run.sh bun run test
         script/lib/ci-binaries.test.ts script/lib/code-rule-coverage.test.ts script/lib/code-size.test.ts
         script/lib/emoji-literals.test.ts script/lib/git-fixture.test.ts script/lib/node-starts.test.ts
