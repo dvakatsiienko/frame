@@ -392,3 +392,4 @@ born 2026-10-22 on dima's word (PK-103, the review-policy round): the round cap 
 - 2026-12-30 · FRM-572:W9, the rule tests at every commit · 3 rounds · live 30 Dec 13:40 · 0 P0/P1, 1 P2 (a test read herdr's live file, so a herdr update would have stopped every commit), 3 P3 · GitHub caught what the sixth sense missed in round 2: x's own gate reader
 - 2026-12-30 · FRM-572, dima's hung line · 1 round · live 30 Dec 13:45 · 0 finds · 12 random runs and the real order of 30 Dec replayed
 - 2026-12-30 · FRM-572, empty branches of Done tickets · 1 round · live 30 Dec 13:47 · 0 finds · 16 hostile branches through the real sweep
+- 2026-12-30 · FRM-796 leftovers, bytes#325 (side lane, one codie, one sixth sense) · clean at round 1 on 40771111, 5 of 5, live 30 Dec 13:54 · 0 P0/P1/P2, 1 P3 · 6 breaks, 4 red · ci reviewer 0
