@@ -7,7 +7,7 @@ import { deckCommand, drawDeck } from './deck.tsx';
 import { needEmoji } from './emoji.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
 import { armRelease, moveClearedHeld, WIND_DELAY_MS } from './held.ts';
-import { startSendLoop } from './joins-send.ts';
+import { sendAtStop, startSendLoop, turnAlive } from './joins-send.ts';
 import { joinsLocked, settleJoins } from './joins.ts';
 import {
   holdCatchUp,
@@ -134,7 +134,17 @@ export const register: Register = (on) => {
   on('classic.Stop', async ($, e, next) => {
     await needEmoji($);
 
-    return settleReply($, e, next, viewDoors($));
+    const isLive = turnAlive();
+    const r = await settleReply($, e, next, viewDoors($));
+    // a reply sent back runs on, and its own end asks again
+    if (r.block === undefined)
+      await sendAtStop($, isLive).catch((err: unknown) =>
+        $.ui.log(
+          `x-mod-stash: a herdr message waits on past a turn's end: ${ errorText(err) }`,
+        ),
+      );
+
+    return r;
   });
 
   on('turn.start', async ($, e, next) => {

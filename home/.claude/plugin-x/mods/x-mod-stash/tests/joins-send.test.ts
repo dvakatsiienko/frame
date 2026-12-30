@@ -276,6 +276,49 @@ test('a turn another thread woke: a waiting message goes in at that turn’s fir
   expect([ s.typed, before, s.sends.texts ]).toEqual([[ 'ping' ], [], [ 'fig' ]]);
 });
 
+const stop = ($: Engine) =>
+  $.classic.Stop({
+    background_tasks:       [],
+    last_assistant_message: '💤',
+    session_id:             A,
+    stop_hook_active:       false,
+  });
+
+// 30 Dec, 12:41 to 12:46: a line sent as a reply's last words came sat over the end of that turn, and over a turn another
+// thread woke that ran no tool
+test('a message sent after a turn’s last tool call goes in as that turn ends, once', async ($, on) => {
+  const s = await session($, on);
+  await say($);
+  await step($);
+  s.files.set(JOINS, row('j1', 'fig'));
+  await stop($);
+  await endTurn($);
+  await $.prompt.submit({
+    origin: { kind: 'peer' } as never,
+    text:   'ping',
+    wait:   false,
+  });
+  await stop($);
+  await endTurn($);
+  expect([ s.sends.texts, joins(s) ]).toEqual([
+    [ 'fig' ],
+    { joined: [ 'j1' ], taken: [], waiting: [] },
+  ]);
+});
+
+test('a turn another thread woke that runs no tool: a waiting message goes in as it ends', async ($, on) => {
+  const s = await session($, on);
+  s.files.set(JOINS, row('j1', 'fig'));
+  await $.prompt.submit({
+    origin: { kind: 'peer' } as never,
+    text:   'ping',
+    wait:   false,
+  });
+  const before = [ ...s.sends.texts ];
+  await stop($);
+  expect([ before, s.sends.texts ]).toEqual([[], [ 'fig' ]]);
+});
+
 test('a call that ends after an Esc ended its turn takes nothing: the next turn has it', async ($, on) => {
   const s = await session($, on);
   s.files.set(TRANSCRIPT, listing([]));

@@ -286,6 +286,18 @@ export async function joinStep(
 
   return { context, fresh };
 }
+// a turn about to end while a message of his waits: someone else woke it and it ran no tool, or he sent the words as its last
+// lines came. they go in as what he types behind a running turn does, and the turn after this one opens on them; a press waits on
+export async function sendAtStop($: EngineInterface, isLive: () => boolean) {
+  const sid = await currentId($);
+  const home = await homeDir($).catch(() => undefined);
+  if (!sid || !home || !(await partsShown($))('stash.joins')) return;
+  await joinsLocked(async () => {
+    const { prompts } = await readyJoins($, home, sid, 'step');
+    if (prompts.length && isLive())
+      await sendAll($, home, sid, prompts, isLive);
+  });
+}
 // his messages into the queue, in order; answers the ids that did not get in, which join this step as context
 async function sendAll(
   $: EngineInterface,
