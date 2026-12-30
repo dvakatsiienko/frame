@@ -5,6 +5,8 @@ import '../_shared/emoji-fixture.ts';
 const gpui = await vi.hoisted(async () => {
   const { elements } = await import('../_shared/herdr-fakes.ts');
   const painted: { color: string; id: string; range: number[] }[] = [];
+  /** each text view's id */
+  const ids: string[] = [];
   /** the markdown each text view was handed */
   const sources: string[] = [];
   /** the plain words handed to an element as a child */
@@ -32,7 +34,7 @@ const gpui = await vi.hoisted(async () => {
     }
   });
 
-  return { colored, grounds, make, painted, sources, words };
+  return { colored, grounds, ids, make, painted, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -42,6 +44,7 @@ vi.mock('gpui-kit', () => ({
 vi.mock('gpui-base', () => ({
   TextView: {
     markdown: (id: string, source: string) => {
+      gpui.ids.push(id);
       gpui.sources.push(source);
 
       return gpui.make(id);
@@ -606,6 +609,28 @@ test('a mark of one text view never paints another at its offsets', () => {
   gpui.painted.length = 0;
   view.texts(reply('a', text) as never, t, 'p', true, (drawn) => drawn);
   expect(gpui.painted.map((p) => p.id)).toEqual([ 'pa@1-1' ]);
+});
+
+// FRM-723: herdr keeps marked words lit by their text view's id
+test('a paragraph of a growing reply keeps its text view while its own words stand', () => {
+  const { view } = createRows();
+  const idsOf = (text: string, version: number) => {
+    gpui.ids.length = 0;
+    view.texts(
+      { ...reply('a', text), version } as never,
+      t,
+      'p',
+      true,
+      (drawn) => drawn,
+    );
+
+    return [ ...gpui.ids ];
+  };
+  const [ first, last ] = idsOf('one\n\ntwo', 1);
+  const grown = idsOf('one\n\ntwo more', 2);
+  expect(grown[ 0 ]).toBe(first);
+  expect(grown[ 1 ]).not.toBe(last);
+  expect(idsOf('one\n\ntwo more\n\nthree', 3).slice(0, 2)).toEqual(grown);
 });
 
 // FRM-585 B5

@@ -29,11 +29,18 @@ describe('the words he selected, read at a right press', () => {
   /** every item in its first drawing */
   const now = (key: string) => `${ key }@1`;
   const select = (key: string, block: number, words: string | null) =>
-    selections.report(key, now(key), block, words ? part(words) : null, 0);
+    selections.report(
+      key,
+      now(key),
+      block,
+      words ? part(words) : null,
+      0,
+      (parts) => parts,
+    );
   const textFor = (key: string, stampOf = now, blocks = 9) => {
     const parts = selections.partsFor(
       key,
-      (k, stamp) => stampOf(k) === stamp,
+      (k, stamp, parts) => (stampOf(k) === stamp ? parts : []),
       blocks,
     );
 
@@ -66,11 +73,14 @@ describe('the words he selected, read at a right press', () => {
     expect(textFor('a', now, 3)).toBe('first');
   });
 
-  test('a message drawn anew holds none of the old drawing’s', () => {
+  test('a drag that goes on over a grown message keeps the words still lit, and none of a block that changed', () => {
     select('a', 0, 'first');
+    select('a', 1, 'changes');
     expect(textFor('a', () => 'a@2')).toBeNull();
-    selections.report('a', 'a@2', 1, part('second'), 0);
-    expect(textFor('a', () => 'a@2')).toBe('second');
+    selections.report('a', 'a@2', 2, part('third'), 0, (parts) =>
+      parts.filter((p) => p.words !== 'changes'),
+    );
+    expect(textFor('a', () => 'a@2')).toBe('first\n\nthird');
   });
 
   test('the pressed half’s own words, else the other half’s', () => {
@@ -94,7 +104,14 @@ describe('what stood selected at a press', () => {
   let selections = createSelections();
   const stamp = '@1';
   const select = (key: string, words: string | null, at: number, block = 0) =>
-    selections.report(key, stamp, block, words ? part(words) : null, at);
+    selections.report(
+      key,
+      stamp,
+      block,
+      words ? part(words) : null,
+      at,
+      (parts) => parts,
+    );
   const words = (at: number) =>
     selections.current(at)?.parts.map((p) => p.words) ?? null;
   beforeEach(() => {
@@ -145,7 +162,14 @@ describe('what stood selected at a press', () => {
   });
 
   test('a select-all has no place', () => {
-    selections.report('a', stamp, 0, { ...part('all'), position: null }, 1);
+    selections.report(
+      'a',
+      stamp,
+      0,
+      { ...part('all'), position: null },
+      1,
+      (parts) => parts,
+    );
     expect(selections.current(2)?.at).toBeNull();
   });
 

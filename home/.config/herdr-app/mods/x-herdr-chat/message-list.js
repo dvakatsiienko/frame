@@ -281,8 +281,9 @@ export function createMessageList(deps) {
           ? selections.partsFor(
               key,
               (k, stamp, parts) =>
-                keys.includes(k) &&
-                isDrawnNow(row, preOf(keys.indexOf(k)), stamp, parts),
+                keys.includes(k)
+                  ? drawnNow(row, preOf(keys.indexOf(k)), stamp, parts)
+                  : [],
               deps.rows.textsCount(row),
             )
           : null;
@@ -540,16 +541,19 @@ export function createMessageList(deps) {
   }
 
   /**
-   * words reported from what a row draws now: its drawing, or one whose texts are the row's still, a version that only
-   * added what it never draws (FRM-585:W79 W80: a whole paragraph of the newest reply found no words)
-   * @param {Row} row @param {string} pre @param {string} stamp @param {readonly import('./selection.js').Part[]} parts
+   * of the words he selected, those the row draws still and herdr keeps lit: a block whose own words changed loses his
+   * (herdr/ftr/chat.md, F6)
+   * @param {Row} row @param {string} pre @param {string} stamp @param {import('./selection.js').Part[]} parts
    */
-  function isDrawnNow(row, pre, stamp, parts) {
-    if (deps.rows.stampOf(row, pre) === stamp) return true;
+  function drawnNow(row, pre, stamp, parts) {
+    return deps.rows.stampOf(row, pre) === stamp ? parts : stillIn(row, parts);
+  }
+
+  /** @param {Row} row @param {import('./selection.js').Part[]} parts */
+  function stillIn(row, parts) {
     const sources = drawnBlocks(row);
 
-    // a block whose own words changed loses his (herdr/ftr/chat.md, F6)
-    return parts.every((p) => sources[ p.block ] === p.source);
+    return parts.filter((p) => sources[ p.block ] === p.source);
   }
 
   /**
@@ -606,9 +610,7 @@ export function createMessageList(deps) {
     const { block, range, source, stamp, text } = triple;
     const parts = [{ block, position: null, range, source, words: text }];
 
-    return isDrawnNow(row, items.preOf(i), stamp, parts)
-      ? noteOn(row, parts, null)
-      : null;
+    return noteOn(row, drawnNow(row, items.preOf(i), stamp, parts), null);
   }
 
   /** he follows the newest: the thread opens there again */
@@ -675,7 +677,9 @@ export function createMessageList(deps) {
             /** @type {Context} */ cx,
           ) => {
             const isHeld = selections.heldIn(row.id).includes(block);
-            selections.report(key, stamp, block, part, Date.now());
+            selections.report(key, stamp, block, part, Date.now(), (parts) =>
+              stillIn(row, parts),
+            );
             if (part) holdOn(cx);
             // words let go: its note links come back once his press ends
             if (isHeld && !part) letGo.add(`${ row.id }#${ block }`);
@@ -866,19 +870,15 @@ export function createMessageList(deps) {
         return tripledAt(triple);
       const i = selected ? (items?.keys.indexOf(selected.key) ?? -1) : -1;
       const row = items?.rowOf(i);
-      if (
-        !selected ||
-        !items ||
-        !row ||
-        !isDrawnNow(row, items.preOf(i), selected.stamp, selected.parts)
-      )
-        return null;
+      if (!selected || !items || !row) return null;
       // a fold leaves the rest of its message out, and they never say so
       const blocks = deps.rows.textsCount(row);
 
       return noteOn(
         row,
-        selected.parts.filter((p) => p.block < blocks),
+        drawnNow(row, items.preOf(i), selected.stamp, selected.parts).filter(
+          (p) => p.block < blocks,
+        ),
         selected.at,
       );
     },
