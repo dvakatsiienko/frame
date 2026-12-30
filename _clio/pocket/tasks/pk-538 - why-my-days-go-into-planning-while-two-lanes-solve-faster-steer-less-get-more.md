@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T08:50:05Z'
+updated_date: '2026-12-30T10:16:43Z'
 field_updated_at:
-  content: '2026-12-30T08:50:05.221Z'
+  content: '2026-12-30T10:16:43.845Z'
 labels:
   - s
 dependencies: []
@@ -36,4 +36,12 @@ raw drop (2026-12-29 inbox, dima): how to less micromanage and improve output?
 found 30 Dec 10:50: added to the inbox after the 28 Dec prep (11:18), first read 29 Dec, stood unmarked under PK-528; no home and no answer in the stores searched (pocket, grooms, prompts, docs, recipes, the linear word search)
 
 correction: the drop joined the inbox after the 28 Dec 11:18 prep and was first read on 29 Dec, so its day is not certain
+
+PK-538:W4 (2026-12-30 12:14, dima): widen the dates you search in our chats, to at least about two recent months.
+
+PK-538:W5 (2026-12-30 12:16, dima): it's a big problem because I find myself micromanaging you; this is the root of the question. I spend too much time looking into your kind of details and micro-steering you. It has its good part, I have precision, but I do it too much, I think, and I get tired often.
+
+PK-538:W6 (2026-12-30 12:16, dima): I also spotted a critical sign that something is wrong: two lanes finished all the planned work faster than I am able to plan ahead. So something is definitely off. I think I should be able to plan work out faster than the lanes are able to solve it. This is my take.
+
+answered 30 Dec 12:20 in the thread, the summary: docs/research-log/2026-12-30-ai-agents.md; the one-week trial is asked in orbit
 <!-- SECTION:NOTES:END -->
