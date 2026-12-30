@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:24:04Z'
+updated_date: '2026-12-30T15:32:54Z'
 field_updated_at:
-  content: '2026-12-30T15:24:04.324Z'
+  content: '2026-12-30T15:32:54.677Z'
 labels:
   - s
 dependencies: []
@@ -180,4 +180,14 @@ PK-539:W74 (2026-12-30 17:12, dima, on the week mode in memory): go. The 85 to 9
 PK-539:W75 (2026-12-30 17:13, dima): the mode can shift. Sometimes I may skip Monday or even Tuesday and start everyone on Wednesday, so the window moves. It works like this now simply because I have a lot of time; it is not set in stone. Don't be confused if I start you on Wednesday and skip Monday.
 
 FRM-777:W16 (2026-12-30 17:25, dima, on o11): 125 GB of trash lane artifacts? ❓ It does not look like properly working auto-cleaning.
+
+PK-539:W82 (2026-12-30 17:32, dima, on the start by itself): go. Briefly tell how it works: does it summon you via `x smn`, or how? ❓
+
+PK-539:W83 (2026-12-30 17:32, dima): Friday is just an example. It can be any other day, the day we finish planning and settle the next week's plan.
+
+PK-539:W84 (2026-12-30 17:32, dima): you should be aware of this mechanic. It is not always enabled: it is ready to be enabled when we settle the next week, usually some day of the second part of the previous week, so you only turn it on. Build it and probe it, so it works already next week.
+
+PK-539:W85 (2026-12-30 17:32, dima): propose top seven names; I think about this one: x-fleet-week-start.
+
+PK-539:W86 (2026-12-30 17:32, dima): are there any other unobvious parts that can break this or interfere? ❓ I assume herdr should be open at this moment. Can the flow be automated as much as possible: if herdr is closed, it opens? ❓ Do you need Rex open for this? ❓ What else can go wrong? ❓ Go through all the possible fault places, so it is fully automated, with fallbacks.
 <!-- SECTION:NOTES:END -->
