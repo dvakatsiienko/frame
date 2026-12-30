@@ -204,7 +204,11 @@ func (reads *laneReads) mergedBranchStay(as, ref string, freed func(tree string)
 
 // what both doors that drop a branch nobody named ask of it: landed's branches line and the sweep
 func (reads *laneReads) finishedBranchStay(as, ref string, freed func(tree string) bool, origin originRead) (string, branchTips) {
-	if why := reads.unendedBranchStay(ref); why != "" {
+	why := reads.unendedBranchStay(ref)
+	if why == unbegunStay {
+		why = reads.unbegunBranchStay(ref)
+	}
+	if why != "" {
 		return why, branchTips{}
 	}
 	return reads.mergedBranchStay(as, ref, freed, origin)

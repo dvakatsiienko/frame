@@ -6,9 +6,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -116,8 +118,8 @@ func isCommitEntry(did string) bool {
 }
 
 // why a branch is not at its end though main may carry it: a stash names it, or its lane has not begun, since it never got a
-// commit of its own and its ticket is not done. a branch past main holds commits, whatever its reflog says; at main, its reflog
-// is the one witness, and one that does not read says it has not begun
+// commit of its own. a branch past main holds commits, whatever its reflog says; at main, its reflog is the one witness, and
+// one that does not read says it has not begun
 func (reads *laneReads) unendedBranchStay(ref string) string {
 	main := reads.main
 	if why := reads.stashStay(ref); why != "" {
@@ -132,9 +134,27 @@ func (reads *laneReads) unendedBranchStay(ref string) string {
 			return ""
 		}
 	}
-	// nothing of it can be lost, main holds all it has: only a lane still to come would miss it
+	return unbegunStay
+}
+
+const unbegunStay = "its lane has not begun: no commit of its own"
+
+var refMovedAt = regexp.MustCompile(`@\{(\d+)\}$`)
+
+// why a branch whose lane has not begun stays: main holds all it has, so only a lane still to come would miss it. its ticket says
+// whether one may, its age whether one just made it. a tree keeps the plain reason, its changes are nowhere else
+func (reads *laneReads) unbegunBranchStay(ref string) string {
 	if why := reads.notLandedStay(worktreeEntry{branch: ref}); why != "" {
-		return "its lane has not begun: no commit of its own, " + why
+		return unbegunStay + ", " + why
+	}
+	log, _ := gitIn(reads.main, "reflog", "show", "-1", "--date=unix", "--format=%gd", "refs/heads/"+ref, "--")
+	moved := refMovedAt.FindStringSubmatch(log.out)
+	if moved == nil {
+		return unbegunStay + ", and when it was made did not read"
+	}
+	seconds, _ := strconv.ParseInt(moved[1], 10, 64)
+	if clock().Sub(time.Unix(seconds, 0)) < touchFence {
+		return unbegunStay + ", made or moved inside " + touchFence.String()
 	}
 	return ""
 }

@@ -173,7 +173,7 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 		review:  "1 commit pushed, not merged",
 		local:   "1 commit on no remote",
 		stashed: "a stash names its branch",
-		unbegun: "its lane has not begun: no commit of its own, no ticket names it, so it is dima's to settle",
+		unbegun: "its lane has not begun: no commit of its own",
 		locked:  "locked by hand: tilde's swaps",
 		dirty:   "changes in left.txt, no ticket names it, so it is dima's to settle",
 		edited:  "changes in merged.txt, no ticket names it, so it is dima's to settle",
@@ -341,7 +341,7 @@ func TestDecampSweepTakesASquashMergedTreeOnlyWhenItsPrIsMerged(t *testing.T) {
 
 // FRM-788: a finished lane's local branch goes with its tip printed; one with work of its own, one github could not judge and
 // one whose lane has not begun stay, named; any other name is never touched, nor a scratch branch on origin. FRM-572: a branch
-// with no commit of its own goes once its ticket is done, one with a commit main lacks stays, whatever its ticket says
+// with no commit of its own goes once its ticket is done and 2 h passed, one with a commit main lacks stays, whatever its ticket says
 func TestDecampSweepTakesOnlyFinishedLaneAndScratchBranches(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
@@ -357,10 +357,14 @@ func TestDecampSweepTakesOnlyFinishedLaneAndScratchBranches(t *testing.T) {
 	// a pr merged before the branch's last commit vouches for nothing past its head
 	past := w.sideBranch(t, "codie/past", "in the pr", "past the pr")
 	w.hub.pages[repoPath+"/commits/"+past+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/past","sha":"` + gitT(t, w.clone, "rev-parse", past+"^") + `"}}]`
-	for _, ref := range []string{"codie/unbegun", "codie/FRM-1-empty", "codie/FRM-2-empty", "clio-wing-1", "keep/x", "feature"} {
+	for _, ref := range []string{"codie/unbegun", "codie/FRM-1-empty", "codie/FRM-1-just-made", "codie/FRM-1-no-log", "codie/FRM-2-empty", "clio-wing-1", "keep/x", "feature"} {
 		gitT(t, w.clone, "branch", ref, "origin/main")
 	}
 	empty := gitT(t, w.clone, "rev-parse", "codie/FRM-1-empty")
+	logs := filepath.Join(w.clone, ".git/logs/refs/heads/codie")
+	made := time.Now().Add(-3 * time.Hour)
+	write(t, filepath.Join(logs, "FRM-1-empty"), reflogTime.ReplaceAllString(read(t, filepath.Join(logs, "FRM-1-empty")), "> "+strconv.FormatInt(made.Unix(), 10)+" +0000$2"))
+	write(t, filepath.Join(logs, "FRM-1-no-log"), "")
 	linear := newFakeLinear(t, func(call gqlCall) string {
 		state := map[any]string{"FRM-1": "completed", "FRM-2": "started"}[call.Variables["id"]]
 		return `{"data":{"issue":{"state":{"type":"` + state + `"}}}}`
@@ -377,13 +381,15 @@ func TestDecampSweepTakesOnlyFinishedLaneAndScratchBranches(t *testing.T) {
 		t.Errorf("a scratch branch on origin was deleted\n%s", got.stdout)
 	}
 	for ref, why := range map[string]string{
-		"codie/mine":        "the local branch holds a commit main lacks, and no merged pr carries",
-		"scratch/mine":      "the local branch holds a commit main lacks, and no merged pr carries",
-		"codie/past":        "the local branch holds a commit main lacks, and no merged pr carries",
-		"codie/unread":      "the local branch holds a commit main lacks, and its prs did not read",
-		"codie/FRM-1-night": "the local branch holds a commit main lacks, and no merged pr carries",
-		"codie/FRM-2-empty": "its lane has not begun: no commit of its own, its ticket FRM-2 is not done",
-		"codie/unbegun":     "its lane has not begun: no commit of its own, no ticket names it, so it is dima's to settle",
+		"codie/mine":            "the local branch holds a commit main lacks, and no merged pr carries",
+		"scratch/mine":          "the local branch holds a commit main lacks, and no merged pr carries",
+		"codie/past":            "the local branch holds a commit main lacks, and no merged pr carries",
+		"codie/unread":          "the local branch holds a commit main lacks, and its prs did not read",
+		"codie/FRM-1-night":     "the local branch holds a commit main lacks, and no merged pr carries",
+		"codie/FRM-1-just-made": "its lane has not begun: no commit of its own, made or moved inside 2h0m0s",
+		"codie/FRM-1-no-log":    "its lane has not begun: no commit of its own, and when it was made did not read",
+		"codie/FRM-2-empty":     "its lane has not begun: no commit of its own, its ticket FRM-2 is not done",
+		"codie/unbegun":         "its lane has not begun: no commit of its own, no ticket names it, so it is dima's to settle",
 	} {
 		if !w.onClone(t, ref) || !strings.Contains(got.stdout, ref+" stays: "+why) {
 			t.Errorf("%s must stay, named with «%s»\n%s", ref, why, got.stdout)

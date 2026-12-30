@@ -133,6 +133,11 @@ func TestDecampSweepSavesWhatALandedLaneLeftAndTakesItsTree(t *testing.T) {
 			write(t, filepath.Join(gitDirOf(t, tree), "MERGE_HEAD"), gitT(t, tree, "rev-parse", "HEAD")+"\n")
 		}): "changes in edited.txt, and no copy holds them whole: a merge, a cherry-pick or a revert is half done in it",
 	}
+	// work begun on a done ticket and never committed: only the tree holds it
+	unbegun := at("FRM-1-unbegun")
+	gitT(t, main, "worktree", "add", "-q", unbegun, "-b", "codie/FRM-1-unbegun", "main")
+	edit(unbegun)
+	stays[unbegun] = "its lane has not begun: no commit of its own"
 	locked := lane("FRM-1-locked", edit)
 	gitT(t, main, "worktree", "lock", "--reason", "tilde's", locked)
 	stays[locked] = "locked by hand: tilde's"
