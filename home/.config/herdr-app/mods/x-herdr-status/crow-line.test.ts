@@ -7,6 +7,7 @@ const world = vi.hoisted(() => ({
   changed:   (_paths: string[]) => {},
   isReduced: false,
   isInFront: true as boolean | null,
+  opened:    [] as string[],
   starts:    0,
   text:      null as string | null,
 }));
@@ -28,8 +29,12 @@ vi.mock('herdr', () => ({
 
     return { code: 0, stderr: '', stdout: world.isReduced ? '1' : '0' };
   },
-  home:         () => '/made-up',
-  openOverlay:  () => 'o1',
+  home:        () => '/made-up',
+  openOverlay: (spec: { props: { crowTips: { id: string }[] } }) => {
+    world.opened = spec.props.crowTips.map((tip) => tip.id);
+
+    return 'o1';
+  },
   readTextFile: async () => {
     if (world.text === 'no text') throw new Error('not utf-8');
 
@@ -177,4 +182,18 @@ test('a file that does not read as text takes the tip off, as a broken one', asy
   const { line, write } = await bar(600);
   await write('no text');
   expect(line()).toBeUndefined();
+});
+
+test('a press opens every tip as the file holds it now, and settles the newest', async () => {
+  const { line, redraws, write } = await bar(600);
+  const drawn = line();
+  const before = redraws();
+  await write(fileOf('a', 'older'));
+  expect(redraws()).toBe(before);
+  drawn?.handler('on_mouse_down')?.(
+    { bounds: { x: 400, y: 900 } },
+    { notify: () => {} },
+  );
+  expect(world.opened).toEqual([ 'a', 'older' ]);
+  expect(line()?.value('text_color')).toBe('dim');
 });

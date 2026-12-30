@@ -65,7 +65,7 @@ export function createCrowLine() {
   }
 
   /** @param {Theme} t @param {NonNullable<ReturnType<ReturnType<typeof createCrowTip>['standing']>>} at */
-  const line = (t, { isNew, tip, tips }) =>
+  const line = (t, { isNew, tip }) =>
     h_flex()
       // each tip an element of its own: a new one starts unseen, never as the old one fading out
       .id(`crow-tip-${ tip.id }`)
@@ -83,6 +83,8 @@ export function createCrowLine() {
       .text_color(isNew ? t.foreground : t.dim)
       .on_mouse_down('left', (e, cx) =>
         card.press(() => {
+          // as they stand now: the line may have been drawn before an older tip came
+          const tips = crow?.standing()?.tips ?? [];
           crow?.opened();
           redrawIfChanged(cx);
 
