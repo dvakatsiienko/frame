@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T08:49:23Z'
-updated_date: '2026-12-30T12:43:52Z'
+updated_date: '2026-12-30T13:04:22Z'
 field_updated_at:
-  content: '2026-12-30T12:43:52.421Z'
+  content: '2026-12-30T13:04:22.823Z'
 labels:
   - s
 dependencies: []
@@ -106,4 +106,42 @@ PK-538:W48 (2026-12-30 14:41, dima, on where the short-ask way lives): it matter
 
 PK-538:W49 (2026-12-30 14:42, dima, on the steps going into shape-idea): will you not forget to use shape-idea before such drawings? ❓ The itrout logo, for example, should have been drawn with this «I want beautiful» want in mind, but I assume you did not shape it through shape-idea when I asked for it? ❓
 → checked 14:50: right, he asked on 28 Dec 17:04 and the wish was folded straight into FRM-807 («the same scene at the same places»), no shape-idea. The coder opened the front page of art-kit at 20:41 that day; no sign in its transcript that illustration.md, the page with the recipe, was opened
+
+PK-538:W50 (2026-12-30 13:52, dima): vellum: tilde said all clear. First my query, then the lanes: refresh me on the bytes lane, is anything left to do there? ❓ If not, tell me what I could look at in vellum, maybe we do some hotfixes, otherwise likely stop them. Also tell me how much the frame lane has to do. ❓
+
+PK-538:W51 (2026-12-30 15:00, dima, o6 steer): let's shape the skill. Top 7 names please; the name should be very clear, pretty and easy to remember.
+
+PK-538:W52 (2026-12-30 15:00, dima, o7 steer): no, that's fine, keep dima-micromanages.
+
+PK-538:W53 (2026-12-30 15:00, dima, o8 steer, on the trout harbour): well yes, it's closer to what I want, actually. The detail part is present, and I think even in the right amount, no need to add more noise. It's just a beautiful drawing that doesn't really need anything more, maybe interactions. If it were intended as a diorama, it isn't one now, but as a non-diorama drawing it's decent, and it has interactivity with taps on the water, I just discovered it. It looks nice, I like it. Yes, it's what I want.
+
+PK-538:W54 (2026-12-30 15:00, dima, o8 steer): now let's think through how to fixate it properly, so next time I ask for something beautiful on any surface, a logo or favicon for itrout, a refresh of the SVGs on my GitHub, a job for the designer, or a random one-off, you always draw at this level. How to have it easy, with low effort? ❓
+
+PK-538:W55 (2026-12-30 15:00, dima, o8 steer): maybe a keyword, and if so, which? ❓ Maybe «beautiful», or propose something shorter that simply works at low effort. I spent about an hour or two describing all this, and what I want least is to repeat it.
+
+PK-538:W56 (2026-12-30 15:00, dima, o8 steer): I want everything folded into the fleet story about micromanagement, and now we shape the skill and the memory lines properly.
+
+PK-538:W57 (2026-12-30 15:00, dima, o9 steer and quill, on the nudge): maybe overkill? ❓ I still think the nudge is overkill. Are you sure it would help? ❓ I allow it only if it works.
+
+PK-538:W58 (2026-12-30 15:00, dima, quill): maybe it's two related stories. One is about micromanagement, blocking myself so I have no time for planning, where the lanes solve faster than I plan, and about long-term prompting. The other is about the output level: I ask for beautiful stuff and you still draw bare stuff, all about that repo with 100 examples. In short: when I ask you to draw something beautiful, I want a high level of output, like in that example with 100 prompts.
+
+PK-538:W59 (2026-12-30 15:00, dima, quill): so maybe don't breed a new skill, just upgrade art-kit so it does what I asked, fully compatible with a higher output level like Foxglove Hollow. ❓
+
+PK-538:W60 (2026-12-30 15:00, dima, quill): I like the art-kit idea, let's have it. Does it hold anything that isn't meant to be there in the new shape? ❓ Groom it with author-memory, so it's in pristine shape and fully compatible with everything I asked for in the recent hours, from my first ask in the inbox to all the follow-ups.
+
+PK-538:W61 (2026-12-30 15:00, dima, quill): the micromanagement part is a little connected here too but weighs less, because I want drawings the way I want them, so here my micro-steers are allowed.
+
+PK-538:W62 (2026-12-30 15:00, dima, quill, on the memory line «on a big ask, a few words from dima are enough»): I think it's ok, go ahead.
+
+PK-538:W63 (2026-12-30 15:00, dima, quill, on the steps in art-kit): if art-kit is sharpened for dioramas, that's wrong. It should be a general skill that steers you to draw higher level output; the diorama part folds into a leaf inside it, so the skill is structured by drawing technique for any surface: dioramas, Blender output, web output, or anything new that comes later.
+
+PK-538:W64 (2026-12-30 15:00, dima, quill): make the skill more universal and more actively used; its description should be sharpened so it triggers at the correct times.
+
+PK-538:W65 (2026-12-30 15:00, dima, quill): the name can be revisited so it reflects better what the skill does. I actually like art-kit, but does it really help you understand what's inside and why it exists? ❓ It's meant to solve everything I just asked about higher level output in the future.
+
+PK-538:W66 (2026-12-30 15:00, dima, quill): I like Blender drawings very much. Maybe a Blender leaf in art-kit? ❓
+
+PK-538:W67 (2026-12-30 15:00, dima): we're still shaping the micromanagement fix and the output fix, because I want beautiful stuff and you often draw not the thing I want, the bare stuff. Let's finish this first, help me finish it off, then go on with the lanes: vellum is still parked and unsolved, we're at 87 % of the week, the lanes stop soon, and I want everything solved and nothing missed.
+
+PK-538:W68 (2026-12-30 15:00, dima): I managed to re-read all your replies, annotate them and answer every orbit ask, so go and shape everything, and let's move on, it's getting late. I have two hours tops today: I want the lanes resolved and stopped at good points, and to do a little more planning today.
 <!-- SECTION:NOTES:END -->
