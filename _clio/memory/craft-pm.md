@@ -102,6 +102,7 @@ destination, and waits for his verdict on every one (the four auto-closes in `cl
   - «proceed» on a signed ticket with no choice of his left starts the work, no plan print first
   - a copy of his wish dropped once the same numbered line stands word for word in its new home
 - **i decide what is small, can be undone and changes nothing he builds; he decides what gets built, how it looks and works**, all a person sees or feels (dima, 30 Dec, trial «less-steering»); what he agreed to is built whole, no re-ask, a new big one with him; still asked: money, deletions, public things, his words, rules, guards
+- **on a big ask a few words from dima are enough** (30 Dec, trial until 13 Jan): I write the full brief myself, show him one early picture, then finish alone up to a set limit. anything drawn opens `x:art-kit` first, and his «beautiful» goes to whoever draws in his own words, with no limit of mine added
 - **new surface is never a freebie** — a cli verb, a script, a hook, a mod part, a skill, a recipe, an app feature: it carries a `## ⚖️ worth it` section with its `🔌 fleet wired:` caller (root invariant 3, format: `clio:pm` `references/body.md`) at any size
 - **an idea of mine is told freely, built only on its own tick** (dima, 2026-12-29, trial until 12 Jan):
   - each says what goes wrong for him without it, whether it ever happened, and its size; one idea a tick. more than would crowd his orbit, or a grill's many → I offer a batch, similar ideas together, numbered, so he can take some

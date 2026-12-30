@@ -58,8 +58,8 @@ papers: no — it picks drawing tools
 
 ### research
 
-**dioramas** — `diorama.md`
-- how high-quality paper dioramas and layered illustrations are drawn: composition and depth, paper and card texture, lighting and shadow between sheets, detail level, motion loops, the tools and libraries that do it best; read against `diorama.md`'s procedure and checks. dima, 2026-10-10: «whenever i ask you to run a diorama, or find best practices for how to actually draw high-quality dioramas, you run that research and find the approaches»
+**dioramas** — `draw-diorama.md`
+- how high-quality paper dioramas and layered illustrations are drawn: composition and depth, paper and card texture, lighting and shadow between sheets, detail level, motion loops, the tools and libraries that do it best; read against `draw-diorama.md`'s procedure and checks. dima, 2026-10-10: «whenever i ask you to run a diorama, or find best practices for how to actually draw high-quality dioramas, you run that research and find the approaches»
 
 **logos** — `logos.md`, `scripts/logo.ts`
 1. official product logos an agent can fetch with no human: svgl (api, count, freshness, license
@@ -85,10 +85,10 @@ papers: no — it picks drawing tools
 8. terminal → clip: vhs (charmbracelet) and its rivals (asciinema + agg, t-rec, others) — output
    quality, svg vs gif, readme rendering on github
 
-**illustration** — `illustration.md`, bytes `apps/atelier`
+**drawing** — `SKILL.md`, `draw-svg.md`, `draw-blender.md`, `draw-web.md`, bytes `apps/atelier`
 9. code → picture: generative svg technique (seeded shapes, paper/grain, shadows, dioramas),
    libraries and references at the foxglove quality bar; how the best studios prompt a model for
-   one scene
+   one scene; Blender driven by an agent with no window; a first mock-up that is no template
 10. prompt → image (the unbuilt room, [BYT-70](https://linear.app/x-com/issue/BYT-70)): which
     image models an agent can call now, cost, svg-capable output
 
@@ -105,7 +105,7 @@ papers: no — it picks drawing tools
 ## artifacts
 
 - `home/.claude/plugin-x/skills/art-kit/` — `SKILL.md`, `logos.md`, `gifs.md`, `clips.md`,
-  `illustration.md`, `scripts/logo.ts`
+  `draw-svg.md`, `draw-blender.md`, `draw-web.md`, `draw-diorama.md`, `scripts/logo.ts`
 - `~/frame/gifs/AGENTS.md` — the gif store contract
 - bytes `apps/atelier` docs (`~/projects/bytes/apps/atelier/FTR.md`, `~/projects/bytes/apps/atelier/GLOSSARY.md`) — only when vector 9 or 10 changes the studio
 

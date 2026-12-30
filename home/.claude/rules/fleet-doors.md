@@ -24,4 +24,4 @@ door live in `rules/fleet-tooling.md`.
 - a mac app (Duet, a game, the steamac vm window) → the `x:drive-desktop` skill, cc only
 - Claude Duet → `fleet-flow.md` § duet; its window: `screencapture -x -o -l <id>`
 - Duet's own shell on the mac → the claude.ai connector «x-mcp-duet-mac-door»: Desktop Commander's own server behind a key, published by Tailscale Funnel; a secret never prints through it
-- art (any picture, icon, avatar, gif, terminal clip) → the `x:art-kit` skill; illustration is made in atelier (`bytes/apps/atelier`)
+- art (any picture, logo, icon, gif, terminal clip), or a page or mock-up he wants «beautiful» → the `x:art-kit` skill first
