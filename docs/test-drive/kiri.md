@@ -32,6 +32,8 @@ Ticket: none
 - 2026-12-30 · FRM-572's round on 0.3.4: the go suite of x, `-count=1`, five pairs taking turns at night, load 3 to 8 · wall: `vm-go-test` 85–89 s, kiri 98–124 s, 20 % slower again · cpu: 226–245 s against 154–198 s, about a quarter less, a little of it from the tests that failed early · peak: 2.9–3.4 GB against 4.6–5.3 GB, the 12.2 GB never came back; the fifth pair capped at 4 GB still peaked at 5.3 GB, the cap binds the container and not the engine · a minute after: the vm 3.3–3.4 GB, kiri 95 MB, asleep · failures: the same four tests on kiri each time, since its image `frame-go-test` lacks bun and oxc-polish; none of them kiri's own · kiri was off before and is off again
 - next: no switch yet (dima, 2026-12-19: «let's make a weighted decision based on the evidence»): cpu weighs first, memory second, and kiri wins both at rest, the vm wins the wait and the peak; the image needs bun and oxc-polish before a switch; still to try is financial's scratch postgres (its `financial-run` skill)
 
+- read at the verdict, 18 Jan, for whichever machine is picked, left by FRM-740: a test failing inside it refuses the commit and names the test · a macOS-only test stays on the mac · two seats committing at once each test their own sha, and a machine stopped mid-suite runs again on the mac
+
 ## notes
 
 - docker's default context is `kiri` (`docker context use kiri`); colima is stopped and kept

@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2027-01-03
 kill-read: '2026-12-14 — read 14 Dec: 10 Dec 12:00 to 13 Dec, 215 commits, median 6.4 s (11 Dec 96 at 5.7 s, 13 Dec 58 at 5.1 s), waited 1.5 and 0.3 s each vs 6.1 on 8 Dec (123) and 1.7 on 9 Dec (61): under 10 s and fell, FRM-741 holds'
 dies-when: the verdict line below is written
@@ -105,3 +105,7 @@ one sha pushed six times through `x lane push` in a throwaway clone with its own
 - the warm push: 111 s, all 7 tasks run, x's go suite 110 s of it, load 16.8
 - five repeats, the test step (the twin's row, copy included) and the whole push: 1 s and 2 s, 1 s and 1 s, 1 s and 1 s, 0 s and 2 s, 1 s and 1 s; load 13.6 to 15.4; all 7 tasks hits each time: **met, every one under 5 s** (exit 11)
 - one go source file changed: 58 s, x's go suite (58 s) and the rest (19 s) ran, the other five replayed
+
+## verdict
+
+- 2026-12-30 · adopted, on dima's tick · 14 to 22 Dec, 317 pushes: the test step's median 22 s against 40 s, gate tools replayed 85 %; main went red on 4 commits after a local hit, all one Mac against Linux test, not the cache's doing, so the kill rule's letter fired and he kept it · pushes run no tests since 22 Dec (FRM-780), it saves at the commit: typecheck 1 s, tests 2 s at the median
