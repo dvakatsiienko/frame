@@ -102,9 +102,11 @@ export function createWindow(
       drawBody: (
         row: { id: string },
         _t: unknown,
-        _pre: string,
+        pre: string,
         { pressing, reporting }: Record<string, Handler>,
       ) => {
+        // a cut row's half off the screen is no row he presses
+        const id = pre.endsWith('s-') ? `${ row.id }#spare` : row.id;
         (pressing as Handler)(
           {
             on_mouse_down: (_button: string, press: Handler) =>
@@ -120,7 +122,7 @@ export function createWindow(
               return this;
             },
             on_selection_change: (report: Handler) =>
-              bodies.reports.set(row.id, (s: unknown, c?: unknown) =>
+              bodies.reports.set(id, (s: unknown, c?: unknown) =>
                 report(s, c ?? QUIET_CX),
               ),
           } as never,
@@ -129,7 +131,7 @@ export function createWindow(
           ((range: { start: number; end: number }) =>
             bodies.back(range)) as never,
         );
-        bodies.wrapped.set(row.id, text);
+        bodies.wrapped.set(id, text);
 
         return text;
       },

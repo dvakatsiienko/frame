@@ -19,7 +19,7 @@ import { isNoteRow, notesBefore } from './note-rows.js';
 import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { createPlace, END_GLIDE_MS, isHoldOver } from './place.js';
-import { itemRow, lowerItem, upperItem } from './row-id.js';
+import { itemRow, spareItem } from './row-id.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
 import { createTripleCopy, refusalOf } from './triple-copy.js';
 import { missingNote } from './viewer.js';
@@ -197,18 +197,15 @@ export function createMessageList(deps) {
     if (!at.isHeld) landing = null;
     const isSettling = landing !== null;
     if (isSettling) watchLanding(cx);
+    // of a row cut in two, the item asked to the top is the one on screen: it stays the row's own, its key, its texts'
+    // ids and its place in the tree, or herdr takes them for new and lets go the words he selected (FRM-723)
+    const spareAt = cutAt < 0 ? -1 : plan.seekAt === cutAt ? cutAt + 1 : cutAt;
     /** @param {number} i */
-    const preOf = (i) =>
-      i === cutAt
-        ? `${ pre }a-`
-        : i === cutAt + 1 && cutAt >= 0
-          ? `${ pre }b-`
-          : pre;
+    const preOf = (i) => (i >= 0 && i === spareAt ? `${ pre }s-` : pre);
     const keys = itemSizes.map((_, i) => {
       const id = rows[ rowAt(i) ]?.id ?? `end-${ i }`;
-      if (i === cutAt) return upperItem(id);
 
-      return i === cutAt + 1 && cutAt >= 0 ? lowerItem(id) : id;
+      return i === spareAt ? spareItem(id) : id;
     });
     isNewestShown = !at.isAtNewest;
     watchEnd(cx, END_LOOK_MS);
@@ -267,16 +264,7 @@ export function createMessageList(deps) {
             drawnItems.push(box.overflow_hidden().child(drawnRow));
           else if (cutAt >= 0 && i === cutAt + 1)
             drawnItems.push(
-              box
-                .overflow_hidden()
-                .child(
-                  div()
-                    .absolute()
-                    .top(-cutOffset)
-                    .left(0)
-                    .w_full()
-                    .child(drawnRow),
-                ),
+              box.overflow_hidden().child(drawnRow.relative().top(-cutOffset)),
             );
           else drawnItems.push(box.child(drawnRow));
         }
@@ -293,6 +281,7 @@ export function createMessageList(deps) {
           ? selections.partsFor(
               key,
               (k, stamp, parts) =>
+                keys.includes(k) &&
                 isDrawnNow(row, preOf(keys.indexOf(k)), stamp, parts),
               deps.rows.textsCount(row),
             )

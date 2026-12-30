@@ -11,8 +11,8 @@ const NOTE = /#note-(.+)$/;
 const CALL = /#call-[^#]+(?:#card)?$/;
 const TAIL =
   /#(?:file-\d+|call-[^#]+(?:#card)?|note-.+|side-\d+|pictures|sent|unsend)$/;
-// the list cuts the row under his reading place into two items
-const HALF = /#(above|below)$/;
+// the list may cut a row into two items: the half on screen keeps the row's own id, the other one has this tail
+const SPARE = /#spare$/;
 
 /** the `n`th file a reply names @param {string} id @param {number} n */
 export const fileRowId = (id, n) => `${ id }#file-${ n }`;
@@ -70,16 +70,10 @@ export function rowIdNow(id, idNow, filesAbove = 0) {
     : `${ idNow(owner) }${ id.slice(owner.length) }`;
 }
 
-/** the list items of a row cut in two at his reading place @param {string} id */
-export const upperItem = (id) => `${ id }#above`;
-/** @param {string} id */
-export const lowerItem = (id) => `${ id }#below`;
+/** the list item of a cut row's half off the screen @param {string} id */
+export const spareItem = (id) => `${ id }#spare`;
 /** the row a list item draws @param {string} key */
-export const itemRow = (key) => key.replace(HALF, '');
-/** the other half of a cut row's item, null for a whole row's @param {string} key */
-export function otherHalf(key) {
-  const half = HALF.exec(key)?.[ 1 ];
-  if (!half) return null;
-
-  return half === 'above' ? lowerItem(itemRow(key)) : upperItem(itemRow(key));
-}
+export const itemRow = (key) => key.replace(SPARE, '');
+/** the item of a row's other half, whether it is cut now or not @param {string} key */
+export const otherHalf = (key) =>
+  SPARE.test(key) ? itemRow(key) : spareItem(key);

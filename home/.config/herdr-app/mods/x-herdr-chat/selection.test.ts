@@ -74,15 +74,15 @@ describe('the words he selected, read at a right press', () => {
   });
 
   test('the pressed half’s own words, else the other half’s', () => {
-    select('a#below', 0, 'lower');
-    expect(textFor('a#above', now)).toBe('lower');
-    select('a#above', 0, 'upper');
-    expect(textFor('a#above', now)).toBe('upper');
+    select('a', 0, 'on screen');
+    expect(textFor('a#spare', now)).toBe('on screen');
+    select('a#spare', 0, 'off it');
+    expect(textFor('a#spare', now)).toBe('off it');
   });
 
   test('a half’s words are gone once its message is drawn whole', () => {
-    select('a#above', 0, 'upper');
-    expect(textFor('a', now)).toBeNull();
+    select('a#spare', 0, 'off it');
+    expect(textFor('a', (key) => (key === 'a' ? now(key) : ''))).toBeNull();
   });
 
   test('a message off the screen holds none when it comes back', () => {

@@ -96,11 +96,8 @@ export function createSelections() {
    * @param {number} blocks how many text views its message draws: a fold leaves the rest out, and they never say so
    */
   function partsFor(key, isNow, blocks) {
-    const twin = otherHalf(key);
-
     return (
-      partsIn(key, isNow, blocks) ??
-      (twin ? partsIn(twin, isNow, blocks) : null)
+      partsIn(key, isNow, blocks) ?? partsIn(otherHalf(key), isNow, blocks)
     );
   }
 
