@@ -772,11 +772,12 @@ export function orbitOp(
         orbit: {
           ...o,
           // dima's steer outlives the session's new lines: dropping it cleared the box he was typing in, so the
-          // field remounted and threw his text away (PK-149)
+          // field remounted and threw his text away (PK-149). a tick no turn has told holds for the lines he saw alone, its steer is told on
           plan: lines.length
             ? {
                 at: isTurn ? o.turns + 1 : o.turns,
                 lines,
+                ...untoldMark(o.plan, lines),
                 ...(o.plan?.steer ? { steer: o.plan.steer } : {}),
               }
             : undefined,
@@ -815,10 +816,18 @@ export function planMarked(
 
   return press.mark === 'accepted'
     ? { ...plan, mark: 'accepted', steer: press.steer ?? plan.steer }
-    : { ...plan, mark: undefined, steer: undefined };
+    : { ...plan, isSteerOwed: undefined, mark: undefined, steer: undefined };
 }
 export const hasPlanMark = (p: StashPlan | undefined): p is StashPlan =>
-  Boolean(p && (p.isMoved || p.mark));
+  Boolean(p && (p.isMoved || p.mark || (p.isSteerOwed && p.steer)));
+
+// his mark no turn has told, under the session's new lines
+function untoldMark(p: StashPlan | undefined, lines: readonly string[]) {
+  if (p?.mark && p.lines.join('\n') === lines.join('\n'))
+    return { mark: p.mark };
+
+  return p?.steer && (p.mark || p.isSteerOwed) ? { isSteerOwed: true } : {};
+}
 
 // what the session reads once dima's phases mark joins a turn
 export function planText(p: StashPlan) {
@@ -829,7 +838,8 @@ export function planText(p: StashPlan) {
         p.mark ? `${ emoji('tick') } ticked their order` : '',
       ]
         .filter(Boolean)
-        .join(' and ') || 'left a steer on your phases'
+        .join(' and ') ||
+      'steered your phases as they stood before your last change'
     }; take it into account in this reply.`,
     ...(p.isMoved ? p.lines.map((l, i) => `${ i + 1 }. ${ l }`) : []),
     ...(p.steer ? [ `his steer: «${ p.steer.trim() }»` ] : []),
