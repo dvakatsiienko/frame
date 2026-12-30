@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T15:07:36Z'
+updated_date: '2026-12-30T15:12:33Z'
 field_updated_at:
-  content: '2026-12-30T15:07:36.473Z'
+  content: '2026-12-30T15:12:33.012Z'
 labels:
   - s
 dependencies: []
@@ -174,4 +174,6 @@ PK-539:W71 (2026-12-30 17:04, dima): this is the new mode I want to run the flee
 PK-539:W72 (2026-12-30 17:04, dima): can you shape this operational mode for yourself in the behavioral parts of your memory? ❓ Where would it sit best? ❓ You run in it, and I found myself repeating this at least a second time, so you should be fully aware of it.
 
 PK-539:W73 (2026-12-30 17:04, dima): do you fully understand what we are currently doing and how, and my plans for this week, next week and the weeks after? ❓ Quickly pass through the previous two weeks, from where the 2x usage started, and tell if my description of the new mode aligns with what we were roughly doing. ❓ Ask about anything unclear, and propose a final memory update and the place for it. ❓
+
+PK-539:W74 (2026-12-30 17:12, dima, on the week mode in memory): go. The 85 to 90 % number is one that may change, on my side.
 <!-- SECTION:NOTES:END -->
