@@ -347,3 +347,5 @@ Ticket: none
 - 2026-12-29 22:11, main, since 21:31, medium · ~170k tokens · 0 high, 3 medium (all real), 2 low · 3 of 3 acted: a fix sealed on four tickets where two fit, a count told him at half its size, «nothing left» beside a slowed test queue still open on our own list
 - 2026-12-30 00:23, main, since 22:05 with the handoff, medium · ~80k tokens · 1 high (real), 4 medium, 2 low · 5 of 5 acted
 - 2026-12-30 00:37, main, since 00:20, medium · ~174k tokens · 0 high, 2 medium (both real), 0 low · 2 of 2 acted: three news lines of his cleared as out of date, a trial told closed while its ticket and page were not
+- 2026-12-30 03:16, main, one pr before its merge (bytes#317, vellum's levels and stray arrows), medium · ~236k tokens · 0 high, 6 medium, 0 low · 6 of 6 sent into the next piece: a line on screen that says the new arrow can't be drawn
+- 2026-12-30 03:18, main, since 00:34 with the handoff, medium · ~219k tokens · 1 high (real), 4 medium, 2 low · 5 of 5 acted: a signed want of dima's called left out by design, nobody had asked him
