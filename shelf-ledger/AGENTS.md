@@ -7,7 +7,7 @@
 - an `owner` alone cleans its place
 - a shelf row holds two homes: `at` today, `next` after the move; `MAP.md` there says which
 - `bun shelf-ledger/check.ts --staged` judges a commit's own changes; bare, at clio's boot, the disk, by the last clean’s sizes
-- `bun shelf-ledger/clean.ts` lists; `--apply` trashes, off until dima has read the first list
+- `bun shelf-ledger/clean.ts` lists; `--apply` trashes, and the daily job runs with it
 - `bun shelf-ledger/move.ts` lists the shelf's move; `switch.ts`, typed in Rex, does all of it, `--undo` back
 - a test's disk is a temp home by `SHELF_LEDGER_HOME` and `SHELF_LEDGER_FRAME`; `clean.ts` takes fakes from the PATH
 - the move and switch start programs only by `program-at.ts`: off the real home a stand-in or a refusal
