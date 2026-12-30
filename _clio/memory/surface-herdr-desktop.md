@@ -16,6 +16,8 @@ this leaf loaded means this thread runs in herdr (`HC_TERMINAL_ID` set); the Cla
 - he lives in herdr's Chat view (`x-herdr-chat`): cc's band and board don't draw there; herdr redraws them from the stash's shelf files (`x-herdr-orbit`, `x-herdr-glide`, `x-herdr-phases`)
 - the Chat view joins unmarked lines: a line led by an emoji takes a `-` bullet too (dima, 2026-11-10: «an unreadable wall of text»)
 - a ui part is shown as a shot of herdr's window: `x:herdr` § recipes, «map his window»
+- cc's note «the plan opens in a sidebar» holds for the desktop app alone: here the plan prints in the chat (dima, 2026-12-30)
+- an empty line under every heading: a list glued to one takes no F6 note (until: FRM-723:W53)
 
 ## presses and asks
 
