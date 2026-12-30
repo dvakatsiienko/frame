@@ -350,3 +350,4 @@ Ticket: none
 - 2026-12-30 03:16, main, one pr before its merge (bytes#317, vellum's levels and stray arrows), medium · ~236k tokens · 0 high, 6 medium, 0 low · 6 of 6 sent into the next piece: a line on screen that says the new arrow can't be drawn
 - 2026-12-30 03:18, main, since 00:34 with the handoff, medium · ~219k tokens · 1 high (real), 4 medium, 2 low · 5 of 5 acted: a signed want of dima's called left out by design, nobody had asked him
 - 2026-12-30 03:24, main, one piece before its merge (vellum 4b, a level opens over the drawing), medium · ~167k tokens · 0 high, 2 medium (one checked, one a doubt), 3 low · 2 of 2 sent to the lane: a probe that still wanted the old line, so its kit would go red
+- 2026-12-30 03:29, main, one piece before its merge (vellum 5a, both words read), medium · ~226k tokens · 0 high, 0 medium, 4 low · 4 sent to the lane, two of them due before the switch
