@@ -28,7 +28,7 @@ func recentlyTouched(tree string, fence time.Duration) string {
 // the time at the end of a reflog line's name part: git's gc rewrites the file, so its own date says nothing
 var reflogTime = regexp.MustCompile(`(?m)> (\d+) [+-]\d{4}(\t|$)`)
 
-// when somebody last worked in a tree: its head's last move, the newest of its tracked files (a line swapped and put back dates
+// when somebody last worked in a tree: its head's last move, the newest of its files git does not ignore (a line swapped and put back dates
 // one), or a verify run's claim on it. never its index: a plain git status by any tool rewrites that, so a tree read once a day
 // would never come of age
 func lastWorkedIn(tree string) (time.Time, error) {
@@ -48,7 +48,7 @@ func lastWorkedIn(tree string) (time.Time, error) {
 		seconds, _ := strconv.ParseInt(moved[1], 10, 64)
 		newest = time.Unix(seconds, 0)
 	}
-	tracked, _ := gitIn(tree, "ls-files", "-z")
+	tracked, _ := gitIn(tree, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 	if !tracked.ok {
 		return time.Time{}, errors.New("no list of its files")
 	}

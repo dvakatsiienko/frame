@@ -194,7 +194,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			return nil, err
 		}
 	}
-	kept, err := decampPlanned(r, plan)
+	kept, saved, err := decampPlanned(r, plan)
 	if err != nil {
 		return nil, err
 	}
@@ -210,6 +210,12 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		extra = append(extra, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()))
 	} else if _, held := swept.split("gone"); len(held) > 0 {
 		extra = append(extra, landedLine{name: "sweep", ok: true, detail: strings.Join(held, "; ")})
+	}
+	going, _ := swept.split("gone")
+	for _, line := range slices.Concat(saved, going) {
+		if strings.Contains(line, savedIn) {
+			extra = append(extra, landedLine{name: "copy", ok: true, detail: line})
+		}
 	}
 	if left != "" {
 		extra = append(extra, landedLine{name: "unread", ok: true, detail: left})
@@ -261,13 +267,13 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 
 // decampPlanned takes the plan's clean trees. what stayed since the plan comes back as a line each: the closing read names it too,
 // unless that read fails or git lists the tree no more
-func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
+func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, saved []string, err error) {
 	for _, tree := range plan.clean {
 		if tree.staleLock != "" {
 			if err := r.Step("unlock", home(tree.path)+"'s stale lock", func() (string, error) {
 				return unlockStale(plan.main, tree)
 			}); err != nil {
-				return kept, err
+				return kept, saved, err
 			}
 		}
 		if err := r.Step("decamp", home(tree.path), func() (string, error) {
@@ -282,12 +288,13 @@ func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
 			case isFail && fail.Refused:
 				return "gone already", nil
 			}
+			saved = append(saved, home(tree.path)+" gone, "+said)
 			return said, err
 		}); err != nil {
-			return kept, err
+			return kept, saved, err
 		}
 	}
-	return kept, nil
+	return kept, saved, nil
 }
 
 // the kept trees that still stand and whose reason the closing read does not say: it reads one as clean when x itself could not take it, and it sees

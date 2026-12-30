@@ -351,6 +351,7 @@
         "~/.claude/sessions/ — who sits in a tree, read",
         "~/.Trash — an app's own leftovers, a log or a cache, before their tree goes",
         "~/.local/state/x/lane-sweep.json — with --record, the run's trees, branches and reds",
+        "~/.local/state/x/tree-copies/ — with --sweep --apply, what a Done ticket's tree held uncommitted, one patch a tree",
         "github — a commit's prs, read; a merged codie/* branch on origin, deleted"
       ]
     },

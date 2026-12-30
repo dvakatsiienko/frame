@@ -4,7 +4,7 @@
   🧹 x-lane-sweep — once a day, removes the worktrees and branches finished lanes left in frame and bytes.
 
   - why — finished lanes left their folders and branches behind, and they piled up fast (FRM-788:W1)
-  - runs — `x lane decamp` with its sweep, apply and record flags, once in each repo; what is saved nowhere else stays, named
+  - runs — `x lane decamp` with its sweep, apply and record flags, once in each repo; what a Done ticket's worktree still held uncommitted goes into a proven patch in ~/.local/state/x/tree-copies/ first, its head says how to bring it back; what is saved nowhere else stays, named
   - schedule — 13:20 every day; a slept run comes at the next wake
   - 📌 to keep a tree: `git worktree lock <path>`. a removed branch comes back by the tip its line prints: `git branch <name> <tip>`
   - output — ~/.local/state/x/lane-sweep.log; its last run, green or red, a row a repo, in ~/.local/state/x/lane-sweep.json

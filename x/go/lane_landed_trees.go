@@ -10,9 +10,8 @@ import (
 // it never holds this landing. a verify tree whose sha is not on main is another lane's under review, and is never read (FRM-649)
 type laneTree struct {
 	path, reason string
-	// what the sweep's lines and its branch step read: the branch it holds, what goes to the Trash before it
-	branch  string
-	trashed []string
+	// what the sweep's lines and its branch step read: the branch it holds, and what is saved of it before it goes
+	branch, note string
 	// only ignored files nobody named hold it: its work is finished
 	isIgnoredAlone bool
 	// the rule that let it go, run on the tree as it is then
@@ -70,6 +69,23 @@ func laneTrees(reads *laneReads, repo, id string, refs laneRefs) ([]laneTree, er
 		// asked again right before it goes, of nothing the plan remembers
 		again := func(e worktreeEntry) string { return newLaneReads(main).treeStay(e, selves, mergedHead) }
 		reason := reads.treeStay(entry, selves, mergedHead)
+		note := ""
+		// a tree with changes left in it goes by the sweep's stricter read alone, its changes in a copy first
+		if strings.HasPrefix(reason, changedStay) {
+			entry.landing = id
+			switch row := reads.sweptTree(entry); {
+			case row.reason == "":
+				reason, note = "", row.note
+				again = func(e worktreeEntry) string {
+					e.landing = id
+					return newLaneReads(main).sweptTree(e).reason
+				}
+			case strings.HasPrefix(row.reason, changedStay):
+				reason = row.reason
+			default:
+				reason = treeDirt(path, main) + ", " + row.reason
+			}
+		}
 		if stale != "" && reason != "" {
 			reason += ", its lock is stale, " + stale + ": git worktree unlock " + path
 			stale = ""
@@ -77,7 +93,7 @@ func laneTrees(reads *laneReads, repo, id string, refs laneRefs) ([]laneTree, er
 		if verify && refs.underReview {
 			reason = strings.TrimSuffix("its lane is still under review, "+reason, ", ")
 		}
-		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, again: treeAgain(main, path, again)})
+		trees = append(trees, laneTree{path: path, reason: reason, note: note, staleLock: stale, again: treeAgain(main, path, again)})
 	}
 	return trees, nil
 }
@@ -102,6 +118,8 @@ func treeAgain(main, tree string, stay func(e worktreeEntry) string) func() stri
 type worktreeEntry struct {
 	path, branch, sha string
 	detached, locked  bool
+	// the ticket whose landing asks for the tree by its own name, so its state in linear says nothing more
+	landing string
 	// what `git worktree lock --reason` holds: cc writes its session's pid and start time there
 	lockReason string
 }

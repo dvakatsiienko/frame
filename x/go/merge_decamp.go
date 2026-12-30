@@ -61,5 +61,5 @@ func decampTree(main, path string, again func() string) string {
 	if _, err := hooksHome(main, path); err != nil {
 		return "⚠ " + home(path) + " decamped, then " + err.Error()
 	}
-	return home(path) + " decamped" + trashedNote(said)
+	return home(path) + " decamped" + said
 }

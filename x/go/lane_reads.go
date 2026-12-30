@@ -16,6 +16,7 @@ type laneReads struct {
 	trees    func() ([]worktreeEntry, error)
 	stashes  func() result
 	stopped  sync.Map
+	tickets  sync.Map
 }
 
 func newLaneReads(main string) *laneReads {
@@ -78,7 +79,7 @@ func (reads *laneReads) doneTrees(isOut func(e worktreeEntry) bool) (done []lane
 	isDone := sideBySide(left, func(e worktreeEntry) bool { return !reads.isHeld(e, selves) })
 	for i, e := range left {
 		if isDone[i] {
-			done = append(done, laneTree{path: e.path, branch: e.branch})
+			done = append(done, laneTree{path: e.path, branch: e.branch, note: changesNote(e.path)})
 		}
 	}
 	return done, nil
@@ -86,7 +87,7 @@ func (reads *laneReads) doneTrees(isOut func(e worktreeEntry) bool) (done []lane
 
 // isHeld asks every reason the sweep knows until one holds
 func (reads *laneReads) isHeld(e worktreeEntry, selves []string) bool {
-	checks := append(reads.stayChecks(e, selves, func() string { return unmergedStay(e.path, e.branch, reads.main) }),
+	checks := append(reads.stayChecks(e, selves, func() string { return reads.sweptDirt(e) }, func() string { return unmergedStay(e.path, e.branch, reads.main) }),
 		stayCheck{func() string { return reads.sitting().in(e.path) }, costRead},
 		stayCheck{func() string {
 			if e.branch == "" {
