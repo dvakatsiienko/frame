@@ -309,3 +309,55 @@ describe('a land of a layout writes one new file', () => {
     expect(readdirSync(his)).toEqual([]);
   });
 });
+
+// FRM-723: a restart of the chat with no copy of his unsent words is refused, whoever starts it
+describe('a land of the chat keeps his unsent words first', () => {
+  function chat(store: string | null) {
+    const made = fixture();
+    const home = made.env.HERDR_APP_HOME ?? '';
+    const data = join(home, 'data/x-herdr-chat');
+    const live = join(home, 'mods/x-herdr-chat');
+    mkdirSync(join(made.source, 'x-herdr-chat'));
+    writeFileSync(join(made.source, 'x-herdr-chat/mod.json'), '{}\n');
+    writeFileSync(join(made.source, 'x-herdr-chat/main.js'), GOOD);
+    mkdirSync(live);
+    writeFileSync(join(live, 'main.js'), 'old');
+    mkdirSync(data, { recursive: true });
+    // a draw after any land, so nothing waits for one
+    writeFileSync(join(data, 'drawn.json'), '{"at":9999999999999}');
+    if (store !== null) writeFileSync(join(data, 'store-1a.json'), store);
+
+    return {
+      copies: join(made.env.HERDR_LAND_RECORD, 'chat-words'),
+      env:    made.env,
+      live:   join(live, 'main.js'),
+    };
+  }
+
+  test('they are copied, then said to stand', () => {
+    const { copies, env, live } = chat('{"draft:/t.jsonl":"half a line"}');
+    const out = run(env, 'x-herdr-chat', '--now');
+    expect(out.stderr).toBe('');
+    expect(out.status).toBe(0);
+    expect(out.stdout).toContain('all there');
+    expect(readFileSync(live, 'utf8')).toBe(GOOD);
+    const [ copy = '' ] = readdirSync(copies);
+    expect(readFileSync(join(copies, copy), 'utf8')).toContain('half a line');
+  });
+
+  const CUT = '{"draft:/t.jsonl":"half';
+  test.each([
+    [ 'no store', null, 'x-herdr-chat', 'no copy' ],
+    [ 'a store cut short', CUT, 'x-herdr-chat', 'no copy' ],
+    [ 'a name the shell completed', CUT, 'x-herdr-chat/', 'no copy' ],
+    // this disk opens it too
+    [ 'a name in other letters', CUT, 'X-herdr-chat', 'no mod.json' ],
+    [ 'a path', CUT, './x-herdr-chat', 'no mod.json' ],
+  ])('with %s nothing lands', (_, store, name, why) => {
+    const { env, live } = chat(store);
+    const out = run(env, name, '--now');
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain(why);
+    expect(readFileSync(live, 'utf8')).toBe('old');
+  });
+});
