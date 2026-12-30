@@ -20,6 +20,6 @@ Ticket: none
 
 ## rounds
 - 2026-12-30 · before the skill: the trout harbour from a three-line ask with the same steps, clean session, Opus 5.6 · 7 minutes, $1.89 · passed with no steer («Yes, it's what I want»)
-- 2026-12-30 · does it open by itself: fresh sessions in frame, Opus 5.6, stopped after the first moves · two runs with «beautiful» in the ask, both opened `x:art-kit` first, then the svg and web pages, then the trout harbour as the bar. one run without the word («a really good look, calm and pretty»), `x:art-kit` first too
+- 2026-12-30 · does it open by itself: fresh sessions in frame, Opus 5.6, stopped after the first moves · one prompt with two asks in it, «beautiful» among its words, run twice (the loop fed both asks to each run), both opened `x:art-kit` first, then the svg and web pages, then the trout harbour as the bar. one run without the word («a really good look, calm and pretty»), `x:art-kit` first too
 
 ## verdict
