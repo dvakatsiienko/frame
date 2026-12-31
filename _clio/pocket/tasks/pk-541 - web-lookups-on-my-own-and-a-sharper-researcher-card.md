@@ -1,0 +1,141 @@
+---
+id: PK-541
+title: web lookups on my own, and a sharper researcher card
+status: open
+assignee: []
+created_date: '2026-12-31T09:20:43Z'
+updated_date: '2026-12-31T09:20:44Z'
+field_updated_at:
+  content: '2026-12-31T09:20:44.088Z'
+labels:
+  - m
+dependencies: []
+priority: now
+type: task
+ordinal: 9999
+workflow_history:
+  - at: '2026-12-31T09:20:43Z'
+    status: open
+---
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PK-541:W1 (2026-12-31 inbox, dima): another experiment, a research topic in a few takes. take one: the internet is your friend.
+
+PK-541:W2 (2026-12-31 inbox, dima): every model, you included, has a training cutoff: you are smart and capable but not aware of the newest stuff without an internet lookup. news refreshes daily, new tools arrive and get updated, stuff changes quickly.
+
+PK-541:W3 (2026-12-31 inbox, dima): the catch: for some reason you don't do web searches or research yourself at all, you always lean towards doing it yourself instead, which creates a blind spot.
+
+PK-541:W4 (2026-12-31 inbox, dima): the positive effect is proven: i can't count how many times we had a roadblock, you simply looked it up on the web, and voilà, the solution. it holds for any topic on any surface: tech docs, simple info, github repos, their issues and source code too.
+
+PK-541:W5 (2026-12-31 inbox, dima): an example: when i asked you for performant chat scrolling in herdr plus annotations, without outside research you would be fighting herdr's quirks and unimplemented stuff for days. with a quick web search before starting (explore first, the important part) you know all the quirks and gotchas upfront, and that some stuff just doesn't work (herdr's fault).
+
+PK-541:W6 (2026-12-31 inbox, dima): the sneaky point: you don't want to research yourself, while researching upfront, before doing stuff, especially tricky stuff, is the key move that saves days of wasted effort. the same applies when you stumble on a part you have trouble implementing.
+
+PK-541:W7 (2026-12-31 inbox, dima): setting the trigger points, when you should research, is not a straightforward part.
+
+PK-541:W8 (2026-12-31 inbox, dima): i think a properly sharpened habit here would bring massive gains.
+
+PK-541:W9 (2026-12-31 inbox, dima): why don't you search the internet yourself? ❓
+
+PK-541:W10 (2026-12-31 inbox, dima): how to make you learn to use web lookup more proactively, on a permanent basis? ❓
+
+PK-541:W11 (2026-12-31 inbox, dima): how to teach you to do this in the right way, at the right moment, with a correct, precise, relevant research query? ❓
+
+PK-541:W12 (2026-12-31 inbox, dima): take two, along with take one: optimize the researcher.
+
+PK-541:W13 (2026-12-31 inbox, dima): even for simple researches i feel the researcher card over-researches. the more it researches, the less cost-effective the search is, diminishing returns kick in: the essential data arrives in the very first part, then it's mostly dupes. the only good part of a prolonged research is the chance to find some missing data.
+
+PK-541:W14 (2026-12-31 inbox, dima): i'd like to revisit how we do this: the researcher card is incredibly important, so it must be sharp.
+
+PK-541:W15 (2026-12-31 inbox, dima): do a research on how to get the most gains from the researcher card nowadays.
+
+PK-541:W16 (2026-12-31 inbox, dima): maybe i overthink this part and no tweaks are needed. when you start the next researcher, ask it how it decides when to stop, and tell me its answer.
+
+PK-541:W17 (2026-12-31 inbox, dima): any other ideas on how to harden and improve our research system are welcome.
+
+PK-541:W18 (2026-12-31 inbox, dima): most importantly, this connects to teaching you to be a friend of the internet and to do web lookups yourself, more proactively; research this as well: max gains, cheapest costs, no wasted moves.
+
+PK-541:W19 (2026-12-31 inbox, dima): why would it ever spend 300k of context to find cooking recipes, or even on a tech topic? ❓
+
+PK-541:W20 (2026-12-31 inbox, dima): how do you think, are our researchers efficient in their activity? ❓
+
+PK-541:W21 (2026-12-31 inbox, dima): which of the latest Anthropic models does research the best, as a subagent card, and at which effort? is Opus 5.6 medium ok? ❓
+
+PK-541:W22 (2026-12-31 inbox, dima): does a trick like setting a research budget work well, like «spend at most 175k of context», so it doesn't go overboard to 300k–400k on an unnecessary overkill research? ❓
+
+PK-541:W23 (2026-12-31 inbox, dima): take our current researcher card's instructions: are they decent enough for a top-tier researcher? ❓
+
+PK-541:W24 (2026-12-31 inbox, dima): how to sharpen the researcher card so it performs better? ❓
+
+PK-541:W25 (2026-12-31 inbox, dima): what other unobvious research tips, tricks or magic moves do we not use? ❓
+
+PK-541:W26 (2026-12-31 inbox, dima): is it worth starting a research about refreshing our free research lanes like exa and parallel, searching for the new best alternatives? i think we have such a recipe? ❓
+
+PK-541:W27 (2026-12-31 inbox, dima): how does the current researcher work: how does it determine when to stop, does it judge the stop point itself, and maybe even do it well? ❓
+
+PK-541:W28 (2026-12-31 inbox, dima): how much can we gain if we teach you to do web lookups yourself? ❓
+
+PK-541:W29 (2026-12-31 inbox, dima): how to do this efficiently, without wasted moves? ❓
+
+PK-541:W30 (2026-12-31 inbox, dima): any complementary tools? ❓
+
+raw drop (2026-12-31 inbox, dima): another experiment. research topic. few takes.
+
+raw drop (2026-12-31 inbox, dima): 1. take one: internet is your friend. so here is a thing: each model including you have its data training cutoff. so tldr is that you are smart and capable but not aware of «newest» stuff without internet lookoup. and news gets refreshed daily, new tools arrive and get updated etc. in short - stuff chagnes quickly. the catch is that for some reason you do not do web search or researches yourself at all for some reason. you always lean towards doing yourself instead. which creates an blind spot. so:
+
+raw drop (2026-12-31 inbox, dima): 1. answer: why you do not search internet yourself?
+
+raw drop (2026-12-31 inbox, dima): 2. how to make you learn to use web lookup more proactively, on permanent basis?
+
+raw drop (2026-12-31 inbox, dima): 3. the positive effect is proven and verified: i cant count number of times we had some roadblock, then you simply looked up web and volia - the solution. this is related to any topic on any surface: tech docs, simple info everywhere, github repos - issues, source code too. this is just silly. for example: when i asked your for performant chat scrolling in herdr + annotations, without external research you would be fighting with herdr quirk and unimplemented stuff for days. with quick web search before starting (explore first, important part) — you know upfront about all the quirks and gotchas and know that some stuff is just not working (herdr fault).
+
+raw drop (2026-12-31 inbox, dima): 1. so this comes down into really sneaky point:
+
+raw drop (2026-12-31 inbox, dima): 1. you do not want to research yourself
+
+raw drop (2026-12-31 inbox, dima): 2. researching data upfront, before doing stuff (especially tricky) is key move to save wasted days of effort
+
+raw drop (2026-12-31 inbox, dima): 3. same applies when you stumble upon some part that you have trouble implementing
+
+raw drop (2026-12-31 inbox, dima): 2. note: anyways, setting the trigger points, when you should research - is not straightforward part.
+
+raw drop (2026-12-31 inbox, dima): 4. so eventually: how to teach you do this in right way, in right moment, with correct/precise/relelevant research query? i think properly sharpened habit here would provide massive positive gains.
+
+raw drop (2026-12-31 inbox, dima): 2. take two (todo along with take one): optimize researcher. a
+
+raw drop (2026-12-31 inbox, dima): 1. connected to previous point. i think that researcher can be optimized. because even for simple researches, i fell that researcher card over-researches. why he would ever spend 300k of research ctx to find out cooking recipes for example? or even for a tech topic? i think that the more researcher researches, the less costeffective search is. like diminishing returns kick in. because the essential data arrives on very first part of research, and then - mostly dupes. the only good part in prolongued research is that there is still a chance to find some missing parts of data during prolongued research sessions.
+
+raw drop (2026-12-31 inbox, dima): 2. so - how do you think, is our researchers efficient in their acitivity? i'd like to revisit how we do this because researcher card is incerdible important so must be sharp
+
+raw drop (2026-12-31 inbox, dima): 3. how:
+
+raw drop (2026-12-31 inbox, dima): 1. do  a research about how to get the most gains from the researcher card nowadays.
+
+raw drop (2026-12-31 inbox, dima): 2. which of the latest anthorpic models does research  the best? (via subagent card). and which efforT? opus 5.6 medium ok?
+
+raw drop (2026-12-31 inbox, dima): 3. anyways - the cost, that i asked before. does a trick like setting a reserach budget works well? like tell: spend at most 175k of ctx. so he does not goes overboard up to 300k-400k ctx spend on unnecessary overkill research?
+
+raw drop (2026-12-31 inbox, dima): 4. take our current reseracher card instructions and search: is our researcher card instruction decent enough to have top tier researcher?
+
+raw drop (2026-12-31 inbox, dima): 5. how to shaprend researcher card to perfrorm better?
+
+raw drop (2026-12-31 inbox, dima): 6. what are other unobvious reaerching tips and tricks or magic moves we do not use?
+
+raw drop (2026-12-31 inbox, dima): 7. idea: maybe even worth to start reearch about refreshing free research lanes like exa and parallel. i thin we have such recipe? like searching for new best exa/paralel alternatives?
+
+raw drop (2026-12-31 inbox, dima): 4. in any case: i just curious how current researcher works? how he determines when to stop research? or he judges stop point himself, and maybe even do this well? and i overthink this part, so no tweaks needed? when you start next reseracher can you just ask researcher and tell his answer?
+
+raw drop (2026-12-31 inbox, dima): 5. any other ideas on how to harden/improve our researching system are welcome.
+
+raw drop (2026-12-31 inbox, dima): 6. and, most importantly. i think this topic is connected to previous point about teaching you to be a friend with external internet, for teaching you doing web lookups yourself, more proactively - you never do this. so rearch about this as well.
+
+raw drop (2026-12-31 inbox, dima): 1. how much gains we can get if we teach you this?
+
+raw drop (2026-12-31 inbox, dima): 2. how to do this efficiently, without wasted moves? max gains, cheapest costs.
+
+raw drop (2026-12-31 inbox, dima): 3. any complementary tools?
+
+closes when: his questions are answered in the chat, and the lookup habit and the card change are picked or turned down
+<!-- SECTION:NOTES:END -->
