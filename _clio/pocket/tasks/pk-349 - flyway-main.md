@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-31T10:59:00Z'
+updated_date: '2026-12-31T11:08:01Z'
 field_updated_at:
-  content: '2026-12-31T10:59:00.899Z'
+  content: '2026-12-31T11:08:01.429Z'
 labels:
   - s
   - clio-main
@@ -38,7 +38,9 @@ Answered 2026-12-22T06:02:52Z
 - [ ] #4 f326 Speak: where a word stands in Chrome, Obsidian, Linear, read only (FRM-282) — waits for: his AFK — parked: 2026-12-31
 - [ ] #5 f327 the lid closed a night, monitor dark: read the beat log (PK-539:W94) — waits for: his AFK — parked: 2026-12-31
 - [ ] #6 f328 bytes: the small-updates pr is red, atelier's lint, 3 warnings; fix at the evergreen turn — parked: 2026-12-31
-- [ ] #7 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
+- [ ] #7 f329 crow: a wake landing mid-turn reads as a timeout in transcript.ts; accept the attachment, with a test — parked: 2026-12-31
+- [ ] #8 f330 the cover's text lacks his «deep tech» (BYT-36:W163): offer four words for it — with: dima
+- [ ] #9 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
 <!-- AC:END -->
 
 ## Implementation Notes
