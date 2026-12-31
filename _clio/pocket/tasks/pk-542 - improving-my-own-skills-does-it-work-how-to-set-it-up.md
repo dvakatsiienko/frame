@@ -4,15 +4,15 @@ title: 'improving my own skills: does it work, how to set it up'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:45Z'
-updated_date: '2026-12-31T09:20:45Z'
+updated_date: '2026-12-31T09:21:06Z'
 field_updated_at:
-  content: '2026-12-31T09:20:45.418Z'
+  content: '2026-12-31T09:21:06.305Z'
 labels:
   - s
 dependencies: []
-priority: now
+priority: next
 type: task
-ordinal: 9999
+ordinal: 35000
 workflow_history:
   - at: '2026-12-31T09:20:45Z'
     status: open

@@ -4,15 +4,15 @@ title: 'fl: his games smooth and pretty, one card per game, he only picks'
 status: open
 assignee: []
 created_date: '2026-12-28T15:09:06Z'
-updated_date: '2026-12-28T15:09:16Z'
+updated_date: '2026-12-31T09:21:06Z'
 field_updated_at:
-  content: '2026-12-28T15:09:16.354Z'
+  content: '2026-12-31T09:21:06.651Z'
 labels:
   - m
 dependencies: []
-priority: now
+priority: next
 type: task
-ordinal: 8100
+ordinal: 34000
 workflow_history:
   - at: '2026-12-28T15:09:08Z'
     status: open
@@ -31,4 +31,6 @@ note: linear has nothing on it, it is FL's own lane for one night and the days a
 the review: ~/frame/.scratch/fl-review-2026-12-28.md · FL at uds:/tmp/cc-socks/80297.sock, briefed 17:09
 
 closes when: GTA IV has its card and he picked one of its two pictures
+
+kept: 2026-12-31 — it ends when GTA IV has its card and he picked one of its two pictures; no fl thread runs now
 <!-- SECTION:NOTES:END -->
