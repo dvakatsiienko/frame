@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T10:16:23Z'
+updated_date: '2026-12-31T10:19:56Z'
 field_updated_at:
-  content: '2026-12-31T10:16:23.038Z'
+  content: '2026-12-31T10:19:56.435Z'
 labels:
   - s
 dependencies: []
@@ -48,4 +48,8 @@ PK-540:W5 (2026-12-31 11:57, dima, o9 steer): the video goes after the previous 
 PK-540:W6 (2026-12-31 11:58, dima): research Bloodshot as well, so you already know how to use it properly, and look for alternatives: other tools that perform no worse than Bloodshot, or better.
 
 proposed to him 31 Dec 12:2x (clio): The Sea Door. an old dark ship, a round dark metal frame holding an upright sheet of water, evening sea light behind it; a bare hand drifts in from the left past floating drops, its reflection comes to meet it, one fingertip touches once, one ring runs out and bends the light, at the rim small lamps wake one by one. 12 s, 24 fps, 1080p. same hand (MPFB) and scene in Blender and Bloodshot, one still each at the touch, his pick makes the clip. alextech test, 29 Dec, M2 Ultra, seconds a frame: metal logo 2.2 Bloodshot / 3.6 Blender, glass with liquid 16.1 / 5.5, water 11.3 / 5.8
+
+PK-540:W7 (2026-12-31 12:19, dima): i don't like old dark ships, anything else for the place?
+
+PK-540:W8 (2026-12-31 12:19, dima): take this hand as the hand reference. (his photo: ~/.local/share/art/water-touch/hand-reference.jpeg)
 <!-- SECTION:NOTES:END -->
