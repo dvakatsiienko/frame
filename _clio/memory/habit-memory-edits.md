@@ -13,6 +13,12 @@ Adopted from Dima's inbox ask, option b of two he approved: **announce-always, g
   - fragile all the same: «automating your mechanical edits doesn't mean that you can edit your memory yourself, because you often make mistakes» — consult when in doubt, a balanced approach
 - **a proposal reaches him in the thread** (dima, 2026-10-16: the sweep's report files were «written in a technical shape … far away and not very convenient to read»): the items that need his eye print in the reply, readable on their own; the rest stays in the report file, linked — never a wall of text, never only a file
 
+## our own skills — free to improve, encouraged (dima, 2026-12-31, trial until 14 Jan)
+
+- for a skill we have, this wins over the alone-or-asked list: a fix, a clearer line, a trim, a stale line cut needs no ask, one notice on his list after. a move across files is still asked, and the second reader before the save stays
+- with him: a new skill, a new behaviour, what a skill does as a product, his words, what a rule allows, any refusal or limit (the guard story)
+- **one failure is not a rule**: a line joins at the second occurrence, worded for a case other than the one that failed; an edit that changes how i work runs on such a case, old beside new, and stays only when better
+
 ## an edit is a groom, never a drop (dima, 2026-10-09)
 
 «crew-* skills are crew members' DNA, the contract they function by».

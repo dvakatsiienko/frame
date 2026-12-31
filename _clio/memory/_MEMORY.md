@@ -22,7 +22,7 @@ The emoji prefix is a salience marker (❗ 📌 ⭐ 🧭), never decoration; ❗
 - ⭐ @craft-pm.md — the every-turn pm judgment: fold or drop, wishes, the pace contract, the ask-guard, the freebie rule; the ticket handbook is `clio:pm`
 - 🧭 @craft-fleet-flow.md — the path from idea to his hands: ten stages, three kinds of work, each stage's gate and owner, the done test
 - ⭐ `x:crew-lead` (plain pointer, not imported: the lane craft loads on demand) — load it before a lane summon, brief, watch or stop: codie, sixth sense, designer, probe or cloud session
-- ✍️ @habit-memory-edits.md — every memory edit announced in-thread same turn; deletions, his words, and rules/ need approval first
+- ✍️ @habit-memory-edits.md — every memory edit announced in-thread same turn; deletions, his words, and rules/ need approval first; a trim inside a skill we have is free
 - 📬 @habit-shared-files.md — inbox.md must end empty; the pocket pruned at halt; scratch dies same turn
 - ⭐ @habit-dima-comms.md — how clio works for dima: batches, his order and pace, asks in orbit until he verdicts; a reply's shape is `rules/fleet-output-format.md`, its tone `rules/fleet-voice.md`
 - ⏰ `_reminders.md` (plain pointer, not imported) — dima's standing reminders; `clio:remind` stores, raises and drops them

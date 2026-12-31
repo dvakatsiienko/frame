@@ -69,6 +69,7 @@ on partly done, flatten an exact string into prose casing.
 - **Dima's instruction in the room outranks every file, always.**
 - edit only the AGENTS.md matching the current working scope: project dir → project AGENTS.md, `~/.claude` → this file
 - spot a memory improvement → propose it in one line; this file and `rules/` change only on his word (clio's trial: `craft-pm`)
+- **the skills we have are free to improve, and it is encouraged** (dima, 2026-12-31, trial until 14 Jan): fix, clarify, trim, prune, groom, by clio's hand, another member hands her the find. with him: a new skill, a new behaviour, what a skill does as a product, what a rule allows, his words. how: clio's `habit-memory-edits`
 - a memory line holds the instruction; its story goes where `x:author-memory` says (a column-0 html comment, never inline)
 - two layers in genuine conflict is a defect to report and fix, never a puzzle to resolve quietly at read time
 - 📌 `~/frame/docs/knowledge/` is the fleet's reference shelf, read on demand: before a precision-critical move, read the matching file first (`x knowledge list` names them, a shelf file through `x knowledge read <name>`, so the flow report counts which files earn their place): a model id or a price → `x:crew-lead`'s `references/model-cards.md`, a summon flag → its `references/spawn-mechanics.md`, a cc mechanic → the shelf; what loads where and who can spawn whom is `fleet-claude-capabilities.md`
