@@ -4,9 +4,9 @@ title: 'improving my own skills: does it work, how to set it up'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:45Z'
-updated_date: '2026-12-31T10:12:15Z'
+updated_date: '2026-12-31T10:12:23Z'
 field_updated_at:
-  content: '2026-12-31T10:12:15.100Z'
+  content: '2026-12-31T10:12:23.693Z'
 labels:
   - s
 dependencies: []
@@ -68,4 +68,6 @@ PK-542:W17 (2026-12-31 12:11, dima): improving skills functionally is what I tol
 PK-542:W18 (2026-12-31 12:11, dima, on «give each rule a reason and a date»): how to have it? Place small meta comments in the skills and memories? ❓
 
 answer, 12:1x: no comments, cc strips block html comments from CLAUDE.md files (docs, memory.md); a short reason and date in the line, only on a rule that can expire (the test was on outdated notes). 104 of 697 rule lines carry a date
+
+PK-542:W19 (2026-12-31 12:12, dima, on unused skills): we delete skills from time to time. Currently we have nearly no dead weight skills, just rarely used ones.
 <!-- SECTION:NOTES:END -->
