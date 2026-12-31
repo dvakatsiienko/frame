@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T09:22:36Z'
+updated_date: '2026-12-31T09:23:44Z'
 field_updated_at:
-  content: '2026-12-31T09:22:36.530Z'
+  content: '2026-12-31T09:23:44.996Z'
 labels:
   - m
 dependencies: []
@@ -142,4 +142,6 @@ closes when: his questions are answered in the chat, and the lookup habit and th
 PK-541:W31 (2026-12-31 11:22, dima): last time you delegated a research to Duet («is herdr alive»), I asked him if he used the research skill with the full research lanes, and he told me: four readers on Opus, each with the researcher card's text at the top. So one more overkill research: four Opuses just to find out if herdr is still alive. Isn't it too much? ❓
 
 PK-541:W32 (2026-12-31 11:22, dima): to find out if our research system is doing well, I think it's also worth analyzing the research history, searching the subagents' thread history if possible: how were they doing? Is it possible to analyze this? ❓ It would show useful data about their activity, to see what is off, or if all is ok.
+
+correction to W23, his «and search» restored: take our current researcher card's instructions and search outside: are they decent enough for a top-tier researcher? ❓
 <!-- SECTION:NOTES:END -->

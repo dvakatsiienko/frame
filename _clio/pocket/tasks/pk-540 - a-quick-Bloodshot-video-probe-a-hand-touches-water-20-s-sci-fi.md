@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T09:20:42Z'
+updated_date: '2026-12-31T09:23:45Z'
 field_updated_at:
-  content: '2026-12-31T09:20:42.819Z'
+  content: '2026-12-31T09:23:45.068Z'
 labels:
   - s
 dependencies: []
@@ -40,4 +40,6 @@ raw drop (2026-12-31 inbox, dima): - test drive if this tools can stay as perfor
 raw drop (2026-12-31 inbox, dima): - i want high video quality, high video creation iteration speed, low cost.
 
 closes when: he has watched the clip and said keep or drop on Bloodshot
+
+the measure: minutes and cost per take are logged, first frame and each redo, since he asked for high iteration speed and low cost
 <!-- SECTION:NOTES:END -->
