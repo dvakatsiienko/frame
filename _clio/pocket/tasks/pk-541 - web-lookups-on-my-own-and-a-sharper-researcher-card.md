@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T09:32:42Z'
+updated_date: '2026-12-31T09:46:48Z'
 field_updated_at:
-  content: '2026-12-31T09:32:42.319Z'
+  content: '2026-12-31T09:46:48.237Z'
 labels:
   - m
 dependencies: []
@@ -162,4 +162,32 @@ PK-541:W39 (2026-12-31 11:31, dima, o1 steer): not a blind stop at 175k: I'm not
 PK-541:W40 (2026-12-31 11:32, dima): the research lanes are fine. The free lanes should start nearly every time: they are free, so why not have them?
 
 for W35 and W36, crow's recount of 11:32, checked: in web runs that passed 200k only 81 % of the cited sources were found by 175k, not 90 %; a fixed cap would lose about one source in five there. the quality of the late ones is unmeasured; check the researcher's own answer against a few of those transcripts
+
+PK-541:W41 (2026-12-31 11:45, dima): for the questions I ask today, do these quick web searches before moving on, across compactions too; the full-scale researches I asked for before are not discarded. I liked how a quick lookup changed your output. #standing
+
+PK-541:W42 (2026-12-31 11:45, dima): so enable my ask about teaching you to research first, optimally and efficiently, with no high costs: start this practice now, see how much gain we have out of it, and measure it, so today is logged as evidence data, a test of this new mode.
+
+PK-541:W43 (2026-12-31 11:45, dima): on «dropping weak leads before opening them»: weak leads are not promising web links? ❓
+
+PK-541:W44 (2026-12-31 11:45, dima): on «cut early, not late»: sounds good.
+
+PK-541:W45 (2026-12-31 11:45, dima): on the stop point, five useless results in a row: let's try, and a test drive for everything similar decided today.
+
+PK-541:W46 (2026-12-31 11:45, dima): my most important take, listen carefully: I see how you work, and it makes an incredibly large difference when you search the web upfront, before acting on some surface. In some scenarios it saves an incredible amount of effort that would be wasted otherwise.
+
+PK-541:W47 (2026-12-31 11:45, dima): the Herdr example: it has its flaws, parts that simply don't work, like the annotations and text selection quirks. Without knowing it, you would iterate and try to make it work, not knowing it's a built-in Herdr flaw. A few simple web queries to explore the area before the implementation, and you know upfront and save a very large amount of time.
+
+PK-541:W48 (2026-12-31 11:45, dima): this is why it really makes sense to tinker on this habit and set it up the right way right now.
+
+PK-541:W49 (2026-12-31 11:45, dima): on the three moments: who does web searches like this? ❓
+
+PK-541:W50 (2026-12-31 11:45, dima): part one: clearly distinguish the research subagent card from the web search tool. The research subagent is for full-scale researches, web search is your tool for quick lookups.
+
+PK-541:W51 (2026-12-31 11:45, dima): part two: the web search tool can be used by anyone, it's a useful capability, especially for lanes like codie and the verifier. Codie most of all: he often works with different libraries, tools and new stuff, so it's essential, nearly required, for him to verify his activity with quick web lookups when it matters.
+
+PK-541:W52 (2026-12-31 11:45, dima): any thread would benefit from it, especially you: you are a key agent and should be aware of fresh stuff. I think tilde is also allowed to research, and even crow could do this.
+
+PK-541:W53 (2026-12-31 11:45, dima): so this habit should be set somewhere in the global memories, so everyone does the searches. How do you think, how to have it in the best way? ❓
+
+left of the o3 tick: the automatic hint at the second failed try, a mod change, goes to the week of 4 January beside FRM-804
 <!-- SECTION:NOTES:END -->
