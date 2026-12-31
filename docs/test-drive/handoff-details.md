@@ -1,7 +1,7 @@
 ---
-status: live
+status: dropped
 until: 2027-01-04
-kill-read: 2026-12-31
+kill-read: 2026-12-31 met, three handoffs in a row saved no lookup
 dies-when: the verdict line below is written
 ---
 
@@ -26,5 +26,8 @@ where it comes from: a model's summary keeps at most 16 % of recurring details, 
 - 2026-12-28 · the 19:39 handoff, read at 21:32 after two hours of work · 3 KB of the 23 · used: tilde's socket (12 sends), the two watch ids (seen alive, never stopped), the review-round file's path; the shas, the 28 other files, the urls and the numbers never · of the used ones only the file path was missing in the hand-written part, and it stands in the siesta skill too · no lookup saved that i can name
 - 2026-12-28 · the 21:31 handoff, read at 23:05 after an hour and a half of work · 1 KB of the 20 · used: tilde's socket (17 sends) and the round file's path; both stand in the hand-written part or a skill too · the shas, urls and the number never; the wrong rows were in the way of nothing · no lookup saved, the second time in a row
 - 2026-12-29 · the 00:35 handoff, read at 02:40 after two hours of night work · 1.5 KB of the 28 · used: tilde's and fl's sockets, the two watch ids (seen alive), one spec path · all of them stand in the hand-written part too; the shas, urls, 50 ids and numbers never · no lookup saved, the third time in a row; wrong in one row: a task id and a port of a practice server that no longer ran
+- 2026-12-31 · the kill rule read · met: three handoffs in a row, nothing the block added saved a lookup
 
 ## verdict
+
+dropped, 2026-12-31: three handoffs in a row the script's block saved no lookup; what the next stretch used already stood in the hand-written part.

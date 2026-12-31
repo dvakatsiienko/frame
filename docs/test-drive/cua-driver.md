@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2027-01-04
-kill-read: 2026-12-31
+kill-read: 2026-12-31 not met, the tool took no focus, raised no question, lost nothing
 dies-when: the verdict line below is written
 fits: any member that reads or drives a mac app
 ---
@@ -31,5 +31,6 @@ Ticket: FRM-667
 - 2026-12-28 · clio, Duet's window read whole · 20 KB against agent-desktop's 29 KB, 0.2 s each; the default stops at 250 elements and says `truncated`, `max_elements` 2000 reads all · 🟢 a third less to read
 - 2026-12-28 14:15 · clio, the answer to that first message · Duet asked for his Allow, the second test message a minute later closed the card, the pong was lost; asked again, it came 14:27 · 🟢 the round trip works, my slip not the tool: no new message to Duet while a card waits
 - 2026-12-29 12:23 · clio, Windscribe's settings while dima used it · a Qt window with no tree, clicks by pixel; he switched back to the main screen between two of my clicks and one landed on the firewall switch, his internet was off 12:25 to 12:28 · 🔴 my slip: a pixel click needs a fresh shot checked before each one, and his hands off that window
+- 2026-12-31 · the kill rule read · not met: no macOS question, no message lost or doubled by the tool, his focus kept; the 29 Dec wrong click was a slip of clio's · the trial runs to its end
 
 ## verdict
