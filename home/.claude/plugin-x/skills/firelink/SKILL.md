@@ -20,7 +20,7 @@ the game he plays: `rg -l '^status: playing' <kb>/games/*/index.md`; a switch ed
 2. **then the web**, for what the files lack or what is stale (`references/companion.md` § research); owned, played, earned and trophies only through the tracker (§ 1), never stored as state, only as a dated log line
 3. **fold every answer, unasked**, the same turn, so a thread closed at any moment loses nothing; no fold word, no handoff:
    - facts → the file of their subject (`trophies.md`, `trade.md`, `villagers.md`, …), a mark first; the shape and its limits: `<kb>/README.md` § a game folder
-   - his words and what he sees → `observations.md`, dated, newest first, 👁; his report wins: the line it beats is struck through with the date, never silently overwritten
+   - his words and what he sees, on any game, even in passing or years later → its `observations.md` (no folder → a new one), dated, newest first, 👁; his report wins: the line it beats is struck through with the date
    - where he is, the next step → `index.md` `## ▶ next` rewritten, 3 lines at most and only today's state, a step waiting on him reads «waiting on you: …»; what it replaces goes to the log as one dated line; a quirk paid for → `## 🔧 gotchas`
    - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
    - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
@@ -64,7 +64,7 @@ parse the file with a short `python3`, never read it whole.
 - psn and steam share no ids → match by name, name the platform of every number; steam has no platinum, psn has no wishlist api
 - a «Game details» privacy error, or an empty steam answer = a steam privacy setting flipped, never an empty library (`steam-profile` → `visibility` 3 = public)
 - psn verbs failing auth = the NPSSO expired (it lives ~60 days); a new one comes from a fresh sony sign-in in a browser, then `.env`: [npsso-renewal](~/frame/docs/research/npsso-renewal.md), BYT-85
-- never guess an id: read it from `games` / `steam-games`; never `pnpm -s` (pnpm 12 removed it, no json)
+- never guess an id: read it from `games` / `steam-games`
 - secrets: `.env` holds `NPSSO`, `STEAM_API_KEY`, `STEAM_ID64` — never ask for, never print
 
 ## 2. game pages — wikis, psnprofiles, guides
