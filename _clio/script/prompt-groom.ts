@@ -3,7 +3,7 @@
 //        bun prompt-groom.ts --next <PK-N|FRM-N|BYT-N>      print the home's next full wish id, <home>:W1 for an empty home (PK-312, PK-338)
 //        bun prompt-groom.ts --move <PK-N> <FRM-N|BYT-N> <W-id…>   print the wishes renumbered into the ticket's series and the pocket's «moved:» line (o98); writes nothing
 //        bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN|oN ×N> '<why>'     write today's no-wish line for a prompt minute or an orbit steer, one call (dima's o76)
-//        bun prompt-groom.ts --standing [YYYY-MM-DD]       print the day's open ` #standing` W-lines, one a line (FRM-482; a new day starts empty)
+//        bun prompt-groom.ts --standing [YYYY-MM-DD]       print `standing-every-day.md` beside the grooms, then the day's open ` #standing` W-lines, one a line (FRM-482; a new day starts empty)
 //        bun prompt-groom.ts --tag <W-id>                 clio's hand: end today's W-line with ` #standing`
 //        bun prompt-groom.ts --lift <W-id|all>            turn today's ` #standing` W-line(s) ` #lifted`; exit 1 when none matched
 //        bun prompt-groom.ts --check <file…>              red each W-line stamped from the rules start through today with no groom (the halt: linear bodies updated in the last 2 days)
@@ -766,6 +766,10 @@ if (import.meta.main) {
     process.exit(0);
   }
   if (args[ 0 ] === '--standing') {
+    const everyDay = path.join(groomDir, 'standing-every-day.md');
+    if (existsSync(everyDay))
+      console.log(readFileSync(everyDay, 'utf8').trim());
+
     for (const line of openStanding(args[ 1 ] ?? today, groomDir))
       console.log(line.text);
     process.exit(0);
