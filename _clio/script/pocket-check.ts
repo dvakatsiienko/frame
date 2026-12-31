@@ -774,7 +774,8 @@ export function closeOnDone(
   });
 }
 
-// HEAD's pocket as the audit reads it: both name lists, and every blob from one `git cat-file --batch`
+// HEAD's pocket as the audit reads it: the name lists, and each text. the blobs are git-crypt ciphertext, so a file git calls
+// unchanged is read off the disk and a changed one is decrypted: one process per blob would cost seconds on every write
 export function headFromGit(
   root: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -812,35 +813,39 @@ export function headFromGit(
   const names = namesIn('tasks');
   const archiveNames = namesIn('archive');
   const noteNames = namesIn('notes');
-  const wanted = [
-    ...names.map((name) => [ 'tasks', name ] as const),
-    ...archiveNames.map((name) => [ 'archive', name ] as const),
-    ...noteNames.map((name) => [ 'notes', name ] as const),
-  ];
-  const reply = git(
-    [ 'cat-file', '--batch' ],
-    wanted
-      .map(([ dir, name ]) => `HEAD:./pocket/${ dirs[ dir ] }/${ name }\n`)
-      .join(''),
+  const changed = new Set(
+    git([
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--relative',
+      '-z',
+      'HEAD',
+      '--',
+      'pocket/',
+    ])
+      .toString()
+      .split('\0'),
   );
-  const blobs = new Map<string, string>();
-  let pos = 0;
+  const texts = new Map<string, string>();
+  const read = (path: string) => {
+    if (!changed.has(path) && existsSync(join(root, path)))
+      return readFileSync(join(root, path), 'utf8');
 
-  for (const [ dir, name ] of wanted) {
-    const key = `${ dir }/${ name }`;
-    const end = reply.indexOf('\n', pos);
-    if (end < 0) break;
-    const header = reply.toString('utf8', pos, end);
-    const size = header.endsWith(' missing') ? 0 : Number(header.split(' ')[ 2 ]);
-    blobs.set(key, reply.toString('utf8', end + 1, end + 1 + size));
-    pos = end + 1 + size + (header.endsWith(' missing') ? 0 : 1);
-  }
+    return git([ 'show', '--textconv', `HEAD:./${ path }` ]).toString();
+  };
 
   return {
     archiveNames,
     names,
     noteNames,
-    text: (dir, name) => blobs.get(`${ dir }/${ name }`) ?? '',
+    text: (dir, name) => {
+      const path = `pocket/${ dirs[ dir ] }/${ name }`;
+      const text = texts.get(path) ?? read(path);
+      texts.set(path, text);
+
+      return text;
+    },
   };
 }
 

@@ -11,10 +11,7 @@ const at = (text: string, file = '_clio/memory/craft-pm.md') => [
 describe('deadPointers', () => {
   it('passes a section pointer that lands on a real heading', () => {
     expect(
-      deadPointers(
-        root,
-        at('see `habit-shared-files` § the pocket for the rule'),
-      ),
+      deadPointers(root, at('see `fleet-hazards` § git hooks for the rule')),
     ).toEqual([]);
   });
 

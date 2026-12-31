@@ -26,7 +26,7 @@ for f in args:
     if not top:
         print(f"✗ {f}: not inside a git repo — not checked"); failed += 1; continue
     rel = os.path.relpath(real, top)
-    shown = git("show", f"{rev}:{rel}", cwd=top)
+    shown = git("show", "--textconv", f"{rev}:{rel}", cwd=top)
     if shown.returncode != 0:
         print(f"✗ {f}: not in {rev} ({rel}) — not checked"); failed += 1; continue
     new = norm(open(real).read()) if os.path.exists(real) else ""

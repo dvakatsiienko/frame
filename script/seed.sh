@@ -158,8 +158,8 @@ if [ "$claude" = 1 ]; then
     line claude "done" 'plugins install from the linked settings.json on the next claude launch'
 fi
 
-# 8 · git-crypt — one file (gmail/blocklist.json); the seed never unlocks it
-line git-crypt skipped 'gmail/blocklist.json stays locked — unlock by hand when a gmail filter job needs it'
+# 8 · git-crypt — the set is .gitattributes; the seed never unlocks it, `x lane seed` does
+line git-crypt skipped 'the .gitattributes set stays locked here — x lane seed or x lane unlock opens it'
 
 # 9 · App Store apps from the Brewfile — step 5 skipped them; mas installs once he is signed in
 if [ "$appstore" = 0 ]; then

@@ -175,12 +175,12 @@ func hisQuotes(out string, count int) (lines []string, kept int) {
 	branch, _ := gitIn("", "symbolic-ref", "-q", "--short", "HEAD")
 	origin, _ := gitIn("", "rev-parse", "-q", "--verify", "origin/main")
 	for _, at := range gone {
-		head, _ := gitIn("", "show", "HEAD:"+at[1])
+		head, _ := gitIn("", "show", "--textconv", "HEAD:"+at[1])
 		if head.ok && quoteOnlyInCode(head.out, at[2]) {
 			continue
 		}
 		if branch.out != "main" && origin.ok {
-			if base, _ := gitIn("", "show", "origin/main:"+at[1]); !base.ok || !strings.Contains(base.out, at[2]) {
+			if base, _ := gitIn("", "show", "--textconv", "origin/main:"+at[1]); !base.ok || !strings.Contains(base.out, at[2]) {
 				continue
 			}
 		}

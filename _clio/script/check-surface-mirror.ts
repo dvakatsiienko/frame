@@ -42,7 +42,7 @@ function git(...args: string[]) {
 
 function stagedText(path: string) {
   try {
-    return execFileSync('git', [ 'show', `:${ path }` ], {
+    return execFileSync('git', [ 'show', '--textconv', `:${ path }` ], {
       encoding: 'utf8',
       stdio:    [ 'ignore', 'pipe', 'ignore' ],
     });

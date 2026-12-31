@@ -60,7 +60,7 @@ function indexed(path: string) {
   const disk = join(ROOT, path);
 
   return (
-    git('show', `:${ path }`) ??
+    git('show', '--textconv', `:${ path }`) ??
     (existsSync(disk) ? readFileSync(disk, 'utf8') : undefined)
   );
 }
@@ -197,7 +197,7 @@ function ticketStates(ids: string[]) {
 }
 
 function goneQuotes(file: string, text: string) {
-  const was = git('show', `HEAD:${ file }`) ?? '';
+  const was = git('show', '--textconv', `HEAD:${ file }`) ?? '';
   const now = squash(text);
 
   return [ ...new Set(was.match(QUOTE) ?? []) ].filter(
@@ -268,7 +268,7 @@ function lint(stagedFiles: string[]) {
   const memory = memoryFiles();
   const files = stagedFiles.filter((file) => memory.has(file));
   const budgets = readBudgets(indexed(BUDGETS));
-  const before = readBudgets(git('show', `HEAD:${ BUDGETS }`));
+  const before = readBudgets(git('show', '--textconv', `HEAD:${ BUDGETS }`));
   const problems: string[] = [];
 
   for (const [ path, row ] of budgets) {
@@ -292,7 +292,7 @@ function lint(stagedFiles: string[]) {
   const grown = files.flatMap((file) => {
     const now = indexed(file);
     if (now === undefined) return [];
-    const was = git('show', `${ base }:${ file }`) ?? '';
+    const was = git('show', '--textconv', `${ base }:${ file }`) ?? '';
 
     return [{ by: Buffer.byteLength(now) - Buffer.byteLength(was), file }];
   });
@@ -312,7 +312,8 @@ function lint(stagedFiles: string[]) {
     .filter((file) => before.has(file))
     .reduce(
       (sum, file) =>
-        sum + Buffer.byteLength(git('show', `${ base }:${ file }`) ?? ''),
+        sum +
+        Buffer.byteLength(git('show', '--textconv', `${ base }:${ file }`) ?? ''),
       0,
     );
   const net = grown.reduce((sum, row) => sum + row.by, 0) - freed;
