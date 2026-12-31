@@ -4,9 +4,9 @@ title: 'improving my own skills: does it work, how to set it up'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:45Z'
-updated_date: '2026-12-31T09:59:49Z'
+updated_date: '2026-12-31T10:12:15Z'
 field_updated_at:
-  content: '2026-12-31T09:59:49.201Z'
+  content: '2026-12-31T10:12:15.100Z'
 labels:
   - s
 dependencies: []
@@ -56,4 +56,16 @@ PK-542:W11 (2026-12-31 11:57, dima): how a skill works as a product should come 
 PK-542:W12 (2026-12-31 11:57, dima): new skills are your weak part, I agree: they are for us to create together. The skills we already have you can freely improve yourself.
 
 PK-542:W13 (2026-12-31 11:57, dima): on turning one failure into a rule for everything: how to protect against it? ❓
+
+PK-542:W14 (2026-12-31 12:11, dima): I didn't expect you to make skills actually better. What I want in the first place is that you at least maintain them.
+
+PK-542:W15 (2026-12-31 12:11, dima): the biggest problem now: I don't groom skills at all, so they are parked and go stale. Software rots with time: if a file isn't touched, it's only a matter of time until it goes stale.
+
+PK-542:W16 (2026-12-31 12:11, dima): so maintain and groom our files as our system evolves: resolve conflicts and duplications, stale data, missing pointers, broken stuff in skills and the like. At least start with this.
+
+PK-542:W17 (2026-12-31 12:11, dima): improving skills functionally is what I told you in the inbox: product questions about skills go with me. Making a skill better means sharpening what it does as a function, and that part we improve together. You can propose improvements, I would approve them and I encourage this.
+
+PK-542:W18 (2026-12-31 12:11, dima, on «give each rule a reason and a date»): how to have it? Place small meta comments in the skills and memories? ❓
+
+answer, 12:1x: no comments, cc strips block html comments from CLAUDE.md files (docs, memory.md); a short reason and date in the line, only on a rule that can expire (the test was on outdated notes). 104 of 697 rule lines carry a date
 <!-- SECTION:NOTES:END -->
