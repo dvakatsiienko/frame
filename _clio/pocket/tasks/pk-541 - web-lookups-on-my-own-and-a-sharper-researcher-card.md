@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T09:23:44Z'
+updated_date: '2026-12-31T09:31:39Z'
 field_updated_at:
-  content: '2026-12-31T09:23:44.996Z'
+  content: '2026-12-31T09:31:39.610Z'
 labels:
   - m
 dependencies: []
@@ -144,4 +144,16 @@ PK-541:W31 (2026-12-31 11:22, dima): last time you delegated a research to Duet 
 PK-541:W32 (2026-12-31 11:22, dima): to find out if our research system is doing well, I think it's also worth analyzing the research history, searching the subagents' thread history if possible: how were they doing? Is it possible to analyze this? ❓ It would show useful data about their activity, to see what is off, or if all is ok.
 
 correction to W23, his «and search» restored: take our current researcher card's instructions and search outside: are they decent enough for a top-tier researcher? ❓
+
+PK-541:W33 (2026-12-31 11:31, dima, on the 238 runs over our own files): then maybe add another research vector: which subagent card are we missing currently? We have quite a lot and I think they cover most of our needs, but maybe we miss an essential one that would fill the gap. ❓
+
+PK-541:W34 (2026-12-31 11:31, dima): for example a card for researching something locally, because the researcher card is sharpened for external research. I think this is the missing piece. How do you think? ❓
+
+PK-541:W35 (2026-12-31 11:31, dima, on the diminishing returns): this is not necessarily a bad part: it's natural and essential, diminishing returns are unavoidable, simply because of how data lookup and acquiring knowledge and understanding work. Still, I'm interested in how to optimize this part. ❓
+
+PK-541:W36 (2026-12-31 11:31, dima, on how it decides to stop): a good stop point is also a good point to research. Is ours good? What would be better? ❓
+
+PK-541:W37 (2026-12-31 11:31, dima, on the model and effort): I think Opus 5.6 is best and medium is fine, but a test, a probe, a comparison, an external verification won't hurt.
+
+PK-541:W38 (2026-12-31 11:31, dima): start crow.
 <!-- SECTION:NOTES:END -->
