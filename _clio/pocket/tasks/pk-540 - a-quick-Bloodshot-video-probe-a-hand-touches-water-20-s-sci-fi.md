@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T10:27:57Z'
+updated_date: '2026-12-31T10:35:49Z'
 field_updated_at:
-  content: '2026-12-31T10:27:57.644Z'
+  content: '2026-12-31T10:35:49.797Z'
 labels:
   - s
 dependencies: []
@@ -58,4 +58,6 @@ PK-540:W8 (2026-12-31 12:19, dima): take this hand as the hand reference. (his p
 PK-540:W9 (2026-12-31 12:22, dima): i like both the white station and the lone gate.
 
 PK-540:W10 (2026-12-31 12:22, dima): take my picture as a reference of the setting for the scene: not a copy, only the overall look; combine it with your ideas and shape a best of all I liked. (the picture: ~/.local/share/art/water-touch/setting-reference.jpg)
+
+31 Dec 12:36 (clio): both stills of The Bright Gate, ~/.local/share/art/water-touch/both.png. Blender scene from nothing 12:24 to 12:30, 5 drafts of about 13 s; full HD 98 s on 4 cpu threads, 9.6 s on the graphics card (render alone, 128 samples). Bloodshot port 12:31 to 12:36, same shapes and sky exported from Blender, builds 7 s; full HD 6.6 s at 128 samples, 12.7 s at 256 (whole command); noise not matched. found: Bloodshot's camera_visible false also hides a thing seen through water; its film look greys the whites
 <!-- SECTION:NOTES:END -->
