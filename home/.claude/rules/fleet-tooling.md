@@ -21,6 +21,11 @@
 - **jq** — prefer it for JSON parsing, filtering, and transformation
 - **a page your fetch can't read → `bun run --cwd ~/frame web-bot-blocked:fetch <url>`** — a MediaWiki page goes through the wiki's free api, `--index <wiki host>` lists every article; anything else through firecrawl, the escape hatch for bot-blocked sites (1 credit a page, 1,000 free a month, key `op://dev/firecrawl-golden/credential`); reddit, which firecrawl refuses, goes through `~/frame/script/op-run.sh parallel-cli extract <url>` (post bodies only); a docs site that serves `llms.txt` is read directly, never crawled
   - a source a reply names or quotes is opened first, never quoted from a search snippet; «couldn't open» is said only after `WebFetch` and this door both failed
+- **quick web lookups are every session's own habit** (dima, 2026-12-31, trial until 14 Jan): one to three short `WebSearch` queries, the exact error or feature name with the tool's, before acting:
+  - before building on someone else's tool: its known flaws and open issues first
+  - at the second failed try at the same thing
+  - before saying what an outside tool can do, costs or has in a version
+  - a full research goes through `x:research`; the `researcher` card is its Opus reader
 - **code examples across public github → `grep-mcp` first** (regex over ~1M repos, deferred, ~0 resident cost); `gh search code` only for one known repo — no cli exists for grep.app
 - **rg** (ripgrep, `brew "ripgrep"`) — the regex search over files
 - **yq** — yaml/toml read-write (`settings.toml`, lefthook)
