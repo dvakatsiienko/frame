@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T10:35:49Z'
+updated_date: '2026-12-31T10:50:24Z'
 field_updated_at:
-  content: '2026-12-31T10:35:49.797Z'
+  content: '2026-12-31T10:50:24.030Z'
 labels:
   - s
 dependencies: []
@@ -60,4 +60,18 @@ PK-540:W9 (2026-12-31 12:22, dima): i like both the white station and the lone g
 PK-540:W10 (2026-12-31 12:22, dima): take my picture as a reference of the setting for the scene: not a copy, only the overall look; combine it with your ideas and shape a best of all I liked. (the picture: ~/.local/share/art/water-touch/setting-reference.jpg)
 
 31 Dec 12:36 (clio): both stills of The Bright Gate, ~/.local/share/art/water-touch/both.png. Blender scene from nothing 12:24 to 12:30, 5 drafts of about 13 s; full HD 98 s on 4 cpu threads, 9.6 s on the graphics card (render alone, 128 samples). Bloodshot port 12:31 to 12:36, same shapes and sky exported from Blender, builds 7 s; full HD 6.6 s at 128 samples, 12.7 s at 256 (whole command); noise not matched. found: Bloodshot's camera_visible false also hides a thing seen through water; its film look greys the whites
+
+PK-540:W11 (2026-12-31 12:45, dima): here are more hand photos. (~/.local/share/art/water-touch/hand-reference-2.jpeg)
+
+PK-540:W12 (2026-12-31 12:45, dima): remove the moon, it's not needed; slightly more details in the background.
+
+PK-540:W13 (2026-12-31 12:45, dima): make the water surface look more like water.
+
+PK-540:W14 (2026-12-31 12:45, dima): make the hand more detailed, less glossy and fake.
+
+PK-540:W15 (2026-12-31 12:45, dima): and ok, go make it live via Blender.
+
+PK-540:W16 (2026-12-31 12:47, dima): after all of this, how do you think, do we need a skill for making videos? We have something for b-rolls, but I think that's different? ❓
+
+PK-540:W17 (2026-12-31 12:47, dima): I have that app that hides the macOS live activities, remind me its name. I want its menu bar icon gone. (Disbar; it was closed, opened 12:49, the icon is gone)
 <!-- SECTION:NOTES:END -->
