@@ -91,14 +91,18 @@ func decrypt(tree string) error {
 			return &Fail{Refused: true, Msg: path + " differs from its index blob — not touching it",
 				Next: "git -c filter.git-crypt.clean=cat diff -- " + path}
 		}
+	}
+	if len(still) == 0 {
+		return nil
+	}
+	for _, path := range still {
 		if err := os.Remove(filepath.Join(tree, path)); err != nil {
 			return err
 		}
-		if _, err := mustGitIn(tree, "checkout", "checkout", "--", path); err != nil {
-			return err
-		}
 	}
-	return nil
+	// one checkout for them all: one per file took 40 s once clio's notes joined the set
+	_, err = mustGitIn(tree, "checkout", append([]string{"checkout", "--"}, still...)...)
+	return err
 }
 
 func assertUnlocked(tree string) error {
@@ -107,7 +111,7 @@ func assertUnlocked(tree string) error {
 		return err
 	}
 	if len(locked) > 0 {
-		return &Fail{Refused: true, Msg: fmt.Sprintf("git-crypt files hold ciphertext here (%s) — any add dies on the clean filter", strings.Join(locked, ", ")),
+		return &Fail{Refused: true, Msg: fmt.Sprintf("git-crypt files hold ciphertext here (%s) — any add dies on the clean filter", firstNames(locked)),
 			Next: "x lane unlock"}
 	}
 	return nil
@@ -142,4 +146,11 @@ func startsWithMagic(path string) bool {
 	head := make([]byte, len(cryptMagic))
 	n, _ := file.Read(head)
 	return bytes.Equal(head[:n], cryptMagic)
+}
+
+func firstNames(paths []string) string {
+	if len(paths) <= 3 {
+		return strings.Join(paths, ", ")
+	}
+	return fmt.Sprintf("%s and %d more", strings.Join(paths[:3], ", "), len(paths)-3)
 }

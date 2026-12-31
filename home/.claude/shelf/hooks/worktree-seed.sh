@@ -41,9 +41,11 @@ if [ -f "$key" ] && [ ! -d "$(git -C "$wt" rev-parse --git-dir)/git-crypt" ]; th
     GIT_CONFIG_KEY_1=filter.git-crypt.required GIT_CONFIG_VALUE_1=false git-crypt unlock "$key") >/dev/null 2>&1 \
     || echo "git-crypt unlock failed in $wt — commits will die on the clean filter"
   # the unlock installs the key but git sees the ciphertext files as unchanged and never
-  # re-smudges them — a remove + checkout per encrypted path decrypts them for real
-  (cd "$wt" && git ls-files | git check-attr --stdin filter | awk -F': ' '$3=="git-crypt"{print $1}' \
-    | while read -r f; do rm -f "$f" && git checkout -- "$f"; done) >/dev/null 2>&1
+  # re-smudges them: a remove and one checkout of them all decrypts them for real (one checkout per file took 40 s, 2026-12-31)
+  (cd "$wt" && git ls-files -z | git check-attr --stdin -z filter \
+    | perl -0ne 'chomp; push @f, $_; if (@f == 3) { print "$f[0]\0" if $f[2] eq "git-crypt"; @f = () }' >"$wt/.git-crypt-paths" \
+    && xargs -0 rm -f <"$wt/.git-crypt-paths" && git checkout --pathspec-from-file="$wt/.git-crypt-paths" --pathspec-file-nul -- ) >/dev/null 2>&1
+  rm -f "$wt/.git-crypt-paths"
 fi
 # a cc mod's `.claude-plugin/types` is generated and gitignored, so a fresh tree has none and
 # every type read in it fails (~30 reads lost on one retro, FRM-337): copy the main checkout's

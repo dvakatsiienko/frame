@@ -140,18 +140,29 @@ function readFileMoves(idle: string[]) {
     .filter((file) => file.moves.length);
 }
 
-// the day each line was last written; an uncommitted line counts as today
+// the day each line was last written; an uncommitted line counts as today. it blames HEAD, for git reads a git-crypt file's working copy as
+// ciphertext, and a line on disk takes the day of the same text there
 function readSetDays(file: string) {
-  return execFileSync('git', [ 'blame', '--line-porcelain', '--', file ], {
-    cwd:       root,
-    encoding:  'utf8',
-    maxBuffer: 1 << 26,
-  })
+  const days = new Map<string, string>();
+  let day = '';
+
+  for (const line of execFileSync(
+    'git',
+    [ 'blame', '--line-porcelain', 'HEAD', '--', file ],
+    {
+      cwd:       root,
+      encoding:  'utf8',
+      maxBuffer: 1 << 26,
+      stdio:     [ 'ignore', 'pipe', 'ignore' ],
+    },
+  ).split('\n'))
+    if (line.startsWith('author-time '))
+      day = new Date(Number(line.slice(12)) * 1000).toLocaleDateString('sv');
+    else if (line.startsWith('\t')) days.set(line.slice(1), day);
+
+  return readFileSync(path.join(root, file), 'utf8')
     .split('\n')
-    .filter((line) => line.startsWith('author-time '))
-    .map((line) =>
-      new Date(Number(line.slice(12)) * 1000).toLocaleDateString('sv'),
-    );
+    .map((line) => days.get(line) ?? today);
 }
 
 function readCommentMoves(idle: string[]) {
