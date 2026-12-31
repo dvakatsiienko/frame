@@ -34,9 +34,9 @@ Answered 2026-12-22T06:02:52Z
 <!-- AC:BEGIN -->
 - [ ] #1 f302 speak's next lane: speed first, then the word lit in the app; its spec, then his yes, FRM-282 — with: dima
 - [ ] #2 f304 the 24/7 line on his CV: shape its words together, BYT-36, when he is fresh — with: dima
-- [ ] #3 f325 the big monitor under AFK: dark, then as bright as before, read by my watch — waits for: his AFK — parked: 2026-12-30
-- [ ] #4 f326 Speak: where a word stands in Chrome, Obsidian, Linear, read only (FRM-282) — waits for: his AFK — parked: 2026-12-30
-- [ ] #5 f327 the lid closed a night, monitor dark: arm the beat log, read its gaps (PK-539:W94) — waits for: his AFK — parked: 2026-12-30
+- [ ] #3 f325 the big monitor under AFK: dark, then as bright as before, read by my watch — waits for: his AFK — parked: 2026-12-31
+- [ ] #4 f326 Speak: where a word stands in Chrome, Obsidian, Linear, read only (FRM-282) — waits for: his AFK — parked: 2026-12-31
+- [ ] #5 f327 the lid closed a night, monitor dark: read the beat log (PK-539:W94) — waits for: his AFK — parked: 2026-12-31
 - [ ] #6 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
 <!-- AC:END -->
 

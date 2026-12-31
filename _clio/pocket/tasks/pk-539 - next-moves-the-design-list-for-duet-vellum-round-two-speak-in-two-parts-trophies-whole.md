@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-30T13:55:39Z'
-updated_date: '2026-12-30T16:17:53Z'
+updated_date: '2026-12-31T09:21:37Z'
 field_updated_at:
-  content: '2026-12-30T16:17:53.655Z'
+  content: '2026-12-31T09:21:37.504Z'
 labels:
   - s
 dependencies: []
@@ -218,4 +218,6 @@ PK-539:W79 (2026-12-30 17:22, dima): I often ask about a graceful finish. In the
 PK-539:W80 (2026-12-30 17:22, dima): I find myself repeating this part too. How do we have a global memory line for you, so you always prefer this strategy? ❓ It applies always: when I ask you to wind down, or when I leave you overnight in your autopilot mode. ❓
 
 PK-539:W81 (2026-12-30 17:22, dima): I feel that you often skip my questions. I asked in orbit a lot about why the auto cleaning parts are skipped, because I thought we have all the tools to keep stuff cleaned up, but I don't see your answers. Why do you skip my questions? ❓
+
+closes when: the week of 4 January is planned and his yes is said
 <!-- SECTION:NOTES:END -->
