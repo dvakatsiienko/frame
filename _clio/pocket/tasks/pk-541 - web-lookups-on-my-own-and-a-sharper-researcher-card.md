@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T10:05:42Z'
+updated_date: '2026-12-31T10:14:54Z'
 field_updated_at:
-  content: '2026-12-31T10:05:42.371Z'
+  content: '2026-12-31T10:14:54.994Z'
 labels:
   - m
 dependencies: []
@@ -212,4 +212,6 @@ PK-541:W62 (2026-12-31 12:02, dima): lorehunter: the name is settled; what's lef
 PK-541:W63 (2026-12-31 12:04, dima, o1 steer): ensure the description is very sharp, so you never mix up researcher for the web and lorehunter.
 
 PK-541:W64 (2026-12-31 12:05, dima, on lorehunter's ten rules): ✓
+
+PK-541:W65 (2026-12-31 12:14, dima, on lorehunter's two thinner places): how to sharpen this part? ❓
 <!-- SECTION:NOTES:END -->
