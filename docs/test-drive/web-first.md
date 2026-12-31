@@ -18,5 +18,14 @@ the baseline: clio's main threads, 30 days to 31 Dec, 139 searches and 30 page r
 ## rounds
 - 2026-12-31 11:31 · clio, how a research agent should stop · 3 searches, 3 pages opened · changed the advice: a stop on useless results in place of a token number
 - 2026-12-31 11:45 · clio, can an agent improve its own skills · 2 searches, 3 abstracts opened · changed the answer: from «yes, small fixes alone» to «yes, and an edit that changes behaviour is tested by a run»
+- 2026-12-31 12:14 · clio, how to find every case in long files · 1 search · changed the advice: lorehunter's several passes
+- 2026-12-31 12:15 to 12:19 · clio, the clip's hand and scene · 3 searches · changed nothing sure: no free licence-clean hand found, a scene idea dropped as common
+- 2026-12-31 12:47 · clio, a skill for videos · 1 search · changed nothing: a page in our art skill stayed the answer
+- 2026-12-31 12:48 · clio, the app that hides live activities · 1 search · changed nothing: the app was found on this Mac
+- 2026-12-31 12:56, 13:03 · clio, a casual bio · 2 searches · changed nothing: general advice only
+- 2026-12-31 13:02 · clio, a living hand in the clip · 3 searches · changed the plan: his own hand on video, its movement copied
+- 2026-12-31 13:11, 13:19 · clio, a private repo and git-crypt's costs · 2 searches · changed nothing: our own ticket and a timed copy answered
+- 2026-12-31 13:19 · clio, a new vercel.app address · 1 search · changed nothing: the docs didn't say, one call to vercel proved it
+- 2026-12-31 13:24 · clio, LinkedIn's Featured link · 1 search · changed the answer: LinkedIn's help names no way to edit the address, so a new link
 
 ## verdict
