@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T10:50:24Z'
+updated_date: '2026-12-31T10:57:02Z'
 field_updated_at:
-  content: '2026-12-31T10:50:24.030Z'
+  content: '2026-12-31T10:57:02.285Z'
 labels:
   - s
 dependencies: []
@@ -74,4 +74,6 @@ PK-540:W15 (2026-12-31 12:45, dima): and ok, go make it live via Blender.
 PK-540:W16 (2026-12-31 12:47, dima): after all of this, how do you think, do we need a skill for making videos? We have something for b-rolls, but I think that's different? ❓
 
 PK-540:W17 (2026-12-31 12:47, dima): I have that app that hides the macOS live activities, remind me its name. I want its menu bar icon gone. (Disbar; it was closed, opened 12:49, the icon is gone)
+
+PK-540:W18 (2026-12-31 12:55, dima, o4 steer): the art skill's description should tell that it also helps create videos, so you call it correctly when I ask for a video?
 <!-- SECTION:NOTES:END -->
