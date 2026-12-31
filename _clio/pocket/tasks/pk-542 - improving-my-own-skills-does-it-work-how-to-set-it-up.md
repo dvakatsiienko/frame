@@ -4,9 +4,9 @@ title: 'improving my own skills: does it work, how to set it up'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:45Z'
-updated_date: '2026-12-31T10:12:23Z'
+updated_date: '2026-12-31T10:13:47Z'
 field_updated_at:
-  content: '2026-12-31T10:12:23.693Z'
+  content: '2026-12-31T10:13:47.522Z'
 labels:
   - s
 dependencies: []
@@ -70,4 +70,6 @@ PK-542:W18 (2026-12-31 12:11, dima, on «give each rule a reason and a date»): 
 answer, 12:1x: no comments, cc strips block html comments from CLAUDE.md files (docs, memory.md); a short reason and date in the line, only on a rule that can expire (the test was on outdated notes). 104 of 697 rule lines carry a date
 
 PK-542:W19 (2026-12-31 12:12, dima, on unused skills): we delete skills from time to time. Currently we have nearly no dead weight skills, just rarely used ones.
+
+PK-542:W20 (2026-12-31 12:13, dima, on a few plain words in the rule, only where it can expire): let's try.
 <!-- SECTION:NOTES:END -->
