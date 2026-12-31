@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-30T16:17:36Z'
+updated_date: '2026-12-31T10:59:00Z'
 field_updated_at:
-  content: '2026-12-30T16:17:36.146Z'
+  content: '2026-12-31T10:59:00.899Z'
 labels:
   - s
   - clio-main
@@ -37,7 +37,8 @@ Answered 2026-12-22T06:02:52Z
 - [ ] #3 f325 the big monitor under AFK: dark, then as bright as before, read by my watch — waits for: his AFK — parked: 2026-12-31
 - [ ] #4 f326 Speak: where a word stands in Chrome, Obsidian, Linear, read only (FRM-282) — waits for: his AFK — parked: 2026-12-31
 - [ ] #5 f327 the lid closed a night, monitor dark: read the beat log (PK-539:W94) — waits for: his AFK — parked: 2026-12-31
-- [ ] #6 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
+- [ ] #6 f328 bytes: the small-updates pr is red, atelier's lint, 3 warnings; fix at the evergreen turn — parked: 2026-12-31
+- [ ] #7 f323 📅 herdr: look at the whole of it again with him, is it worth its cost — on: 2027-02-26
 <!-- AC:END -->
 
 ## Implementation Notes

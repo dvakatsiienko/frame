@@ -76,4 +76,12 @@ PK-540:W16 (2026-12-31 12:47, dima): after all of this, how do you think, do we 
 PK-540:W17 (2026-12-31 12:47, dima): I have that app that hides the macOS live activities, remind me its name. I want its menu bar icon gone. (Disbar; it was closed, opened 12:49, the icon is gone)
 
 PK-540:W18 (2026-12-31 12:55, dima, o4 steer): the art skill's description should tell that it also helps create videos, so you call it correctly when I ask for a video?
+
+PK-540:W19 (2026-12-31 13:02, dima, on the rough clip): the scene is ok, the water is ok. The ripples are off, barely noticeable: the water itself should be calmer, so the ripples are more visible.
+
+PK-540:W20 (2026-12-31 13:02, dima): the hand is the most off here. It is very bare and looks artificial.
+
+PK-540:W21 (2026-12-31 13:02, dima): the hand's movement is the worst part, it is like a prosthesis. Can you make it more alive, like a real hand? ❓
+
+PK-540:W22 (2026-12-31 13:05, dima): render the new video in the background, and let's go on with the planning.
 <!-- SECTION:NOTES:END -->
