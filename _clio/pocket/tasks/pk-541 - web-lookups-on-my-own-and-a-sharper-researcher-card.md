@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T09:31:39Z'
+updated_date: '2026-12-31T09:32:27Z'
 field_updated_at:
-  content: '2026-12-31T09:31:39.610Z'
+  content: '2026-12-31T09:32:27.705Z'
 labels:
   - m
 dependencies: []
@@ -156,4 +156,8 @@ PK-541:W36 (2026-12-31 11:31, dima, on how it decides to stop): a good stop poin
 PK-541:W37 (2026-12-31 11:31, dima, on the model and effort): I think Opus 5.6 is best and medium is fine, but a test, a probe, a comparison, an external verification won't hurt.
 
 PK-541:W38 (2026-12-31 11:31, dima): start crow.
+
+PK-541:W39 (2026-12-31 11:31, dima, o1 steer): not a blind stop at 175k: I'm not sure about it, I put that number randomly. I want a good number that really works, or no number at all, since researchers judge on their own, as you told me. Can you ask the researcher yourself how he judges the stop point? ❓
+
+PK-541:W40 (2026-12-31 11:32, dima): the research lanes are fine. The free lanes should start nearly every time: they are free, so why not have them?
 <!-- SECTION:NOTES:END -->
