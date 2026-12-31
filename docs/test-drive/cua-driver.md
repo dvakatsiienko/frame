@@ -32,5 +32,6 @@ Ticket: FRM-667
 - 2026-12-28 14:15 · clio, the answer to that first message · Duet asked for his Allow, the second test message a minute later closed the card, the pong was lost; asked again, it came 14:27 · 🟢 the round trip works, my slip not the tool: no new message to Duet while a card waits
 - 2026-12-29 12:23 · clio, Windscribe's settings while dima used it · a Qt window with no tree, clicks by pixel; he switched back to the main screen between two of my clicks and one landed on the firewall switch, his internet was off 12:25 to 12:28 · 🔴 my slip: a pixel click needs a fresh shot checked before each one, and his hands off that window
 - 2026-12-31 · the kill rule read · not met: no macOS question, no message lost or doubled by the tool, his focus kept; the 29 Dec wrong click was a slip of clio's · the trial runs to its end
+- 2026-12-31 17:26 · clio, a games job to Duet · the server was dead and its leftover socket stopped a new one; `cua.sh` clears it now, then sent whole, exit 0 · 🟡 one retry
 
 ## verdict
