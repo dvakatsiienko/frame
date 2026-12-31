@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T09:23:45Z'
+updated_date: '2026-12-31T09:59:49Z'
 field_updated_at:
-  content: '2026-12-31T09:23:45.068Z'
+  content: '2026-12-31T09:59:49.051Z'
 labels:
   - s
 dependencies: []
@@ -42,4 +42,8 @@ raw drop (2026-12-31 inbox, dima): - i want high video quality, high video creat
 closes when: he has watched the clip and said keep or drop on Bloodshot
 
 the measure: minutes and cost per take are logged, first frame and each redo, since he asked for high iteration speed and low cost
+
+PK-540:W5 (2026-12-31 11:57, dima, o9 steer): the video goes after the previous part is solved, once the researches are settled? ❓
+
+PK-540:W6 (2026-12-31 11:58, dima): research Bloodshot as well, so you already know how to use it properly, and look for alternatives: other tools that perform no worse than Bloodshot, or better.
 <!-- SECTION:NOTES:END -->

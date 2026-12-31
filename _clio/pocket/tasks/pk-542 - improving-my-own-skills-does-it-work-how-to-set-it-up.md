@@ -4,9 +4,9 @@ title: 'improving my own skills: does it work, how to set it up'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:45Z'
-updated_date: '2026-12-31T09:21:06Z'
+updated_date: '2026-12-31T09:59:49Z'
 field_updated_at:
-  content: '2026-12-31T09:21:06.305Z'
+  content: '2026-12-31T09:59:49.201Z'
 labels:
   - s
 dependencies: []
@@ -44,4 +44,16 @@ raw drop (2026-12-31 inbox, dima): 1. are agents capable to improve their skills
 raw drop (2026-12-31 inbox, dima): 2. target models: opus 5.6 family and newest ones.
 
 closes when: the research is told and he has said yes or no to the rule
+
+PK-542:W8 (2026-12-31 11:57, dima, o8 steer): a rule clash? I have a rule that doesn't really allow you to edit your own memory right away. Will it clash? ❓
+
+PK-542:W9 (2026-12-31 11:57, dima, o8 steer): in any case, ensure there are no clashes and you are not confused about editing your skills: groom the memories so they tell you that skill editing is allowed and encouraged, by all the actions I wrote before in the inbox: groom, fix and the rest.
+
+PK-542:W10 (2026-12-31 11:57, dima): on the 21 self-improved skills: my plan is to let you iterate on the skills and improve yourself, fix and groom the old ones, because our habits and the way I run the fleet change, and I can't keep up with the pace: we have a lot of stuff and I don't have the time and capacity to take care of everything. That's why I want you to groom your skills yourself.
+
+PK-542:W11 (2026-12-31 11:57, dima): how a skill works as a product should come to me, so we decide it together: it changes your behavior, and I don't want you to create new behaviors yourself. The guard lockout fleet story is an example of how you can drive yourself into trouble.
+
+PK-542:W12 (2026-12-31 11:57, dima): new skills are your weak part, I agree: they are for us to create together. The skills we already have you can freely improve yourself.
+
+PK-542:W13 (2026-12-31 11:57, dima): on turning one failure into a rule for everything: how to protect against it? ❓
 <!-- SECTION:NOTES:END -->

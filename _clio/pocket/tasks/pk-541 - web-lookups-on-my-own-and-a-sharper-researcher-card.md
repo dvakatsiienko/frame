@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T09:46:48Z'
+updated_date: '2026-12-31T10:03:30Z'
 field_updated_at:
-  content: '2026-12-31T09:46:48.237Z'
+  content: '2026-12-31T10:03:30.645Z'
 labels:
   - m
 dependencies: []
@@ -190,4 +190,22 @@ PK-541:W52 (2026-12-31 11:45, dima): any thread would benefit from it, especiall
 PK-541:W53 (2026-12-31 11:45, dima): so this habit should be set somewhere in the global memories, so everyone does the searches. How do you think, how to have it in the best way? ❓
 
 left of the o3 tick: the automatic hint at the second failed try, a mod change, goes to the week of 4 January beside FRM-804
+
+PK-541:W54 (2026-12-31 11:57, dima, o7 steer): for this kind of card, how do you think, what description will it have? ❓
+
+PK-541:W55 (2026-12-31 11:57, dima, o7 steer): I think it's also worth doing a research on how to properly shape this card: what are the best practices for its instructions? ❓
+
+PK-541:W56 (2026-12-31 11:57, dima, o7 steer): and what is its model? I also think of Opus 5.6 on medium. ❓
+
+PK-541:W57 (2026-12-31 11:57, dima): on the automatic hint: what is a second failed try? ❓
+
+PK-541:W58 (2026-12-31 11:57, dima): on researcher-local: I like the clarity, but the name is long and boring. Are there interesting, pretty synonym names? ❓ Come up with something cool that fits into our fleet.
+
+PK-541:W59 (2026-12-31 11:57, dima): when I asked my questions in the inbox, I expected you to start research lanes to support your answers. Why did you skip them? ❓ I expect you to put quite a number of questions into the research lane, nearly all I asked today.
+
+PK-541:W60 (2026-12-31 11:57, dima): you already implemented some parts and we agreed on some, so go through the inbox, gather all my questions and ask the research lanes to research them; they return with new findings and we see what we have. How do you think? ❓
+
+PK-541:W61 (2026-12-31 12:01, dima, on the name lorehunter): ✓
+
+PK-541:W62 (2026-12-31 12:02, dima): lorehunter: the name is settled; what's left is the actual content of the card. How do we make its instructions very well defined? ❓
 <!-- SECTION:NOTES:END -->
