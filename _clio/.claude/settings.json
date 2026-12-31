@@ -166,7 +166,7 @@
           },
           {
             "type": "command",
-            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'bun /Users/dima/frame/_clio/script/prompt-groom.ts --standing'",
+            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'bun /Users/dima/frame/_clio/script/prompt-groom.ts --standing --hook'",
             "timeout": 5
           },
           {

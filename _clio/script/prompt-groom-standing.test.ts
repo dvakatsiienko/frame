@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { liftStanding, openStanding, tagStanding } from './prompt-groom.ts';
+import {
+  isHisQuestion,
+  liftStanding,
+  openStanding,
+  tagStanding,
+} from './prompt-groom.ts';
 
 describe('standing lines', () => {
   const groomed = () => {
@@ -105,5 +110,21 @@ describe('full wish ids in the groom checks', () => {
     );
     expect(liftStanding('2026-11-06', dir, 'PK-3:W1')).toEqual([ 'W1' ]);
     rmSync(dir, { recursive: true });
+  });
+});
+
+describe('the every-day line', () => {
+  const ask = (prompt: string) => isHisQuestion(JSON.stringify({ prompt }));
+
+  test('comes with a question of his, typed or dictated', () => {
+    expect(ask('does herdr do this?')).toBe(true);
+    expect(ask('is it flat question mark I think so')).toBe(true);
+  });
+
+  test('stays out of a plain steer and of a woken turn', () => {
+    expect(ask('trash them')).toBe(false);
+    expect(ask('<task-notification>done?</task-notification>')).toBe(false);
+    expect(ask('<cross-session-message from="x">ok?')).toBe(false);
+    expect(isHisQuestion('')).toBe(false);
   });
 });

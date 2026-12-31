@@ -29,7 +29,7 @@ Ticket: FRM-407
 - the patience budget (5 dead ends, borrowed from `ux-testers`, run #6 of `refresh-crew-coordinator`) — every goal — the action and dead-end count where it gave up, compared across the 3 runs
 
 ## day 0
-- the users and the docs: `docs/research/blind-usability-agents.md` (UXAgent, AgentA/B, AMUSER, PerceptUI, Loop11; agent-browser's `dogfood` skill, `--action-policy`, `--allowed-domains`; the cc hook input's `agent_type`) — read 2026-10-21
+- the users and the docs: the research of 21 Oct, gone since 31 Dec, in git at bdd1c94a2 (UXAgent, AgentA/B, AMUSER, PerceptUI, Loop11; agent-browser's `dogfood` skill, `--action-policy`, `--allowed-domains`; the cc hook input's `agent_type`) — read 2026-10-21
 
 ## rounds
 - 2026-10-21 · the blind door, first run: the card as a one-shot `claude -p --agent fresh-eyes` (haiku) tried `cat`, the Read tool, view-source, file://, `eval` · 5 of 5 refused by its frontmatter hook, the reason printed each time · the usual door had no fence at all · built here, no lane: card + `shelf/hooks/fresh-eyes-blind.ts` (11 tests) + `fresh-eyes-goal-check.ts` (3 tests, caught 2 real atelier labels; strict — a one-word label like «motion» counts). agent-browser has no `--allowed-domains` / `--action-policy` in our version, so the hook is the whole fence
