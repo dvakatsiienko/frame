@@ -4,9 +4,9 @@ title: web lookups on my own, and a sharper researcher card
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:43Z'
-updated_date: '2026-12-31T10:03:30Z'
+updated_date: '2026-12-31T10:05:42Z'
 field_updated_at:
-  content: '2026-12-31T10:03:30.645Z'
+  content: '2026-12-31T10:05:42.371Z'
 labels:
   - m
 dependencies: []
@@ -208,4 +208,8 @@ PK-541:W60 (2026-12-31 11:57, dima): you already implemented some parts and we a
 PK-541:W61 (2026-12-31 12:01, dima, on the name lorehunter): ✓
 
 PK-541:W62 (2026-12-31 12:02, dima): lorehunter: the name is settled; what's left is the actual content of the card. How do we make its instructions very well defined? ❓
+
+PK-541:W63 (2026-12-31 12:04, dima, o1 steer): ensure the description is very sharp, so you never mix up researcher for the web and lorehunter.
+
+PK-541:W64 (2026-12-31 12:05, dima, on lorehunter's ten rules): ✓
 <!-- SECTION:NOTES:END -->
