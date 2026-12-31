@@ -32,7 +32,7 @@ his standing calls:
 - suggest a run when: about a month after a `bun lint` release that matters (first: 2027-01-20), oxfmt 1.0, or oxlint's plugin api leaving alpha
 
 1. **shape**: `clio:shape-recipe` step 0, the grill. done: his word on the round. (open)
-2. **research** — the brief from `bun run recipe:brief refresh-lint-format`; `bun run research:lanes <brief> <out>` + the `researcher` agent on the same brief, the local-file vectors to the researcher alone. done: every lane returned or marked failed. (script)
+2. **research** — the brief from `bun run recipe:brief refresh-lint-format`; `bun run research:lanes <brief> <out>` + the `researcher` agent on the same brief, the local-file vectors to `lorehunter` alone. done: every lane returned or marked failed. (script)
 3. **distill** — into the artifact below. done: read and touched, or named «unchanged». (open)
 4. **log** — the line in `log.md`. done: the line is there. (template)
 

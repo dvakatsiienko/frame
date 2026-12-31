@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: >-
-  Opus reader for a bounded research question answered from sources — docs, repos, release notes, papers, the web — returned as one written file or a short answer. Runs without the fleet's CLAUDE.md memory, so the brief carries everything it needs: the question, the vectors, the output shape and path. Not for code edits, repo changes, or anything that needs fleet rules or memory (that is helper or codie), and not for code review (that is wisphunter).
+  One bounded question answered from the web: docs, public repos, release notes, papers. The test against `lorehunter`: if deleting the internet would change the answer, it is researcher; if the answer is on this Mac (our transcripts, logs, notes, specs, git, our code), it is lorehunter; both halves is two cards. The brief carries everything: the question, the vectors, the output shape and path. Not for code edits (helper) or code review (wisphunter).
 model: opus
 effort: medium
 omitClaudeMd: true

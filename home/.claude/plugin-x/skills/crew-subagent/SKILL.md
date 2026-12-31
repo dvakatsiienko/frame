@@ -9,7 +9,7 @@ a subagent is disposable: it runs inside your session, dies with it, and dima ca
 
 ## when to delegate
 
-- **a chore goes to a card** (dima, 2026-10-04: «delegate more dumb work to sonnet»): `helper-lite` (Haiku 5.5) for reads, counts and spelled-out edits; `helper` (Sonnet 5.6) when an edit needs care; `researcher` (Opus 5.6) for a bounded question answered from sources; `wisphunter` (Opus 5.6) for every code review of a diff, never `researcher` or `helper`; `messhunter` (Opus 5.6) for a mess hunt's read of code with no diff; `retro` for finished transcripts; `scout` to locate code. every card and its model: `rules/fleet-identity.md` § the subagents
+- **a chore goes to a card** (dima, 2026-10-04: «delegate more dumb work to sonnet»): `helper-lite` (Haiku 5.5) for reads, counts and spelled-out edits; `helper` (Sonnet 5.6) when an edit needs care; `researcher` (Opus 5.6) for the web, `lorehunter` (Opus 5.6) for our own files; `wisphunter` (Opus 5.6) for every code review of a diff, never `researcher` or `helper`; `messhunter` (Opus 5.6) for a mess hunt's read of code with no diff; `retro` for finished transcripts; `scout` to locate code. every card and its model: `rules/fleet-identity.md` § the subagents
 - **a big read stays out of your context** — a read past ~200 lines of a transcript, a log or a json dump goes to `helper-lite`, a one-line lookup to a hand `jq`: only its short answer comes back, and its diff is read before anything lands
 
 ## how to spawn

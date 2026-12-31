@@ -21,12 +21,12 @@ ai are essentially free research tools).» dima, 2026-10-20: «i want to spawn o
     - on yes the asking session calls the skill by name with the question, which skips its self-judge; per-paper reads go to `helper-lite`; the answer lands as `papers.md` in the out dir and `## papers` in the log entry
   - **`advise-project-approach`** when a plan or a process is about to be chosen
 - **the brief says «answer in english»**: without it exa once answered in french
-- **the web lanes cannot read our files**: a vector over local files (logs, `last/` outputs, our docs) goes to the source lane alone, never to exa or parallel
+- **the web lanes cannot read our files**: a vector over local files goes to `lorehunter` alone
 - **docs reach**: one library question → `ctx7 docs`; a site's whole corpus → curl its `llms.txt` / `llms-full.txt`; a bot-blocked page → `bun run --cwd ~/frame web-bot-blocked:fetch <url>`
 - **the lanes disagree on purpose**: exa is broad and dated, parallel the most sceptical, the source lane the only one that reads code. the synthesis names where they split.
 - **one reply when all lanes land**, never lane by lane.
 - **prior art is offered unprompted** whenever a build, a feature or an approach is about to be chosen: «others solved this how, and where did it break?» as one fan-out round before the build (dima, 2026-09-30: «i want your prior art research suggestion always, whenever it matters»)
-- **an outside question (a tool, a model, how others do it) starts the free lanes, exa and parallel, unasked** (dima, 12-29); **our Opus readers are sized to it** (his tick, trial until 14 Jan): one for a small question, more only for a big choice; one `researcher`: our code.
+- **an outside question (a tool, a model, how others do it) starts the free lanes, exa and parallel, unasked** (dima, 12-29); **our Opus readers are sized to it** (his tick, trial until 14 Jan): one for a small question, more only for a big choice; a question on our own files: `lorehunter`.
 - a one-fact lookup is not research: exa `/answer` or WebSearch, not the full fan-out.
 
 ## per surface

@@ -30,7 +30,8 @@ product names here stay as written: "Claude Desktop",
 
 ## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format`
 - any member spawns one; any `Agent` call loads `x:crew-subagent` first. every card runs without fleet memory (`omitClaudeMd`) and lives in `home/.claude/agents/` (wishkeeper: `_clio/.claude/agents/`)
-- 🐝 **`researcher`** — opus 5.6: a bounded research question answered from sources into one file.
+- 🐝 **`researcher`** — opus 5.6: a bounded question answered from the web into one file.
+- 🐉 **`lorehunter`** — opus 5.6 medium: a question about our own past, from files and threads on this Mac.
 - 🐜 **`helper`** — sonnet 5.6 medium, `x:guide-code` preloaded: mechanical, fully specified jobs; several may run at once; loads the code guides its job's files need.
 - 🪶 **`helper-lite`** — haiku 5.5 medium: the cheap half of a job — reads (counts and lines out of big logs, transcripts and json; 5+ screenshots) and spelled-out edits, read-only unless the brief names files.
 - 🦡 **`retro`** — opus 5.6, read-only: matt's retro over finished transcripts, fixes to the agents' environment ranked by severity.

@@ -34,7 +34,7 @@ before the write: who needs it · what it costs resident · does it already exis
 - one instruction per line; the why goes in a block html comment **at column 0, after its list** (failure · why · outcome, ≤3 lines) — an indented comment loads whole; a doc opened with `Read` and a skill body keep their comments, so there the story goes to git or a research doc
 - a rule carries the one command that proves it, or is labelled an inference
 - no CAPS, no «ALWAYS», no enumerated cases (they hurt Fable 5)
-- no timestamps or lineage in prose, unless the date is the fact
+- no timestamps or lineage in prose, unless the date is the fact; a rule that can expire carries its end and its why in the line, never in a comment: «until 14 Jan, because we test it»
 - every add reads the whole file and grooms it: merge, cut what it outdates, name the cuts
 
 ## the mechanics that bite silently
