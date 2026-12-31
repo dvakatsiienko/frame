@@ -4,9 +4,9 @@ title: 'a quick Bloodshot video probe: a hand touches water, 20 s, sci-fi'
 status: open
 assignee: []
 created_date: '2026-12-31T09:20:42Z'
-updated_date: '2026-12-31T10:21:42Z'
+updated_date: '2026-12-31T10:27:57Z'
 field_updated_at:
-  content: '2026-12-31T10:21:42.534Z'
+  content: '2026-12-31T10:27:57.644Z'
 labels:
   - s
 dependencies: []
@@ -54,4 +54,8 @@ PK-540:W7 (2026-12-31 12:19, dima): i don't like old dark ships, anything else f
 PK-540:W8 (2026-12-31 12:19, dima): take this hand as the hand reference. (his photo: ~/.local/share/art/water-touch/hand-reference.jpeg)
 
 31 Dec 12:21 (clio): setup log. Bloodshot v0.1.1 + toolchain: 1 min in all, its example built in 24 s, one still 5.8 s; source in ~/.local/share/art/water-touch/bloodshot-src. MPFB installed in Blender 5.3.1; the hand stands posed there (hand_build.py, hand_pose.py, hand.blend, draft/sheet.png), a draft 2 s. left: tendons, knuckles, skin, nails after his photo, then his place (orbit o3), then a still in each tool
+
+PK-540:W9 (2026-12-31 12:22, dima): i like both the white station and the lone gate.
+
+PK-540:W10 (2026-12-31 12:22, dima): take my picture as a reference of the setting for the scene: not a copy, only the overall look; combine it with your ideas and shape a best of all I liked. (the picture: ~/.local/share/art/water-touch/setting-reference.jpg)
 <!-- SECTION:NOTES:END -->
