@@ -37,4 +37,6 @@ Ticket: FRM-667
 - 2027-01-01 15:56 · clio, four apps read, no screenshot · Herdr 0.03 s, 15 parts, 8 with a name: its own drawing stays unseen · Handy 0.07 s, its window closed, nothing to read · Linear 4.0 s, 13 parts: almost blind · Spotify 4.2 s, 790 parts, 381 KB: whole · 🟡 good for apps with real controls, blind in Herdr and Linear's first read
 - 2027-01-01 · extended to 18 Jan on dima's o4; next, his «how to make them test-driven»: a job with a pass line before each run: a demo clip of our own app (`start_recording`), Speak's settings checked while he works, an app moved to a screen only I see (`agent_display`)
 
+- 2027-01-01 16:10 · clio, a silent shot of Herdr's whole window as dima worked in it · 0.22 s, 1366 px wide, every word readable · ✅ the door for looking at native UI; the skill has its leaf now, `drive-desktop/references/cua.md`
+
 ## verdict

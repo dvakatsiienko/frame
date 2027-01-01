@@ -1,6 +1,6 @@
 ---
 name: drive-desktop
-description: Load BEFORE reading or operating a native mac app's window in any session — «agent-desktop», «click in the app», «type into Duet», «read the app's screen», «what does the window show», a game or the steamac vm window, Claude Duet, any app with no web page or cli. Not for a web page (that is drive-browser).
+description: Load BEFORE reading or operating a native mac app's window in any session — «agent-desktop», «click in the app», «type into Duet», «read the app's screen», «what does the window show», «check the Mac app's UI», «Cua Driver», a game or the steamac vm window, Claude Duet, any app with no web page or cli. Not for a web page (that is drive-browser).
 ---
 
 # drive-desktop — `agent-desktop` drives the mac's native apps
@@ -14,9 +14,10 @@ agent-desktop skills get platform   # what macos changes
 
 ## Cua Driver first, on trial
 
-every job tries Cua first and logs its round in `~/frame/docs/test-drive/cua-driver.md`; a job it can't do goes to `agent-desktop` below, the miss logged too.
+every job tries Cua first and logs its round in `~/frame/docs/test-drive/cua-driver.md`; a job it can't do goes to `agent-desktop` below, logged too.
 
-- `scripts/cua.sh <tool> '<json>'` starts its server when needed; `cua-driver list-tools`, `cua-driver describe <tool>` hold the how
+- it sees, presses, hovers, drags and records any Mac window behind his own: [references/cua.md](references/cua.md), read before any check of a native UI
+- `scripts/cua.sh <tool> '<json>'` starts its server when needed; the how: `cua-driver describe <tool>`
 - `list_windows` → `get_window_state` with `pid`, `window_id`, `"include_screenshot":false` and a `query` (a few lines back; a whole tree needs `"max_elements":2000`, else it stops at 250) → `click`, `type_text`, `set_value` with that read's `element_token`; one `session` name on every call
 - «unverifiable» is no failure: read the result back
 - a message into Duet: `scripts/duet-send-cua.py`, the text on stdin
@@ -39,7 +40,3 @@ every job tries Cua first and logs its round in `~/frame/docs/test-drive/cua-dri
 - the silent read of a window, no focus and no click: `screencapture -x -o -l <window number>`, the number from macos's window list (CGWindowListCopyWindowInfo); agent-desktop's `screenshot` takes `--window-id w-<n>` the same way, and fails for a window on another Space
 - accessibility is granted to the terminal it runs from (herdr today), Screen Recording too for a screenshot; a `PERM_DENIED` is his grant in System Settings › Privacy & Security, never a retry
 - a physical action (`hover`, `drag`, `double-click`) needs `--headed`, which takes focus: ask dima first, since it moves his screen; a point click with no ref stays headless as `mouse-click --window-id <id> --window-xy X,Y`, which refuses a click that opens a menu or dialog
-
-## the trial
-
-`~/frame/docs/test-drive/cua-driver.md`; the first A/B: [FRM-667](https://linear.app/x-com/issue/FRM-667).
