@@ -32,7 +32,7 @@ a trap is a trophy that costs him a replay or a long cleanup when nobody warned 
 - each trophy is held against every kind:
   - **no count** — the game never shows what is done or left (visit all, talk to all, cook all); signals: a guide says «note down» or «keep track», a rarity far below the story trophies
   - **missable** — a choice, a character or a place that closes
-  - **one save** — all of it in one playthrough, or only on a mode or difficulty picked at the start
+  - **one save** — all of it in one playthrough, or only in a mode picked at the start (difficulty, duo, order): that mode is run 1
   - **either-or** — one choice gives one of two trophies: a save before it
   - **last call** — the ending or a point of no return locks the cleanup
   - **buggy** — reports of not unlocking, with the order or the workaround that helps
@@ -40,8 +40,9 @@ a trap is a trophy that costs him a replay or a long cleanup when nobody warned 
   - **timed** — real days, a date, or a deadline inside the game
   - **late grind** — cheap along the way, long at the end
 - per trap: name, kind, when it closes, what he does from day one; two sources, else 🔎; no story spoilers; a no-count trap gets a tick list in his doc the same day
+- 📌 the scan ends on how many playthroughs the platinum needs and the setup that makes them the fewest, one if it can be; he hears it before run 1, a chill story run included [dima 2 Jan 2027: «i definitely don’t want to replay game 4 times if i can get platinum in 1. so at least warn me about such stuff»]
 - in a game in progress the closed traps come first, each with the way back, earned ones read from the tracker
-- where it lands: `trophies.md` § traps; 🚀 main, above the missables; the reply names every trap or says «no traps»; the game's `index.md` header gets `traps: <date>, <read> of <total>`, and `session.py check` names a seeded game without it; an older file's «🕵️ track from day one», «🕵️ track from the start» or «none found» line is the no-count kind alone, so its list is scanned again
+- where it lands: `trophies.md` § traps; 🚀 main, above the missables; the reply names every trap or says «no traps»; the game's `index.md` header gets `traps: <date>, <read> of <total>, <n> runs`, and `session.py check` names a seeded game without it; an older file's «🕵️ track from day one», «🕵️ track from the start» or «none found» line is the no-count kind alone, so its list is scanned again
 
 ## seed — before he presses start
 
