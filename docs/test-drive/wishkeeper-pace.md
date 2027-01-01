@@ -30,6 +30,7 @@ Ticket: none
 - 2026-12-29 02:41 · main, 00:18 to 02:37, the night's landings and news · 2.3 h covered, ~330k tokens · 0 high, 6 medium, 5 low, all six acted on, before dima woke
 - 2026-12-29 08:25 · main, 02:37 to 08:25, vellum's parts, the last spec, the handoff · 5.8 h by the clock, about 2.5 h of work, ~216k tokens · 0 high, 8 medium, 3 low, all eight acted on before dima woke
 - 2027-01-01 15:45 · main, 31 Dec 18:25 to 15:42, the CV, trophies' planning, Monday's plan · 21 h by the clock, a night in it, ~90k tokens in 1.7 min · 1 high, 3 medium, 1 low; the high real (the small fixes had no spec for Monday), found before dima, all acted on within the turn. the pace itself slipped: no read all day until he asked for a tail-free thread
+- 2027-01-01 16:05 · two at once, on dima's ask: 13:00 to 16:02 (~153k tokens), and the night with every memory edit (~107k) · 1 high, 9 medium, 6 low · the high real and his: the web-lookup review he was promised for the first boot had slipped; all ten acted on or asked
 
 ## verdict
 

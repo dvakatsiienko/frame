@@ -27,5 +27,8 @@ the baseline: clio's main threads, 30 days to 31 Dec, 139 searches and 30 page r
 - 2026-12-31 13:11, 13:19 · clio, a private repo and git-crypt's costs · 2 searches · changed nothing: our own ticket and a timed copy answered
 - 2026-12-31 13:19 · clio, a new vercel.app address · 1 search · changed nothing: the docs didn't say, one call to vercel proved it
 - 2026-12-31 13:24 · clio, LinkedIn's Featured link · 1 search · changed the answer: LinkedIn's help names no way to edit the address, so a new link
+- 2027-01-01 15:55 · clio, what Cua Driver can do · 1 search, then its own repo · changed the work: its makers ship a guide at our version, the skill points there now
+- 2027-01-01 · the review dima asked for (PK-541:W72), from this log alone: 5 of 12 lookups changed the answer, over the 1 in 4 bar. of the 7 that changed nothing, 3 were answered by this Mac or one test. the sharpening to try: our own files and one test first, the web for what lives outside
+- still owed before the verdict: 🐦‍⬛ crow reads a few of these rounds, and each names the work it saved (told to dima 31 Dec 21:34)
 
 ## verdict
