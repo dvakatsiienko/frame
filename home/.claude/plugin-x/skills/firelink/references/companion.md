@@ -1,6 +1,6 @@
 # the game companion — research, seed, finish, what next
 
-the procedures behind `SKILL.md` § 0. contents: research · judging sources · seed · finish · what next · a psn purchase · his standing style
+the procedures behind `SKILL.md` § 0. contents: research · judging sources · traps · seed · finish · what next · a psn purchase · his standing style
 
 ## research
 
@@ -8,9 +8,9 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 - owned, played, earned → the tracker only (`SKILL.md` § 1)
 - one fact → `WebSearch` standard, one confirming page through the fetch (`SKILL.md` § 2)
 - anything bigger (a state, a «why», a comparison, several games) → the `x:research` skill: exa + parallel through `bun run --cwd ~/frame research:lanes <brief> <out>`, plus a `researcher` card as the source lane on the primary pages; the brief carries his context (`taste.md`, `rigs/setup.md`), the synthesis is cc's; out dir `~/.local/share/research-lanes/games/<date>-<slug>/`
-- a game he might play: the brief asks by name for trophies the game gives no way to track (🕵️ below)
+- a game he might play: the brief asks for its traps, by the kinds in § traps
 - firecrawl caps at about 15 fetches a research
-- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least; its `engine:` and release date go in it and in the reply; a game he might play: the file and the reply carry a «🕵️ track from day one» line, or «none found»
+- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least; its `engine:` and release date go in it and in the reply; a game he might play: the file and the reply carry its traps (§ traps), or «no traps»
 - the reply: verdict, three to five reasons, the file named; read-aloud shape (`references/docs.md`), which wins over `x:research`'s «each fact with its number and a link»: numbers yes, links and dates no
 
 ## judging sources
@@ -22,7 +22,26 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 - 🏠 [dima 4 Oct 2026] every game named: the platform it was built for first and whether the others are ports, one line «🏠 native: ps4 → pc port», sourced or an inference, kept in its `index.md`; a strong signal, never a verdict
 - a «why hasn't X happened» answer ranks the reasons and marks each fact or inference
 - a number he will repeat (sales, a date, a version) gets one confirming page, else 🔎
-- 🕵️ a game he might play: scan the whole trophy list for one the game gives no way to track (visit all, talk to all, collect all with no counter); signals are a guide saying «note down» or «keep track», and a rarity far below the story trophies
+
+## traps — trophies that punish a late start
+
+a trap is a trophy that costs him a replay or a long cleanup when nobody warned him at the start. the word is his: «traps», «any traps?» [dima 2 Jan 2027: «on game seeding phase it is a must and very important not-to-miss for you»].
+
+- when: every seed, before its `status: queued` or `playing`; any new or in-progress game, on his ask
+- the whole list is read, trophy by trophy, until the number read equals the tracker's total (never launched → the psnprofiles list); then the guide's missable tags, its comments and one newer guide, since patches change what a trophy needs
+- each trophy is held against every kind:
+  - **no count** — the game never shows what is done or left (visit all, talk to all, cook all); signals: a guide says «note down» or «keep track», a rarity far below the story trophies
+  - **missable** — a choice, a character or a place that closes
+  - **one save** — all of it in one playthrough, or only on a mode or difficulty picked at the start
+  - **either-or** — one choice gives one of two trophies: a save before it
+  - **last call** — the ending or a point of no return locks the cleanup
+  - **buggy** — reports of not unlocking, with the order or the workaround that helps
+  - **online** — other players, servers or an event that may be gone
+  - **timed** — real days, a date, or a deadline inside the game
+  - **late grind** — cheap along the way, long at the end
+- per trap: name, kind, when it closes, what he does from day one; two sources, else 🔎; no story spoilers; a no-count trap gets a tick list in his doc the same day
+- in a game in progress the closed traps come first, each with the way back, earned ones read from the tracker
+- where it lands: `trophies.md` § traps; 🚀 main, above the missables; the reply names every trap or says «no traps»; the game's `index.md` header gets `traps: <date>, <read> of <total>`, and `session.py check` names a seeded game without it; an older file's «🕵️ track from day one», «🕵️ track from the start» or «none found» line is the no-count kind alone, so its list is scanned again
 
 ## seed — before he presses start
 
@@ -34,12 +53,12 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
   - grindy, tricky and time-gated trophies first in the route; natural-progression ones left to him, listed briefly
   - «chill» = no sweat, no needless replays; trophies are a side chore
   - L games: «smooth, not turned off»: cut friction, keep the economy and progression; qol and grind-skipping moves welcome, never early overpowered builds or free-crafting presets
-  - 🕵️ surprise trophies: flag each, warn him before he starts, a checklist from day one, named in 🚀 main and in the seed reply, or «none found» said plainly [dima 8 Nov 2026: «warn me upfront that some stuff have to be tracked right away»]
+  - 📌 the trap scan (§ traps) is part of every seed: a seed without its `traps:` line is not done [dima 8 Nov 2026: «warn me upfront that some stuff have to be tracked right away»]
 - steps:
   1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id); an `engine: <name> (<source>)` line under `status:` in `index.md`, «unknown» said plainly (dima, 14 Dec: «identify the engine for each game I'm interested in»); no folder → `<kb>/engines.md`
   2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns; no guide there → say so, never guess a url, and his paste (a .txt) is the fallback
   3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a, no tips, no cheats, no tools; L (sandbox, long): adds `platform.md` and one file per subject and a doc tab per topic
-  4. his doc: 🚀 main (run-shaped requirements and settings first, then «🕵️ track from the start», missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif
+  4. his doc: 🚀 main (run-shaped requirements and settings first, then the traps, missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif
   5. `status: queued` or `playing`, `queue.md` updated, the reply: his doc link and a short pre-start brief
 
 ## finish — nothing lost

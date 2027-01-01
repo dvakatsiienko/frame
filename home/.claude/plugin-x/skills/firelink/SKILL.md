@@ -25,7 +25,7 @@ the game he plays: `rg -l '^status: playing' <kb>/games/*/index.md`; a switch ed
    - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
    - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
    - re-read a file before patching; in `<kb>`, with P = `games/<slug>` plus the root files touched: `git add -- P && git commit -m '<game>: <what>' -- P && git push`; never `add -A`
-4. **seed on first research**: a game asked about with no folder gets `games/<slug>/index.md`; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4, `qa:` (the q&a tab's content id) on line 5 once he plays it; a folder never moves
+4. **seed on first research**: a game asked about with no folder gets `games/<slug>/index.md`; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4, `qa:` (the q&a tab's content id) on line 5 once he plays it; a folder never moves. 📌 no seed is done, and no «any traps?» answered, without the whole-list trap scan: `references/companion.md` § traps
 5. **the marks**, one leading every fact line: ✅ verified (a primary source or two agreeing, with source and date), ⚖️ conflict decided (both sides dated, `→ pick, why`, safe play first), 🔎 unverified or inference, 👁 his report
 6. **ask what he sees** for a gap
 7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private scripts, mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`

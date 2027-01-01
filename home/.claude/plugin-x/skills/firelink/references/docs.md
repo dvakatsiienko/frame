@@ -37,7 +37,7 @@ the doc changes only when what he reads changes; everything else stays in the fi
 - tab 1 = 🚀 main, his tab: the most essential compact info + his flowlog (✍🏼 notes and to-do list, never touched)
 - tab 2 = 📬 q&a
 - then one tab per topic (nms: 🧭 expedition, 🔥 refining, 🛸 your fleet, 💰 farming and trading, 🏡 base building, 🏆 trophies); a main section that grows becomes its own tab
-- 🏆 trophies (PSN) or 🏆 achievements (Steam); a checklist tab for a long surprise trophy (cloudpunk 🗺️ locations) at seed time
+- 🏆 trophies (PSN) or 🏆 achievements (Steam); a checklist tab for a long no-count trap (cloudpunk 🗺️ locations) at seed time
 - answered q&a moves to «📬 q&a stash» only on his yes
 - tab layout: `#` emoji title, `##` emoji sections each followed by `---`, `###` for sub-parts
 
