@@ -25,6 +25,7 @@
 
 ## blind spots, measured 1 Jan 2027
 
-- herdr and Linear name few controls, so a press there goes by pixels off a fresh shot; Spotify and Duet show all (790 parts, 4 s, 381 KB: always a `query`)
+- its server keeps the display on: `$C stop` at a job's end
+- herdr and Linear name few controls, so a press there goes by pixels off a fresh shot; Spotify and Duet show all (4 s, 381 KB: always a `query`)
 - a window closed to the menu bar (Handy) gives nothing until it is open
-- reading words out of a picture needs an extra 425 MB part with an AGPL model, frozen by its makers: not installed, we read the shot ourselves
+- it can't read words out of a picture (an extra part, not installed): read the shot yourself
