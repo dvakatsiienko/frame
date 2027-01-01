@@ -109,7 +109,7 @@ if (import.meta.main) {
     const changed = execFileSync(
       'git',
       [ '-C', frame, 'log', ...logWindow(since), '--name-only', '--format=' ],
-      { encoding: 'utf8' },
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     )
       .split('\n')
       .filter(Boolean);

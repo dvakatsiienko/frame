@@ -35,7 +35,7 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 2.3 **ten old tickets, the day's first siesta only**: `clio:lowtide` `references/false-open-hunt.md` § ten a day
 2.4 **the close net**: `x linear list --state "In Progress"`; step 1's close net section; a red ticket is closed now by `clio:pm` `references/closing.md`, or gets its `⏰ due:` line or its orbit ask this turn (`craft-fleet-flow` stage 8)
 2.5 **finished lanes end here**: every 🛼 glide whose items are all done, or whose last member stopped, gets orbit op `glide` act `end` with its id; a lane merged since the last siesta runs `x lane landed <ticket> --pr <n> --apply` (a quick lane drops `--pr`), the one decamp door, and so goes each quick lane's `verify-<sha>` tree whose sha is on origin/main (a sixth sense's probes are throwaway, its `[done]` names a kept one); a dirty one is an ⚠️ ask
-2.6 ⏭️ **the boards, frozen until vellum** (dima, 2026-12-10: «board redraw is frozen until we have velum»): no redraw, no phases line until FRM-614 lands
+2.6 **the boards**: a mapped area whose files changed since the last siesta gets its board redrawn in vellum (`clio:author-blueprint`)
 2.7 ⏭️ **the retros, paused** (dima, 2026-11-07): a filed one waits for `clio:boot`'s weekly card
 3. **5h window**, unless paused (`habit-ctx-load-balancing`); back on pace, each spec holding a pace-park line resumes: its codie gets one «resume» message, the line gets `resumed <HH:MM>`
 3.2 **ci reds**: step 1's tails section, its «🔴 ci» lines; a red gets one card line and a fix or an ask
