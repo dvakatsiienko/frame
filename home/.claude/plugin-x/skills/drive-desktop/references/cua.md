@@ -6,9 +6,12 @@
 
 ## look: a Mac app's window, checked by eye
 
-- a silent shot of any window, covered or not, in about 0.2 s: `$C list_windows '{"session":"s"}'` gives `pid` and `window_id`, then
-  `$C get_window_state '{"pid":P,"window_id":W,"max_elements":50,"session":"s"}' | jq -r .screenshot_png_b64 | base64 -d > shot.png`, and the file is read
-- it comes 1366 px wide from a wider window, so a detail under ~20 px is judged on `screencapture -x -o -l <window_id>`, which keeps every pixel
+- a silent shot of any window, covered or not, in about 0.2 s: `$C list_windows '{"session":"s"}'` gives `pid` and `window_id`, once a job, then
+  `$C get_window_state '{"pid":P,"window_id":W,"session":"s","include_accessibility_tree":false,"display_only":true,"max_image_dimension":0,"screenshot_out_file":"/abs/shot.png"}'`; a press needs a normal read first
+- that is every pixel; no `max_image_dimension` → 1366 px wide. `screencapture -x -o -l <window_id>` is the spare
+- write what the shot should show, then take it fresh, right before you judge or draw over it: his window changes by the minute
+- a shot holds his unsent words too: never act on them, never commit it raw
+- an app may keep its own theme whatever the Mac does (herdr: `appearance` in `settings.json`); the designer may open herdr's other one (dima, 2027-01-01 17:26)
 - works for what draws itself and shows no controls: herdr (15 parts in its tree, the whole window in the shot), Linear
 
 ## press: does the control do what it says

@@ -38,7 +38,8 @@ Ticket: FRM-667
 - 2027-01-01 · extended to 18 Jan on dima's o4; next, his «how to make them test-driven»: a job with a pass line before each run: a demo clip of our own app (`start_recording`), Speak's settings checked while he works, an app moved to a screen only I see (`agent_display`)
 
 - 2027-01-01 16:10 · clio, a silent shot of Herdr's whole window as dima worked in it · 0.22 s, 1366 px wide, every word readable · ✅ the door for looking at native UI; the skill has its leaf now, `drive-desktop/references/cua.md`
-- 2027-01-01 16:25 · clio, a job into the designer's own thread in Duet, its «Reply to task» field, dima at the window · sent whole, read back, his focus kept · ✅ · pending: the designer's own report, in studio's `designs/queue.md` § the log
+- 2027-01-01 16:25 · clio, a job into the designer's own thread in Duet, its «Reply to task» field, dima at the window · sent whole, read back, his focus kept · ✅
 - 2027-01-01 · wired on dima's word: every member (`crew-dna/SKILL.md`), clio's look stage (`craft-fleet-flow` stage 9), uxhunter (its card and its fence, one named window only). a «no» at the verdict takes all three back
+- 2027-01-01 17:25 · 🎨 the designer, about twenty looks at herdr's window while he drew · none failed, no focus taken, no question; full size in 0.07 to 0.17 s, 1.3 KB answered instead of 668 KB · ✅ keep it for looking; no press, hover or recording tried. his recipe run again by clio, 3840 × 2100, and folded into `cua.md`. his helper script is not built: the look is one call now · the whole report: studio's `designs/herdr/takes/crow-nest/cua-report.md`
 
 ## verdict

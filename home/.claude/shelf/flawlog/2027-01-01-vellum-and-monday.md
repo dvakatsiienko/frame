@@ -1,1 +1,11 @@
 # flawlog, 1 Jan 2027: vellum and the Monday start
+- 15:46 #wishkeeper-caught FRM-572 had no spec for Monday
+- 15:46 #wishkeeper-caught FRM-572 had no spec for Monday
+- 15:46 #wishkeeper-caught fixed
+- 15:46 #wishkeeper-caught section and exit lines in spec.md, the critic runs
+- 15:47 #wishkeeper-caught FRM-572 had no spec for Monday
+- 16:07 #wishkeeper-caught the web-lookup review promised for the first boot slipped
+- 16:07 #wishkeeper-caught the web-lookup review promised for the first boot slipped
+- 16:07 #wishkeeper-caught fixed
+- 16:07 #wishkeeper-caught counted from the log, told to him
+- 17:03 · frame ci red at ca16ec4f3, a text-only commit: two tests that wait on the clock (`gate-queue-order-wrapped.test.ts`, «the index copy leaves nothing behind», 10.2 s) lost to a slow runner; the rerun went green. a second time → their waits are fixed, not rerun
