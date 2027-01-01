@@ -29,5 +29,6 @@ Ticket: none
 - 2026-12-28 14:26 · main, 13:03 to 14:26, the Cua trial, the CV places, the rules · 1.4 h covered, ~287k tokens · 0 high, 7 medium, 2 low, all real and acted on; one was a possible security gap told to dima late
 - 2026-12-29 02:41 · main, 00:18 to 02:37, the night's landings and news · 2.3 h covered, ~330k tokens · 0 high, 6 medium, 5 low, all six acted on, before dima woke
 - 2026-12-29 08:25 · main, 02:37 to 08:25, vellum's parts, the last spec, the handoff · 5.8 h by the clock, about 2.5 h of work, ~216k tokens · 0 high, 8 medium, 3 low, all eight acted on before dima woke
+- 2027-01-01 15:45 · main, 31 Dec 18:25 to 15:42, the CV, trophies' planning, Monday's plan · 21 h by the clock, a night in it, ~90k tokens in 1.7 min · 1 high, 3 medium, 1 low; the high real (the small fixes had no spec for Monday), found before dima, all acted on within the turn. the pace itself slipped: no read all day until he asked for a tail-free thread
 
 ## verdict

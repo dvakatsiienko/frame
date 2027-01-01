@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2027-01-08
-kill-read: 2027-01-01
+kill-read: '2027-01-01 not fired: one round so far, its report held no false «done»'
 dies-when: the verdict line below is written
 ---
 
