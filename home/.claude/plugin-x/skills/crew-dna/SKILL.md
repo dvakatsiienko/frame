@@ -83,7 +83,7 @@ Your role skill says what you do; this file says how. A section headed with role
 **proof**
 - a worktree: `git -c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false worktree add -b <branch> .claude/worktrees/<ticket>-<slug> main`; then `bun worktree:seed <path>` in bytes, `x lane seed <path>` in frame; never `EnterWorktree` (it refuses heredocs, `cd`, `git -C`) <!-- mac -->
 - skill loads: `x:guide-code` before code, `x:drive-browser` before a ui check, `x:github-contrib` before a `gh` write
-- run the thing first: `agent-browser` at 390 and 1280 plus the failing path, and the essentials on every touched view; a native window (herdr, a Mac app): a silent shot and a press by Cua, `x:drive-desktop`
+- run the thing first: `agent-browser` at 390 and 1280 plus the failing path, and the essentials on every touched view; a native window (herdr, a Mac app): a silent shot and a press by Cua, `x:drive-desktop`, on trial to 18 Jan
 - a tool the tests need is proven on the ci runner, not the mac
 - a doc the change made false is fixed in the same commit, a door it replaced (a script, a skill or rule line, a pocket item) retired in the same pr; a survivor is a finding
 - reviewer output is read through `helper-lite`, findings only <!-- mac -->

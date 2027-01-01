@@ -12,7 +12,7 @@ describe('uxhunter-blind', () => {
     });
 
     test.each([
-        ['cat src/App.tsx', 'only agent-browser or the x cli'],
+        ['cat src/App.tsx', 'only agent-browser, cua.sh or the x cli'],
         ['agent-browser open file:///Users/dima/x.html', 'source'],
         ['agent-browser open view-source:http://localhost:7373/', 'source'],
         ['agent-browser open http://localhost:7373/src/main.tsx', 'source'],
@@ -24,6 +24,23 @@ describe('uxhunter-blind', () => {
         ['agent-browser snapshot; cat src/a.ts', 'chaining'],
     ])('refuses %s', (command, why) => {
         expect(bash(command)).toContain(why);
+    });
+
+    test('touches only the mac window it was given, silently', () => {
+        const app = { pid: 7, window_id: 9 };
+        const cua = (rest: string, given: typeof app | undefined = app) =>
+            verdict('Bash', { command: `/p/scripts/cua.sh ${rest}` }, shots, given);
+        const mine = '{"pid":7,"window_id":9}';
+        expect(cua(`get_window_state '${mine}' --screenshot-out-file ${shots}/r/1.png`)).toBeUndefined();
+        expect(cua(`click '{"pid":7,"window_id":9,"element_token":"s1:4"}'`)).toBeUndefined();
+        expect(verdict('Bash', { command: `/p/cua.sh click '${mine}'` }, shots)).toContain('no mac app');
+        expect(cua(`click '{"pid":8,"window_id":9}'`)).toContain('only the window');
+        expect(cua(`click '{"pid":7}'`)).toContain('only the window');
+        expect(cua(`kill_app '${mine}'`)).toContain('no kill_app');
+        expect(cua(`click '{"pid":7,"window_id":9,"delivery_mode":"foreground"}'`)).toContain('focus');
+        expect(cua(`click '{"pid":7,"window_id":9,"scope":"desktop"}'`)).toContain('focus');
+        expect(cua(`get_window_state '${mine}' --screenshot-out-file /Users/dima/a.png`)).toContain('shots only under');
+        expect(cua(`get_window_state '{"pid":7,"window_id":9,"screenshot_out_file":"/a.png"}'`)).toContain('--screenshot-out-file');
     });
 
     test('reads the x cli through its help only', () => {

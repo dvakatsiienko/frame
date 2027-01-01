@@ -1,9 +1,37 @@
-// uxhunter's PreToolUse hook (its card's frontmatter): the card may run the app and read its own shots, never the code
-import { readFileSync } from 'node:fs';
+// uxhunter's PreToolUse hook (its card's frontmatter): the card may run the app and read its own shots, never the code; a mac app only when its spawner named it in app.json
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
 export const shotsDir = path.join(homedir(), 'frame/.scratch/uxhunter/shots');
+
+// the spawner writes { pid, window_id } of the one window the hunt may touch; no file, no mac app
+const appFile = path.join(homedir(), 'frame/.scratch/uxhunter/app.json');
+
+export type App = { pid: number; window_id: number };
+
+const cuaTools = ['get_window_state', 'click', 'hover', 'scroll', 'type_text', 'press_key'];
+
+function cuaVerdict(command: string, shots: string, app?: App) {
+    const call = /^\S*\/cua\.sh\s+([a-z_]+)\s+'(\{[^']*\})'(?:\s+--screenshot-out-file\s+(\S+))?$/.exec(command);
+    if (!call) return "uxhunter calls Cua as cua.sh <tool> '<json>' [--screenshot-out-file <path>]";
+    const [, tool, json, shot] = call;
+    if (!cuaTools.includes(tool)) return `uxhunter only looks and presses, no ${tool}`;
+    if (!app) return 'no mac app was named for this hunt';
+    let args: Record<string, unknown>;
+    try {
+        args = JSON.parse(json) as Record<string, unknown>;
+    } catch {
+        return 'the Cua arguments are not json';
+    }
+    if (args.pid !== app.pid || args.window_id !== app.window_id)
+        return `uxhunter touches only the window it was given: pid ${app.pid}, window_id ${app.window_id}`;
+    if ('screenshot_out_file' in args) return 'a shot is saved by --screenshot-out-file';
+    if (args.delivery_mode === 'foreground' || 'scope' in args) return 'uxhunter never takes his focus';
+    if (shot && !path.resolve(shot).startsWith(`${shots}${path.sep}`))
+        return `uxhunter saves shots only under ${shots}`;
+    return undefined;
+}
 
 const sourceHints = [
     'file:',
@@ -20,6 +48,7 @@ export function verdict(
     tool: string,
     input: { command?: string; file_path?: string },
     shots = shotsDir,
+    app?: App,
 ) {
     if (tool === 'Read') {
         const target = path.resolve(input.file_path ?? '');
@@ -40,8 +69,9 @@ export function verdict(
             ? undefined
             : 'uxhunter reads the x cli only through bare x, x <family>, x schema or --help';
     }
+    if (/^\S*\/cua\.sh\s/.test(command)) return cuaVerdict(command, shots, app);
     if (!/^agent-browser\s/.test(command))
-        return 'uxhunter runs only agent-browser or the x cli help';
+        return 'uxhunter runs only agent-browser, cua.sh or the x cli help';
     if (/\seval\s/.test(` ${command} `))
         return 'uxhunter never runs page javascript (eval)';
     const lowered = command.toLowerCase();
@@ -59,7 +89,12 @@ if (import.meta.main) {
     const { tool_name: tool, tool_input: input } = JSON.parse(
         readFileSync(0, 'utf8'),
     ) as { tool_name: string; tool_input: { command?: string; file_path?: string } };
-    const reason = verdict(tool, input);
+    const reason = verdict(
+        tool,
+        input,
+        shotsDir,
+        existsSync(appFile) ? (JSON.parse(readFileSync(appFile, 'utf8')) as App) : undefined,
+    );
     if (reason) {
         console.log(
             JSON.stringify({
