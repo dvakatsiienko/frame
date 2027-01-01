@@ -1,5 +1,5 @@
 # blueprint comms — the scored shortlist
-📌 decided 2026-10-23: **draw.io** is the blueprint tool, n8n only for automations (`docs/test-drive/blueprints.md` § verdict); the FigJam line below is history.
+📌 decided 2027-01-01: **vellum** is the blueprint tool, n8n only for automations (`docs/test-drive/blueprints.md`); the shortlist below is the 2026-10-18 bench, history.
 
 
 scored against the grill in `PRODUCT.md`: 3 = a text file in git, 4 = dima adds his own tiles and arrows, 5 = auto-layout. cost = clio's estimated tokens for one edit set (3 renames, 1 new tile, 2 arrows), bytes ÷ 3.5, measured 2026-10-18.

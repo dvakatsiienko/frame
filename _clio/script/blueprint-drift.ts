@@ -31,11 +31,12 @@ export function mappedBoards() {
   // a line: `- <name> · <where: a board file in backticks and/or a url> · sources: <a, b, …>`
   return [ ...agents.matchAll(/^- (.+?) · (.+?) · sources: (.+)$/gm) ].map(
     ([ , name, where = '', sources ]) => {
-      const file = where.match(/`([^`]+\.(?:drawio|excalidraw))`/)?.[ 1 ];
+      // a board file is named from ~/frame's root, where vellum keeps it
+      const file = where.match(/`([^`]+\.blueprint\.json)`/)?.[ 1 ];
 
       return {
         drawn:   where.match(/drawn: (\d{4}-\d{2}-\d{2})/)?.[ 1 ],
-        file:    file ? `_clio/blueprints/${ file }` : undefined,
+        file,
         name:    name ?? '',
         sources: (sources ?? '').split(', ').map((s) => s.trim()),
         url:     file ?? where.match(/https:[^\s,)]+/)?.[ 0 ] ?? where,

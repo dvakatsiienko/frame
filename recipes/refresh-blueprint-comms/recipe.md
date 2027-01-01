@@ -41,7 +41,7 @@ dima's, from FRM-444 (canceled 2026-10-30, the bench died with FigJam and draw.i
 ## the run
 
 - the tool must stay local, free, fast for clio to read and edit, and editable by dima's drag — the grill in `_clio/blueprints/PRODUCT.md` is the bar every candidate is scored against; cost breaks ties
-- Excalidraw leads every vector: the blueprint tool since 2026-10-30 ([FRM-450](https://linear.app/x-com/issue/FRM-450), `docs/test-drive/excalidraw.md`); draw.io stays only as a fallback dima dislikes, FigJam is unusable for us (dima, 2026-10-30), n8n only for automations; a better app is re-checked only when the run asks «is there a better one?»
+- vellum leads every vector: the blueprint tool since 2027-01-01 (`docs/test-drive/blueprints.md`); FigJam is unusable for us (dima, 2026-10-30), n8n only for automations; a better app is re-checked only when the run asks «is there a better one?»
 - suggest a run when: a blueprint trial ends, a tool on the list ships a major, or dima says a tool feels clunky
 
 1. **groom**: `clio:shape-recipe` step 0, the grill. done: his word on the list. (open)
@@ -57,12 +57,11 @@ dima's, from FRM-444 (canceled 2026-10-30, the bench died with FigJam and draw.i
 
 - new tools for agent-drawn, human-editable diagrams, flows, maps and mindmaps
 - automation features worth borrowing from flow tools, never adopted for their own sake
-- the cheapest way for an agent to draw and edit a draw.io board at the top quality bar: tokens per edit, a builder script vs hand xml, what to read back and how small
-- draw.io doors others use: the desktop cli's export flags, mxGraph libraries, a skill or a plugin that writes `.drawio` well
+- the cheapest way for an agent to draw and edit a vellum board at the top quality bar: tokens per edit, a parts file vs one command a part, what to read back and how small
 - layout that never crams: arrow routing, spacing, auto-layout, sections, how others keep agent-drawn boards clean
 - screenshots for an agent's read-back: the smallest size and region that still shows a clipped label or a crossing arrow
 - how to teach an agent to draw boards a human reads with pleasure: visual hierarchy, density, colour, type, emoji, the skills and prompts that already do it well
-- dima's edits and notes on a draw.io board read back cheaply, every time, without his ask: a semantic diff of the file against its last commit
+- dima's edits and notes on a vellum board read back cheaply, every time, without his ask: a semantic diff of the file against its last commit
 
 ### analysis
 

@@ -12,13 +12,15 @@ describe('logWindow', () => {
 
 describe('drawnSince', () => {
   test('a board file opens its window at its last commit', () => {
-    expect(drawnSince({ file: 'a.drawio' }, '2026-10-20T10:00:00Z')).toEqual({
+    expect(
+      drawnSince({ file: 'a.blueprint.json' }, '2026-10-20T10:00:00Z'),
+    ).toEqual({
       since: '2026-10-20T10:00:00Z',
     });
   });
 
   test('a board file with no commit yet is never drawn', () => {
-    expect(drawnSince({ file: 'a.drawio' }, '')).toEqual({
+    expect(drawnSince({ file: 'a.blueprint.json' }, '')).toEqual({
       stale: 'never drawn',
     });
   });
@@ -35,19 +37,23 @@ describe('drawnSince', () => {
 
   test('--since wins over every other source', () => {
     expect(
-      drawnSince({ drawn: '2026-10-01', file: 'a.drawio' }, '', '1 week ago'),
+      drawnSince(
+        { drawn: '2026-10-01', file: 'a.blueprint.json' },
+        '',
+        '1 week ago',
+      ),
     ).toEqual({ since: '1 week ago' });
   });
 });
 
 describe('versionOf', () => {
   test("a board's line carries its builder's version", () => {
-    expect(versionOf('excalidraw/crew-pm-flow/board.excalidraw')).toMatch(
+    expect(versionOf('boards/crew-pm-flow/board')).toMatch(
       /^ · v\d+ \(\d{4}-\d{2}-\d{2}\)$/,
     );
   });
 
   test('a board with no version prints nothing extra', () => {
-    expect(versionOf('excalidraw/no-such-board/board.excalidraw')).toBe('');
+    expect(versionOf('boards/no-such-board/board')).toBe('');
   });
 });

@@ -13,13 +13,13 @@ a mapped area (`blueprints/AGENTS.md`) is planned on its board first, built afte
 
 1. read the real files first and map them one to one: a tile names its file, my own reading (a weak spot) is labelled so
 2. readable for dima, before the first tile: [references/readable.md](references/readable.md) — big tiles, one idea each, an emoji from its set opening every title and the board's name
-3. the tool: Excalidraw — a scratch script patches `board.excalidraw`, never read whole: one stable id per element, a prefix per section, every arrow bound both ways; a tile moved onto a band added later sinks under it, so it takes a new top index
-4. done: `pnpm render <board>` exits 0 (every text inside its tile), `pnpm crossings <board>` adds none, the png's changed area cropped and read, `versions.json` and `bv-label` bumped, then the file path
+3. the tool: vellum, from `~/projects/bytes/apps/vellum`, never the json by hand: a new board is `bun run vellum blueprint <name> draw frame <parts file>`; after that one command a part (`add`, `change`, `move`, `delete`) with `--as clio`, each id with its mark as printed; `dig` draws into a level
+4. done: `blueprint <name> check` adds nothing, `blueprint <name> picture [id]` read, then the link `blueprint <name>` prints
 
 ## read his edit back
 
-- before every board edit: `pnpm read-back <last commit's copy> <board>`, never the raw json; each tile or note of his that asks something is answered by its own words
-- his notes, text elements starting with 💬, print first
+- before every board edit: `bun run vellum blueprint <name> comments --as clio`, never the raw json; each tile or note of his that asks something is answered by its own words
+- what he drew: `blueprint <name> wait --as clio` under a Monitor prints it each time he presses «wake an agent»
 - n8n (automations only): GET the workflow and diff it against the last export semantically, never the raw json; `/workflows/{id}/history` is the base when no export exists
 - done: the new export committed beside the old one
 

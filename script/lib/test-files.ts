@@ -7,8 +7,6 @@ const NAME = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const OTHERS = [
   // cc mods import the engine's own `claude-code/testing`: `bun run mods:test` runs them. the scripts beside them stay here
   /(?:^|\/)plugin-x\/mods\/[^/]+\//,
-  // a package of its own, with its own runner: `pnpm -C _clio/blueprints/excalidraw test`
-  /^_clio\/blueprints\/excalidraw\//,
 ];
 
 const CODE = /\.[cm]?[jt]sx?$/;

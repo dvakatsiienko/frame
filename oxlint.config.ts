@@ -27,8 +27,6 @@ export default {
     'home/.claude/shelf/**',
     // vendored herdr code, kept as herdr writes it so an update is a plain diff
     'home/.config/herdr-app/mods/x-herdr-tab-pills/picker.js',
-    // its own pnpm root
-    '_clio/blueprints/excalidraw/**',
     // cc wraps a workflow script in an async function, so its top-level `return` is legal there alone
     'home/.claude/workflows/**',
     // art, drawn by scripts

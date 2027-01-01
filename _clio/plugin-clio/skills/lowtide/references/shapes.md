@@ -6,7 +6,7 @@ one home for shared parts (PK-387:W23, W25): every lowtide skill points here, no
 
 - off: `someday` and `snoozed` 🦥 tickets, in every lowtide query and «your tails» answer; they unfold on dima's ask; `snoozed` is set or lifted by dima, or a clio on his ask, and is left alone (11-18)
 - scoped tickets belong to their lane: a lane's (the cli project, the mods and herdr milestones) or an app's (its project), read from linear; triage leaves them out, a lane checkup reads only them
-- off too, with no lane of their own: lab (experiments), portfolio (undecided)
+- off too, with no lane of their own: lab (experiments), track record (undecided)
 - «signed» is the body's `## signed` lines, never the label
 - the report opens with its filter line: kept, dropped, stores searched
 
