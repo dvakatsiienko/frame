@@ -1,7 +1,7 @@
 ---
-status: adopted
-until: 2027-01-01
-kill-read: '2026-12-29 not fired: no full read since 24 Dec came back with only lows, each had a medium at least; the later reads sit in pre-merge-siesta.md'
+status: live
+until: 2027-01-08
+kill-read: '2027-01-05'
 dies-when: the verdict line below is written
 fits: clio
 ---
@@ -11,6 +11,8 @@ fits: clio
 Ticket: none
 
 **test card:** we believe reading my work about hourly while dima is here, and every 2 hours of work while he is away, catches a wrong claim or a lost wish of his before it reaches him · we test it on every siesta from 24 Dec 13:20, main clio and any wing · we measure per read: the hours it covered, tokens, highs real or not, and who saw each high first, wishkeeper or dima · we're right if no stretch over 2 hours of work goes unread, 4 in 5 highs are real, and at most 1 fault a week reaches dima before wishkeeper
+**the second week, 1 to 8 Jan, a test of clio's habit** (dima, 2027-01-01 16:24: «put a wishkeeper on test drive again for one week … if numbers are off, then it needs to be fixed»): we believe her read as the last step of each piece holds without a timer · we test it on every piece of work, Monday's lanes too · we measure by `bun _clio/script/wishkeeper-reads.ts 7`, the day's work hours, reads, longest unread work, longest due siesta; and ten finished pieces picked at random, read before their «done» or not · we're right if no day passes 2 hours unread, no due siesta waits over 1 hour of work, 9 of the 10 pieces were read first, and dima reminds me 0 times
+**off on any day → fixed that day**, by changing how I work, never by a timer; off at the end → the cause and a new fix go to him with the numbers
 **kill rule:** 6 full reads in a row with nothing worse than a low → the pace goes back to him, not back by itself
 **before it:** 14–35 runs a day in late November; the cheap pass alone from 3 Dec (FRM-680), then 0–5 a day, with no trial and no date to notice it; 17 of 41 hours unread in the 24/7 days (`.scratch/retro-247/page.md`)
 
@@ -32,8 +34,10 @@ Ticket: none
 - 2027-01-01 15:45 · main, 31 Dec 18:25 to 15:42, the CV, trophies' planning, Monday's plan · 21 h by the clock, a night in it, ~90k tokens in 1.7 min · 1 high, 3 medium, 1 low; the high real (the small fixes had no spec for Monday), found before dima, all acted on within the turn. the pace itself slipped: no read all day until he asked for a tail-free thread
 - 2027-01-01 16:05 · two at once, on dima's ask: 13:00 to 16:02 (~153k tokens), and the night with every memory edit (~107k) · 1 high, 9 medium, 6 low · the high real and his: the web-lookup review he was promised for the first boot had slipped; all ten acted on or asked
 - 2027-01-01 16:18 · targeted, three commits of rules · ~128k tokens, 2 min · 0 high, 5 medium, 3 low, all five fixed the same turn
+- 2027-01-01 16:23 · targeted, the piece those fixes became, its first run as the review step · ~92k tokens, 1.7 min · 1 high, 5 medium, 2 low · the high real: Speak's exit line still asked for the old headphones behaviour; all fixed, then read again
 
 ## verdict
 
 - 2027-01-01 · **adopted** (dima's o4 tick, 15:53: «always use it whenever applicable … I don't want to lower wishkeeper usage too much … forgotten is not allowed») · 47 reads in nine days, 20 with a serious find. the pace: after each big topic, and never over 2 hours of work unread; his every prompt now says it when a read is overdue
 - 2027-01-01 16:20 · dima turned down a self-start («random points … often useless»): she is clio's code review, the last step of each piece of work, two rounds at most, started by clio; the passport says it now
+- 2027-01-01 16:24 · **reopened for a week** on dima's word, the card above; the week before it: 4 of 9 days past a limit, 23 and 29 Dec by minutes, 31 Dec with 3.0 h of work unread, 1 Jan with a due siesta waiting 1.3 h

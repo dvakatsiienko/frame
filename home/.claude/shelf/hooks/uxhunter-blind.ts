@@ -12,6 +12,12 @@ export type App = { pid: number; window_id: number };
 
 const cuaTools = ['get_window_state', 'click', 'hover', 'scroll', 'type_text', 'press_key'];
 
+const cuaArguments = new Set(
+    'pid window_id session query include_screenshot max_elements tree_format since element_token x y button count text key modifiers direction amount by'.split(
+        ' ',
+    ),
+);
+
 function cuaVerdict(command: string, shots: string, app?: App) {
     const call = /^\S*\/cua\.sh\s+([a-z_]+)\s+'(\{[^']*\})'(?:\s+--screenshot-out-file\s+(\S+))?$/.exec(command);
     if (!call) return "uxhunter calls Cua as cua.sh <tool> '<json>' [--screenshot-out-file <path>]";
@@ -26,9 +32,11 @@ function cuaVerdict(command: string, shots: string, app?: App) {
     }
     if (args.pid !== app.pid || args.window_id !== app.window_id)
         return `uxhunter touches only the window it was given: pid ${app.pid}, window_id ${app.window_id}`;
-    if ('screenshot_out_file' in args) return 'a shot is saved by --screenshot-out-file';
-    if (args.delivery_mode === 'foreground' || 'scope' in args) return 'uxhunter never takes his focus';
-    if (shot && !path.resolve(shot).startsWith(`${shots}${path.sep}`))
+    const unknown = Object.keys(args).find((name) => !cuaArguments.has(name));
+    if (unknown) return `uxhunter has no «${unknown}»: ${[...cuaArguments].join(', ')}`;
+    if (/cmd|command|meta|ctrl|control|alt|option|fn/i.test(JSON.stringify([args.key, args.modifiers])))
+        return 'uxhunter presses plain keys, shift at most';
+    if (shot && !path.resolve(shot.replace(/^~(?=\/)/, homedir())).startsWith(`${shots}${path.sep}`))
         return `uxhunter saves shots only under ${shots}`;
     return undefined;
 }

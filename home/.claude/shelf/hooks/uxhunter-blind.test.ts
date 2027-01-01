@@ -1,3 +1,6 @@
+import { homedir } from 'node:os';
+import path from 'node:path';
+
 import { describe, expect, test } from 'vitest';
 
 import { verdict } from './uxhunter-blind.ts';
@@ -37,10 +40,16 @@ describe('uxhunter-blind', () => {
         expect(cua(`click '{"pid":8,"window_id":9}'`)).toContain('only the window');
         expect(cua(`click '{"pid":7}'`)).toContain('only the window');
         expect(cua(`kill_app '${mine}'`)).toContain('no kill_app');
-        expect(cua(`click '{"pid":7,"window_id":9,"delivery_mode":"foreground"}'`)).toContain('focus');
-        expect(cua(`click '{"pid":7,"window_id":9,"scope":"desktop"}'`)).toContain('focus');
+        expect(cua(`click '{"pid":7,"window_id":9,"delivery_mode":"foreground"}'`)).toContain('no «delivery_mode»');
+        expect(cua(`click '{"pid":7,"window_id":9,"scope":"desktop"}'`)).toContain('no «scope»');
         expect(cua(`get_window_state '${mine}' --screenshot-out-file /Users/dima/a.png`)).toContain('shots only under');
-        expect(cua(`get_window_state '{"pid":7,"window_id":9,"screenshot_out_file":"/a.png"}'`)).toContain('--screenshot-out-file');
+        expect(cua(`get_window_state '{"pid":7,"window_id":9,"screenshot_out_file":"/a.png"}'`)).toContain('no «screenshot_out_file»');
+        expect(cua(`click '{"pid":7,"window_id":9,"debug_image_out":"/a.png"}'`)).toContain('no «debug_image_out»');
+        expect(cua(`press_key '{"pid":7,"window_id":9,"key":"o","modifiers":["cmd"]}'`)).toContain('plain keys');
+        expect(cua(`press_key '{"pid":7,"window_id":9,"key":"tab","modifiers":["shift"]}'`)).toBeUndefined();
+        expect(
+            verdict('Bash', { command: `/p/cua.sh get_window_state '${mine}' --screenshot-out-file ~/fe/1.png` }, path.join(homedir(), 'fe'), app),
+        ).toBeUndefined();
     });
 
     test('reads the x cli through its help only', () => {
