@@ -187,7 +187,17 @@ export function prompt(
   writeSiesta(home, state, thread);
 
   // between Stop blocks his own prompts carry it, and a prompt hook wakes no extra turn
-  return isDima && state.due ? '🌤️ siesta due — load clio:siesta' : undefined;
+  const read = readStamp(home, thread);
+  const isUnread =
+    read !== undefined && Date.now() - new Date(read).getTime() > UNREAD_CAP_MS;
+  const dues = [
+    state.due ? '🌤️ siesta due — load clio:siesta' : '',
+    isUnread
+      ? `🐬 wishkeeper last read at ${ read.slice(0, 16).replace('T', ' ') }, over 2 h ago: work since then → spawn her in this turn`
+      : '',
+  ].filter(Boolean);
+
+  return isDima && dues.length ? dues.join('\n') : undefined;
 }
 
 // the card's chore line: pocket writes by hand today

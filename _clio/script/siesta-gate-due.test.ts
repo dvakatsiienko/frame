@@ -39,6 +39,26 @@ describe('the siesta comes due', () => {
     );
   });
 
+  test('his prompt names wishkeeper once her last read is over two hours old', () => {
+    const home = fixtureHome();
+    const stampRead = (hoursAgo: number) => {
+      const at = new Date(Date.now() - hoursAgo * HOUR);
+      mkdirSync(join(home, '.local/state/clio'), { recursive: true });
+      writeFileSync(
+        join(home, '.local/state/clio/siesta-read'),
+        at.toLocaleString('sv').replace(' ', 'T'),
+      );
+    };
+
+    stampRead(1);
+    expect(prompt(home, { prompt: 'go next' })).toBeUndefined();
+    stampRead(3);
+    expect(prompt(home, { prompt: 'go next' })).toContain('🐬 wishkeeper');
+    expect(
+      prompt(home, { prompt: '<task-notification>done</task-notification>' }),
+    ).toBeUndefined();
+  });
+
   test('seven memory, rule or skill text files of clio’s make none due', () => {
     const home = fixtureHome();
     plant(home, memoryTexts(7));

@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2027-01-01
 kill-read: '2026-12-29 not fired: no full read since 24 Dec came back with only lows, each had a medium at least; the later reads sit in pre-merge-siesta.md'
 dies-when: the verdict line below is written
@@ -32,3 +32,5 @@ Ticket: none
 - 2027-01-01 15:45 · main, 31 Dec 18:25 to 15:42, the CV, trophies' planning, Monday's plan · 21 h by the clock, a night in it, ~90k tokens in 1.7 min · 1 high, 3 medium, 1 low; the high real (the small fixes had no spec for Monday), found before dima, all acted on within the turn. the pace itself slipped: no read all day until he asked for a tail-free thread
 
 ## verdict
+
+- 2027-01-01 · **adopted** (dima's o4 tick, 15:53: «always use it whenever applicable … I don't want to lower wishkeeper usage too much … forgotten is not allowed») · 47 reads in nine days, 20 with a serious find. the pace: after each big topic, and never over 2 hours of work unread; his every prompt now says it when a read is overdue
