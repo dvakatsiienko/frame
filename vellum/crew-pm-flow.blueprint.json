@@ -1,0 +1,2237 @@
+{
+  "a1": { "from": "b158", "to": "b159" },
+  "a2": { "from": "b188", "to": "b190" },
+  "a3": { "from": "b133", "to": "b137" },
+  "a4": { "from": "b151", "to": "b152" },
+  "a5": { "from": "b152", "to": "b153" },
+  "a6": { "from": "b153", "to": "b154" },
+  "a7": { "from": "b154", "to": "b157" },
+  "a8": { "from": "b157", "to": "b156" },
+  "a9": { "from": "b156", "to": "c4" },
+  "a10": { "from": "c4", "text": "yes", "to": "b155" },
+  "a11": { "from": "b155", "to": "b158" },
+  "a12": { "from": "b159", "to": "b160" },
+  "a13": { "from": "b160", "to": "b161" },
+  "a14": { "from": "b161", "to": "b163" },
+  "a15": { "from": "b163", "to": "b162" },
+  "a16": { "from": "b142", "to": "c3" },
+  "a17": { "from": "c3", "text": "disposable", "to": "b143" },
+  "a18": { "from": "c3", "text": "watchable", "to": "b144" },
+  "a19": { "from": "b164", "to": "b165" },
+  "a20": { "from": "b165", "to": "b166" },
+  "a21": { "from": "b166", "to": "b167" },
+  "a22": { "from": "b169", "to": "b168" },
+  "a23": { "from": "b170", "to": "b169" },
+  "a24": { "from": "b167", "to": "b170" },
+  "a25": { "from": "b171", "to": "b172" },
+  "a26": { "from": "b173", "to": "c5" },
+  "a27": { "from": "c5", "text": "stall", "to": "b174" },
+  "a28": { "from": "b174", "text": "silent", "to": "b175" },
+  "a29": { "from": "b188", "to": "b189" },
+  "a30": { "from": "b189", "to": "b191" },
+  "a31": { "from": "b193", "to": "c6" },
+  "a32": { "from": "c6", "to": "b194" },
+  "a33": { "from": "b194", "to": "b195" },
+  "a34": { "from": "b197", "to": "b196" },
+  "a35": { "from": "b195", "to": "b197" },
+  "a36": { "from": "b99", "to": "b100" },
+  "a37": { "from": "b100", "to": "b101" },
+  "a38": { "from": "b101", "to": "b102" },
+  "a39": { "from": "b102", "to": "b106" },
+  "a40": { "from": "b106", "to": "b105" },
+  "a41": { "from": "b105", "to": "b104" },
+  "a42": { "from": "b104", "to": "b103" },
+  "a43": { "from": "b107", "to": "b108" },
+  "a44": { "from": "b108", "to": "b109" },
+  "a45": { "from": "b109", "to": "c1" },
+  "a46": { "from": "c1", "to": "b113" },
+  "a47": { "from": "b113", "to": "b112" },
+  "a48": { "from": "b112", "to": "b111" },
+  "a49": { "from": "b111", "to": "b110" },
+  "a50": { "from": "b114", "to": "b115" },
+  "a51": { "from": "b115", "to": "b116" },
+  "a52": { "from": "b116", "to": "b117" },
+  "a53": { "from": "b117", "to": "b121" },
+  "a54": { "from": "b121", "to": "b120" },
+  "a55": { "from": "b120", "to": "b119" },
+  "a56": { "from": "b119", "to": "b118" },
+  "a57": { "from": "c2", "to": "b122" },
+  "a58": { "from": "b122", "to": "b123" },
+  "a59": { "from": "b123", "to": "b124" },
+  "a60": { "from": "b124", "to": "b128" },
+  "a61": { "from": "b128", "to": "b127" },
+  "a62": { "from": "b127", "to": "b126" },
+  "a63": { "from": "b126", "to": "b125" },
+  "a64": { "from": "b129", "to": "b130" },
+  "a65": { "from": "b130", "to": "b131" },
+  "a66": { "from": "b131", "to": "b132" },
+  "a67": { "from": "b132", "to": "b136" },
+  "a68": { "from": "b136", "to": "b135" },
+  "a69": { "from": "b135", "to": "b134" },
+  "a70": { "from": "b134", "to": "b133" },
+  "a71": { "from": "b90", "to": "b91" },
+  "a72": { "from": "b91", "to": "b92" },
+  "a73": { "from": "b92", "to": "b93" },
+  "a74": { "from": "b93", "to": "b97" },
+  "a75": { "from": "b97", "to": "b96" },
+  "a76": { "from": "b96", "to": "b95" },
+  "a77": { "from": "b95", "to": "b94" },
+  "a78": {
+    "colour": "blue",
+    "from": "s28",
+    "text": "watchable: preflight",
+    "to": "s31"
+  },
+  "a79": {
+    "colour": "blue",
+    "from": "s31",
+    "text": "brief written in step 7",
+    "to": "s34"
+  },
+  "a80": {
+    "colour": "blue",
+    "from": "s34",
+    "text": "summoned with the argv",
+    "to": "s35"
+  },
+  "a81": { "colour": "blue", "from": "s35", "text": "«final»", "to": "s36" },
+  "a82": { "from": "s20", "text": "folded and placed", "to": "s21" },
+  "a83": { "from": "s21", "text": "shaped", "to": "s22" },
+  "a84": {
+    "from": "s22",
+    "text": "✍️ signed · his pick · 🦭 sealed",
+    "to": "s23"
+  },
+  "a85": {
+    "from": "s23",
+    "text": "landed (a merged pr, or a quick lane's push)",
+    "to": "s24"
+  },
+  "a86": {
+    "from": "s23",
+    "text": "the crew runs it: brief → run → end",
+    "to": "s34"
+  },
+  "a87": {
+    "colour": "blue",
+    "from": "b68",
+    "text": "his pick is the summon",
+    "to": "b156"
+  },
+  "a88": { "from": "s19", "text": "folded and placed", "to": "s20" },
+  "a89": { "from": "b1", "to": "b2" },
+  "a90": { "from": "b2", "to": "b3" },
+  "a91": { "from": "b3", "to": "b4" },
+  "a92": { "from": "b2", "text": "checked", "to": "b5" },
+  "a93": { "from": "b6", "to": "b3" },
+  "a94": { "from": "b4", "text": "at first use", "to": "b7" },
+  "a95": { "from": "b8", "to": "b9" },
+  "a96": { "from": "b9", "to": "b10" },
+  "a97": { "from": "b10", "to": "b11" },
+  "a98": { "from": "b11", "to": "b12" },
+  "a99": { "from": "b12", "to": "b14" },
+  "a100": { "from": "b10", "to": "b13" },
+  "a101": { "from": "s2", "to": "s3" },
+  "a102": { "from": "b15", "text": "yes", "to": "b16" },
+  "a103": { "from": "b15", "text": "no", "to": "b17" },
+  "a104": { "from": "b18", "text": "at the halt", "to": "b17" },
+  "a105": { "from": "b17", "text": "yes", "to": "b19" },
+  "a106": { "from": "b17", "text": "no, soon", "to": "b20" },
+  "a107": { "from": "b17", "text": "no, later", "to": "b21" },
+  "a108": { "from": "b20", "to": "b22" },
+  "a109": { "from": "b22", "text": "every 3 days", "to": "b23" },
+  "a110": { "from": "s3", "to": "s4" },
+  "a111": { "from": "b24", "to": "b25" },
+  "a112": { "from": "b25", "to": "b26" },
+  "a113": { "from": "b26", "to": "b27" },
+  "a114": { "from": "b27", "to": "b28" },
+  "a115": { "from": "b28", "to": "b32" },
+  "a116": { "from": "b32", "to": "b31" },
+  "a117": { "from": "b25", "text": "same turn", "to": "b30" },
+  "a118": { "from": "b25", "text": "or a story", "to": "b29" },
+  "a119": { "from": "s4", "to": "s5" },
+  "a120": { "from": "b33", "to": "b34" },
+  "a121": { "from": "b34", "to": "b35" },
+  "a122": { "from": "b35", "to": "b36" },
+  "a123": { "from": "b36", "to": "b37" },
+  "a124": { "from": "b37", "to": "b38" },
+  "a125": { "from": "b38", "to": "b40" },
+  "a126": { "from": "b40", "to": "b39" },
+  "a127": { "from": "s5", "to": "s6" },
+  "a128": { "from": "b44", "to": "b45" },
+  "a129": { "from": "b45", "text": "shaped", "to": "b47" },
+  "a130": { "from": "b46", "text": "or plain", "to": "b47" },
+  "a131": { "from": "b47", "to": "b48" },
+  "a132": { "from": "b48", "to": "b49" },
+  "a133": { "from": "b49", "to": "b50" },
+  "a134": { "from": "b50", "to": "b51" },
+  "a135": { "from": "b51", "to": "b52" },
+  "a136": { "from": "b52", "to": "b57" },
+  "a137": { "from": "b57", "to": "b56" },
+  "a138": { "from": "b56", "text": "a change after", "to": "b55" },
+  "a139": { "colour": "red", "from": "b54", "line": "dashed", "to": "b55" },
+  "a140": { "from": "s6", "to": "s9" },
+  "a141": { "from": "b58", "to": "b59" },
+  "a142": { "from": "b59", "to": "b60" },
+  "a143": { "from": "b60", "to": "b61" },
+  "a144": { "from": "b61", "to": "b62" },
+  "a145": { "from": "b62", "to": "b63" },
+  "a146": { "from": "b63", "to": "b68" },
+  "a147": { "from": "b68", "to": "b67" },
+  "a148": { "from": "b67", "to": "b66" },
+  "a149": { "from": "b66", "to": "b65" },
+  "a150": { "from": "b65", "text": "while it runs", "to": "b64" },
+  "a151": { "from": "b64", "text": "or", "to": "b69" },
+  "a152": { "colour": "red", "from": "b70", "line": "dashed", "to": "b65" },
+  "a153": { "from": "s9", "to": "s13" },
+  "a154": { "from": "b71", "to": "b72" },
+  "a155": { "from": "b72", "to": "b73" },
+  "a156": { "from": "b73", "to": "b74" },
+  "a157": { "from": "b74", "to": "b75" },
+  "a158": { "from": "b75", "to": "b76" },
+  "a159": { "from": "b76", "to": "b78" },
+  "a160": { "colour": "red", "from": "b79", "line": "dashed", "to": "b76" },
+  "a161": { "from": "s13", "to": "s16" },
+  "a162": { "from": "b80", "to": "b81" },
+  "a163": { "from": "b81", "to": "b82" },
+  "a164": { "from": "b82", "to": "b83" },
+  "a165": { "from": "b83", "text": "backstop", "to": "b84" },
+  "a166": { "from": "b84", "to": "b88" },
+  "a167": { "from": "b88", "to": "b87" },
+  "a168": { "from": "b87", "to": "b86" },
+  "a169": { "from": "b86", "to": "b85" },
+  "a170": { "from": "s16", "to": "s17" },
+  "a171": {
+    "colour": "blue",
+    "from": "s36",
+    "text": "clean or stopped",
+    "to": "s39"
+  },
+  "a172": { "from": "b176", "to": "b177" },
+  "a173": { "from": "b177", "to": "b178" },
+  "a174": { "from": "b178", "to": "b179" },
+  "a175": { "from": "b178", "to": "b182" },
+  "a176": { "from": "b182", "to": "b186" },
+  "a177": { "from": "b186", "to": "b185" },
+  "a178": { "from": "b185", "to": "b184" },
+  "a179": { "from": "b177", "to": "b181" },
+  "a180": { "from": "b181", "to": "b185" },
+  "a181": { "from": "b180", "to": "b184" },
+  "a182": { "from": "b183", "to": "b182" },
+  "a183": { "from": "b187", "to": "b186" },
+  "a184": { "from": "b138", "to": "b137" },
+  "a185": { "from": "b206", "to": "b207" },
+  "a186": { "from": "b207", "to": "b208" },
+  "a187": { "from": "b208", "to": "c7" },
+  "a188": { "from": "c7", "text": "yes", "to": "b209" },
+  "a189": { "from": "c7", "text": "needs him", "to": "b211" },
+  "a190": { "from": "b211", "text": "next step", "to": "c7" },
+  "a191": { "from": "b209", "to": "b210" },
+  "a192": { "from": "b171", "to": "b212" },
+  "b1": {
+    "at": [36, 56],
+    "description": "a line in the vault inbox from his phone, or a mid-session prompt\n_hq/inbox.md · boot step 3",
+    "in": "s2",
+    "size": [172, 52],
+    "text": "🔔 dima drops a want"
+  },
+  "b2": {
+    "at": [304, 56],
+    "description": "inbox-prep at boot; a wish-bearing prompt → prompt-groom.ts before its fold, a miss reds in pocket-check; a session-wide line gets --tag\nboot step 3 · craft-pm § wishes · FRM-418",
+    "in": "s2",
+    "size": [156, 52],
+    "text": "🎀 helga grooms it"
+  },
+  "b3": {
+    "at": [556, 56],
+    "colour": "blue",
+    "description": "EVERY item, the smallest aside too, gets a pocket item and its place in the order\nboot step 3 · fleet-flow stage 1",
+    "in": "s2",
+    "size": [120, 52],
+    "text": "🦉 the parse"
+  },
+  "b4": {
+    "at": [772, 56],
+    "colour": "yellow",
+    "description": "his fold, one point per line W1…, ❓ marks his questions; the raw drop stays in the notes\ncraft-pm § wishes",
+    "in": "s2",
+    "size": [176, 52],
+    "text": "📄 numbered W-lines"
+  },
+  "b5": {
+    "at": [156, 172],
+    "description": "every ask of the raw inbox kept in meaning, not only present\nboot step 3 (step 8's brief)",
+    "in": "s2",
+    "size": [136, 72],
+    "text": "🐬 wishkeeper checks meaning"
+  },
+  "b6": {
+    "at": [388, 172],
+    "description": "a grill, a sweep plan, a log or test-drive line: it gets a home too, never that line alone\nhabit-shared-files § the pocket",
+    "in": "s2",
+    "size": [200, 72],
+    "text": "🔔 an ask born elsewhere"
+  },
+  "b7": {
+    "at": [684, 172],
+    "colour": "green",
+    "description": "a first use copies only the W-lines it settles, read from the ticket's wish block first, else its pocket item; its hook blocks a red\ncraft-pm § wishes",
+    "in": "s2",
+    "size": [140, 72],
+    "text": "⚙️ wish-cover.ts"
+  },
+  "b8": {
+    "at": [36, 56],
+    "description": "a write with its fields known goes to helga; one that needs wording stays clio's\nhabit-shared-files § the pocket",
+    "in": "s3",
+    "size": [192, 72],
+    "text": "🎀 a pocket-write chore"
+  },
+  "b9": {
+    "at": [324, 56],
+    "colour": "green",
+    "description": "born green: open, a band + ordinal, a type, one size, --wing <N> for its wing, a due when asked; it names linear matches first\nscript/pocket-add.ts",
+    "in": "s3",
+    "size": [144, 72],
+    "text": "⚙️ pocket-add.ts"
+  },
+  "b10": {
+    "at": [564, 56],
+    "colour": "yellow",
+    "description": "a Backlog.md task: open · claimed · waiting · done; size xs · s · m\npocket/tasks/ · backlog.config.yml",
+    "in": "s3",
+    "size": [148, 72],
+    "text": "📄 the item, pk-N"
+  },
+  "b11": {
+    "at": [808, 56],
+    "colour": "green",
+    "description": "now · next · later: to the end of that band's order (ordinal 1000·10^band)\nscript/pocket-move.ts",
+    "in": "s3",
+    "size": [156, 72],
+    "text": "⚙️ pocket-move.ts"
+  },
+  "b12": {
+    "at": [1060, 56],
+    "colour": "green",
+    "description": "fields from the config, one size, ordinal in its band, a wish has W-lines with full ids, no note line lost; a clio-wing-<N> item is groomed in its wing\nscript/pocket-check.ts",
+    "in": "s3",
+    "size": [144, 72],
+    "text": "⚙️ pocket-check: the shape"
+  },
+  "b13": {
+    "at": [404, 192],
+    "colour": "yellow",
+    "description": "--append-notes, never --notes; his raw drop and quoted steers live here\nhabit-shared-files § the pocket",
+    "in": "s3",
+    "size": [192, 72],
+    "text": "📄 notes, appended only"
+  },
+  "b14": {
+    "at": [692, 192],
+    "colour": "green",
+    "description": "now ≤ 3 · triage due · a wait past tomorrow · an open item behind a ticket · an item leaving unclosed · lost notes, archive too\nruns at boot, after add and move, on each status move",
+    "in": "s3",
+    "size": [144, 72],
+    "text": "⚙️ pocket-check: the clock"
+  },
+  "b15": {
+    "at": [148, 56],
+    "colour": "blue",
+    "description": "1–5 tool calls i can name, no word of his, no lane; it runs first\ncraft-pm § the freebie rule",
+    "in": "s4",
+    "size": [152, 52],
+    "text": "❓ the freebie test"
+  },
+  "b16": {
+    "at": [396, 56],
+    "colour": "blue",
+    "description": "no pocket item: the commit and the reply are its record; still reported\ncraft-pm § the freebie rule · habit-shared-files",
+    "in": "s4",
+    "size": [156, 52],
+    "text": "✅ solved that turn"
+  },
+  "b17": {
+    "at": [144, 172],
+    "colour": "blue",
+    "description": "one outcome never lives in both stores; moving to linear is a postponement, never a solve\nhabit-shared-files § the pocket",
+    "in": "s4",
+    "size": [176, 52],
+    "text": "❓ does linear own it?"
+  },
+  "b18": {
+    "at": [416, 172],
+    "description": "every inbox item lands in the pocket at the parse; the test runs at the halt's sort, so a landing lives ≤ 1 day\nhabit-shared-files · clio:halt phase 1.5",
+    "in": "s4",
+    "size": [140, 52],
+    "text": "🔔 the inbox net"
+  },
+  "b19": {
+    "at": [36, 288],
+    "colour": "blue",
+    "description": "yes: a body line of the owning ticket, before any new ticket, even when worked this minute\nhabit-shared-files § the pocket",
+    "in": "s4",
+    "size": [164, 72],
+    "text": "🎫 a line in its ticket"
+  },
+  "b20": {
+    "at": [296, 288],
+    "colour": "blue",
+    "description": "no, and soon: the main lane's scope, clio's open questions, shapeless ideas; no count cap\nhabit-shared-files § the pocket",
+    "in": "s4",
+    "size": [144, 72],
+    "text": "🏃 pocket: today or tomorrow"
+  },
+  "b21": {
+    "at": [536, 288],
+    "colour": "blue",
+    "description": "no, and later: a wait on a lane, a window or a date too; nothing ever moves back\nhabit-shared-files · craft-pm § milestones",
+    "in": "s4",
+    "size": [128, 72],
+    "text": "🎫 → linear, in its milestone"
+  },
+  "b22": {
+    "at": [152, 424],
+    "colour": "blue",
+    "description": "a «waiting for:» first line + a due; a wait past tomorrow reds\nhabit-shared-files · pocket-check.ts",
+    "in": "s4",
+    "size": [140, 72],
+    "text": "🔔 waiting, ends by tomorrow"
+  },
+  "b23": {
+    "at": [388, 424],
+    "colour": "green",
+    "description": "items untouched 2+ days, revalidated by hand: still main lane, or out to linear; a stayer gets «kept: <date> — <why>»\npocket-check.ts · boot · habit-shared-files",
+    "in": "s4",
+    "size": [156, 72],
+    "text": "⚙️ the 3-day triage"
+  },
+  "b24": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "the dupe, the right parent and relations; the run marker + the title stem\ncraft-pm § fold or drop · body.md",
+    "in": "s5",
+    "size": [188, 52],
+    "text": "🦉 search before create"
+  },
+  "b25": {
+    "at": [320, 56],
+    "colour": "blue",
+    "description": "x as clio -- linear issue create, never --state; a ticket must earn existence\nclio:pm § the door · craft-pm",
+    "in": "s5",
+    "size": [144, 52],
+    "text": "🎫 born in Triage"
+  },
+  "b26": {
+    "at": [560, 56],
+    "colour": "blue",
+    "description": "«which milestone?» on create, move, close; x-mod-guard refuses a bare one (FRM-417)\ncraft-pm § milestones first",
+    "in": "s5",
+    "size": [148, 52],
+    "text": "🎑 milestone first"
+  },
+  "b27": {
+    "at": [804, 56],
+    "colour": "yellow",
+    "description": "role · kind · p3 · size XS·S·M like FRM-N · project · parent · milestone · delegate · clio-wing-<N> held\nclio:pm § the fields",
+    "in": "s5",
+    "size": [124, 52],
+    "text": "📄 every field"
+  },
+  "b28": {
+    "at": [1024, 56],
+    "colour": "yellow",
+    "description": "lane · wish · dima notes · why · stories · proposed · decided · open · 🎯 done test · out · refs · ## signed\npm references/body.md",
+    "in": "s5",
+    "size": [196, 52],
+    "text": "📄 the body, a spec seed"
+  },
+  "b29": {
+    "at": [124, 172],
+    "colour": "blue",
+    "description": "an empty body, no comments; each round is a child ticket with the wish, pr and report\npm references/body.md",
+    "in": "s5",
+    "size": [156, 52],
+    "text": "🎫 a standing story"
+  },
+  "b30": {
+    "at": [376, 172],
+    "colour": "blue",
+    "description": "the turn the ticket is born: «ticket: FRM-N» + a «close:» line, his raw drop kept in its notes\nhabit-shared-files § the pocket · craft-pm § wishes",
+    "in": "s5",
+    "size": [180, 52],
+    "text": "✅ its pocket item dies"
+  },
+  "b31": {
+    "at": [652, 172],
+    "description": "his sign moves it to Todo; a human ticket is his to start\nclio:pm § the door",
+    "in": "s5",
+    "look": "pill",
+    "size": [196, 52],
+    "text": "🙋‍♂️ out of Triage is his"
+  },
+  "b32": {
+    "at": [944, 172],
+    "colour": "blue",
+    "description": "a fact dima never said → needs human + a ? line; to-spec only with open empty\nclio:pm § the fields · body.md",
+    "in": "s5",
+    "size": [184, 52],
+    "text": "❓ the assumption gate"
+  },
+  "b33": {
+    "at": [36, 56],
+    "description": "his words, folded into W-lines; any wish we grill goes through shape-idea\ncraft-pm § wishes",
+    "in": "s7",
+    "size": [120, 52],
+    "text": "🌠 a wish"
+  },
+  "b34": {
+    "at": [252, 56],
+    "colour": "yellow",
+    "description": "grilled wish: shape-idea; plain work: full ticket\nfleet-flow § lane init",
+    "in": "s7",
+    "size": [152, 52],
+    "text": "🎫 a shaped ticket"
+  },
+  "b35": {
+    "at": [500, 56],
+    "description": "his whole answer to the grill: the signed label + a dated, hashed ## signed line\nclio:shape-lane § 4",
+    "in": "s7",
+    "look": "pill",
+    "size": [120, 52],
+    "text": "✍️ signed"
+  },
+  "b36": {
+    "at": [716, 56],
+    "description": "«what can we dispatch?» — his pick is the summon word, no second ask\nshape-lane-dispatch § 1",
+    "in": "s7",
+    "look": "pill",
+    "size": [128, 52],
+    "text": "🙋‍♂️ his pick"
+  },
+  "b37": {
+    "at": [940, 56],
+    "colour": "green",
+    "description": "spec + exit lines written and preflight green, before codie starts\nshape-lane-dispatch § 2–4",
+    "in": "s7",
+    "size": [120, 52],
+    "text": "🦭 sealed"
+  },
+  "b38": {
+    "at": [484, 172],
+    "description": "codie starts: In Progress, the codie app as delegate, the signed label off\nshape-lane-dispatch § 5",
+    "in": "s7",
+    "size": [128, 52],
+    "text": "🚀 dispatched"
+  },
+  "b39": {
+    "at": [380, 288],
+    "description": "the lane runs (band 8)\nfleet-flow stages 6–9",
+    "in": "s7",
+    "size": [120, 52],
+    "text": "🔧 build"
+  },
+  "b40": {
+    "at": [596, 288],
+    "colour": "blue",
+    "description": "clio's yes on codie's lane plan, after the summon\nshape-lane-dispatch § 5",
+    "in": "s7",
+    "size": [120, 52],
+    "text": "🟢 greenlight"
+  },
+  "b41": {
+    "at": [36, 56],
+    "colour": "yellow",
+    "description": "the wish, the 🎯 done test, the ## signed block\nfleet-flow § lane init · body.md",
+    "in": "s8",
+    "size": [156, 52],
+    "text": "🎫 the ticket holds"
+  },
+  "b42": {
+    "at": [288, 56],
+    "colour": "yellow",
+    "description": "the how and the exit lines: .scratch/<feature>/spec.md\nfleet-flow § lane init",
+    "in": "s8",
+    "size": [148, 52],
+    "text": "📐 the spec holds"
+  },
+  "b43": {
+    "at": [532, 56],
+    "colour": "yellow",
+    "description": "the order of codie's tickets\nfleet-flow § lane init",
+    "in": "s8",
+    "size": [176, 52],
+    "text": "📄 the lane plan holds"
+  },
+  "b44": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "a new app, a feature, a changed product part: want + grill, prior art, the cut, the done test\nclio:shape-idea steps 1–6",
+    "in": "s10",
+    "size": [144, 72],
+    "text": "🦉 shape-idea: every grilled wish"
+  },
+  "b45": {
+    "at": [276, 56],
+    "colour": "yellow",
+    "description": "wish, decided, the cut as out, the 🎯 done test; no files: PRODUCT.md is born at dispatch\nclio:shape-idea step 7",
+    "in": "s10",
+    "size": [168, 72],
+    "text": "📄 one shaped ticket"
+  },
+  "b46": {
+    "at": [540, 56],
+    "colour": "blue",
+    "description": "plain, mechanical work skips the grill, folded straight into a full ticket, never a thin one\ncraft-pm § wishes · clio:pm",
+    "in": "s10",
+    "size": [200, 72],
+    "text": "🎫 plain work: a full ticket"
+  },
+  "b47": {
+    "at": [36, 56],
+    "description": "you say «prep», «sign» or «next chunk» («fast» for many); the ticket enters shape-lane, a wish signed on the spot folds first\nclio:shape-lane",
+    "in": "s11",
+    "look": "pill",
+    "size": [180, 52],
+    "text": "🙋‍♂️ you start a sign"
+  },
+  "b48": {
+    "at": [312, 56],
+    "colour": "blue",
+    "description": "the wish block + decided; each round's proposal file passes the wish-cover hook\nshape-lane § 0",
+    "in": "s11",
+    "size": [180, 52],
+    "text": "🦉 read what is settled"
+  },
+  "b49": {
+    "at": [588, 56],
+    "colour": "yellow",
+    "description": "an h2 + two lines: why we have it, what we want out of it\nshape-lane § 1",
+    "in": "s11",
+    "size": [152, 52],
+    "text": "📄 the chunk card"
+  },
+  "b50": {
+    "at": [836, 56],
+    "colour": "blue",
+    "description": "single: one chunk per grill, the default; fast on his word: a triage first, only chunks needing no call of his\nshape-lane § 2",
+    "in": "s11",
+    "size": [144, 52],
+    "text": "❓ single or fast?"
+  },
+  "b51": {
+    "at": [1076, 56],
+    "description": "matt's ❓ rounds, the frontier only; a fast chunk is self-grilled by clio, fully groomed\nshape-lane § 2",
+    "in": "s11",
+    "look": "pill",
+    "size": [128, 52],
+    "text": "🙋‍♂️ the grill"
+  },
+  "b52": {
+    "at": [524, 172],
+    "colour": "yellow",
+    "description": "done test · milestone · lane kind · repo · blocks order · merge: pre-approved for guards or merge-auto · ⚖️ worth it on new surface\nshape-lane § 3",
+    "in": "s11",
+    "size": [188, 52],
+    "text": "📄 what the sign carries"
+  },
+  "b53": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "our own steps as one chunk, lane: main, no codie, no spec; glide is its progress — a trial (FRM-419)\nfleet-flow § lane init",
+    "in": "s12",
+    "size": [200, 72],
+    "text": "🐋 the main lane signs too"
+  },
+  "b54": {
+    "at": [332, 56],
+    "colour": "red",
+    "description": "a body write without its ## signed line shows only at dispatch's hash check; the guard rides FRM-384\nmy reading · shape-lane § 4",
+    "in": "s12",
+    "size": [140, 72],
+    "text": "⚠️ nothing enforces the line"
+  },
+  "b55": {
+    "at": [568, 56],
+    "colour": "blue",
+    "description": "a changed signed ticket goes through shape-lane again; a tiny change skips the grill, never the line; after dispatch, to-spec on its section\nshape-lane § 4 · fleet-flow § lane init",
+    "in": "s12",
+    "size": [120, 72],
+    "text": "🔁 a re-sign"
+  },
+  "b56": {
+    "at": [784, 56],
+    "colour": "yellow",
+    "description": "«✍️ signed <date> · body <hash>», appended, never edited; every later body write adds a line\nshape-lane § 4 · body.md",
+    "in": "s12",
+    "size": [188, 72],
+    "text": "📄 the ## signed block"
+  },
+  "b57": {
+    "at": [1068, 56],
+    "description": "a grill answered whole signs it; a fast chunk gets one ✍️ ask; a steer takes it back\nshape-lane § 4",
+    "in": "s12",
+    "look": "pill",
+    "size": [148, 72],
+    "text": "✍️ his whole answer is the sign"
+  },
+  "b58": {
+    "at": [36, 56],
+    "description": "signed, unblocked chunks by milestone; a hash off its last sign line → a re-sign\nshape-lane-dispatch § 1",
+    "in": "s14",
+    "look": "pill",
+    "size": [148, 72],
+    "text": "🙋‍♂️ «what can we dispatch?»"
+  },
+  "b59": {
+    "at": [280, 56],
+    "colour": "yellow",
+    "description": "its area's signed chunks in blocks order, its glide following its plan, one milestone after another; a shift walks its queue\nfleet-flow § lane init",
+    "in": "s14",
+    "size": [136, 72],
+    "text": "🛼 a lane walks milestones"
+  },
+  "b60": {
+    "at": [512, 56],
+    "colour": "yellow",
+    "description": ".scratch/<feature>/spec.md, wish: FRM-N, a section per chunk; PRODUCT.md for an app, skill or tool\nshape-lane-dispatch § 2 · to-spec",
+    "in": "s14",
+    "size": [120, 72],
+    "text": "📐 the spec"
+  },
+  "b61": {
+    "at": [728, 56],
+    "colour": "blue",
+    "description": "3–6 given/when/then per chunk, the want line last, seeded from the 🎯 done test\ndispatch § 3 · exit-lines.md",
+    "in": "s14",
+    "size": [136, 72],
+    "text": "🦉 the exit lines"
+  },
+  "b62": {
+    "at": [960, 56],
+    "description": "crow:plan-critique sees only the want + the lines; each finding folded; a re-sign after 🚀 runs it first\nshape-lane-dispatch § 3",
+    "in": "s14",
+    "size": [172, 72],
+    "text": "🐦‍⬛ the blind critic"
+  },
+  "b63": {
+    "at": [524, 192],
+    "colour": "green",
+    "description": "a wisphunter card reads the spec against live code; x brief preflight passes; the print collapses to «🦭 sealed, N exit lines»\nshape-lane-dispatch § 4",
+    "in": "s14",
+    "size": [120, 52],
+    "text": "🦭 the seal"
+  },
+  "b64": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "a signed chunk from a milestone the lane walks: a new spec section, lane-plan lines, a steer\nshape-lane-dispatch § 6",
+    "in": "s15",
+    "size": [120, 52],
+    "text": "➕ a joiner"
+  },
+  "b65": {
+    "at": [252, 56],
+    "colour": "blue",
+    "description": "clio reorders it against what comes next, final word; an exit line with no plan step gets no 🟢; again after a [progress] ping\nshape-lane-dispatch § 5",
+    "in": "s15",
+    "size": [144, 52],
+    "text": "🟢 the greenlight"
+  },
+  "b66": {
+    "at": [492, 56],
+    "colour": "yellow",
+    "description": "~/.local/state/x/lanes/<feature>/lane-plan.md: codie's ticket order\ndispatch § 5 · how-you-work.md",
+    "in": "s15",
+    "size": [140, 52],
+    "text": "📄 the lane plan"
+  },
+  "b67": {
+    "at": [728, 56],
+    "colour": "yellow",
+    "description": "the signed label off, In Progress, «🚀 dispatched <date>» appended; a cancel: Canceled + «🚫 cancelled»\nshape-lane-dispatch § 5",
+    "in": "s15",
+    "size": [128, 52],
+    "text": "🚀 dispatched"
+  },
+  "b68": {
+    "at": [952, 56],
+    "colour": "blue",
+    "description": "x:crew-lead: a fresh codie, a sixth sense by default; the brief runs to-tickets first, its quiz skipped\nshape-lane-dispatch § 5",
+    "in": "s15",
+    "size": [136, 52],
+    "text": "📋 the summon"
+  },
+  "b69": {
+    "at": [392, 172],
+    "colour": "blue",
+    "description": "a call only dima can make parks the chunk, its reason in the spec; a shift takes the next\ndispatch § 6 · fleet-flow § lane init",
+    "in": "s15",
+    "size": [120, 72],
+    "text": "🅿️ a park"
+  },
+  "b70": {
+    "at": [608, 172],
+    "colour": "yellow",
+    "description": "a tick in the lane plan moves the card; a hand step is refused\ndispatch § 5 · fleet-flow § lane init",
+    "in": "s15",
+    "size": [124, 72],
+    "text": "🛼 the glide card follows it"
+  },
+  "b71": {
+    "at": [36, 56],
+    "colour": "yellow",
+    "description": "freebie: in place · quick: on main, no pr, signed · side and shift: worktree, pr, sixth sense\ncraft-fleet-flow",
+    "in": "s16",
+    "size": [180, 52],
+    "text": "🛼 three kinds of work"
+  },
+  "b72": {
+    "at": [312, 56],
+    "description": "matt's to-tickets after reading the code, so the slices follow real seams\nhow-you-work.md · dispatch § 5",
+    "in": "s16",
+    "size": [180, 52],
+    "text": "🔧 codie cuts the spec"
+  },
+  "b73": {
+    "at": [588, 56],
+    "colour": "yellow",
+    "description": "~/.local/state/x/lanes/<feature>/issues/, never linear; each exit line in one checklist\nhow-you-work.md · body.md",
+    "in": "s16",
+    "size": [120, 52],
+    "text": "📄 the slices"
+  },
+  "b74": {
+    "at": [804, 56],
+    "description": "a bug: tdd first, [x] at its commit; his steers land under ## not greenlit\nhow-you-work.md",
+    "in": "s16",
+    "size": [152, 52],
+    "text": "🔧 build, tests last"
+  },
+  "b75": {
+    "at": [1052, 56],
+    "description": "one of each review per chunk, the ci review last; sixth sense seals the head, or its round-3 stop goes to clio\nfleet-flow stages 6–7",
+    "in": "s16",
+    "size": [196, 52],
+    "text": "🔎 the pr and sixth sense"
+  },
+  "b76": {
+    "at": [580, 172],
+    "colour": "blue",
+    "description": "clio merges by the pr-flow gate, after wishkeeper's read; a self-edit waits for dima unless his sign pre-approved it\nfleet-flow stage 8",
+    "in": "s16",
+    "size": [120, 52],
+    "text": "🔀 land"
+  },
+  "b77": {
+    "at": [288, 288],
+    "colour": "yellow",
+    "description": "plain is the default; a stack is on trial, for 2+ dependent parts, one ci review per layer; a layer merges on his pre-approval, else it is held\npr-flow.md · x/AGENTS.md · BYT-98",
+    "in": "s16",
+    "size": [184, 52],
+    "text": "🔀 plain or stacked prs"
+  },
+  "b78": {
+    "at": [568, 288],
+    "description": "what, where, try, proven, not checked; a shot for anything rendered\nhow-you-work.md · fleet-flow stage 9",
+    "in": "s16",
+    "look": "pill",
+    "size": [164, 52],
+    "text": "🙋‍♂️ the look card"
+  },
+  "b79": {
+    "at": [828, 288],
+    "colour": "blue",
+    "description": "his sign pre-approved → x lane merge-auto --apply; his typed word → --dima-ok added; the brake is his word each time\nfleet-flow stage 8",
+    "in": "s16",
+    "size": [168, 52],
+    "text": "🔀 a self-edit's door"
+  },
+  "b80": {
+    "at": [36, 56],
+    "colour": "green",
+    "description": "close-net.ts, siesta and halt: landed with open asks → Todo + a ↩️ line; else a glide step, needs human, a blocker or a ⏰ due:; a built ticket in Todo and a failed read red\nclio:halt phase 0",
+    "in": "s17",
+    "size": [180, 72],
+    "text": "⚙️ the lingering sweep"
+  },
+  "b81": {
+    "at": [312, 56],
+    "colour": "blue",
+    "description": "auto-close: stale, dupe, a freebie done in place, landed; the rest wait for his word\npm references/closing.md",
+    "in": "s17",
+    "size": [124, 72],
+    "text": "🦉 «closable, because …»"
+  },
+  "b82": {
+    "at": [532, 56],
+    "description": "each ask of his printed with its destination; no verdict, no close\nclosing.md · craft-pm § the ask-guard",
+    "in": "s17",
+    "look": "pill",
+    "size": [172, 72],
+    "text": "🙋‍♂️ the ask-guard"
+  },
+  "b83": {
+    "at": [800, 56],
+    "colour": "blue",
+    "description": "in the body; the milestone's count read the same turn\nclosing.md · craft-pm § milestones first",
+    "in": "s17",
+    "size": [196, 72],
+    "text": "🎫 closed, a closing word"
+  },
+  "b84": {
+    "at": [1092, 56],
+    "colour": "green",
+    "description": "an open item behind a ticket reds (a held line holds it 3 days); a closed ticket always reds; a flyway's finished lines red past their day\npocket-check.ts · habit-shared-files",
+    "in": "s17",
+    "size": [176, 72],
+    "text": "⚙️ pocket-check's net"
+  },
+  "b85": {
+    "at": [188, 192],
+    "colour": "green",
+    "description": "backlog task archive, every done item the post carried; one listed past its day reds\nclio:halt phase 4.5 · pocket-check.ts",
+    "in": "s17",
+    "size": [148, 52],
+    "text": "⚙️ the halt files it"
+  },
+  "b86": {
+    "at": [432, 192],
+    "colour": "blue",
+    "description": "the day's done items and the fleet ops numbers, posted at the halt\nclio:halt phase 4.5",
+    "in": "s17",
+    "size": [188, 52],
+    "text": "📝 the gazette carries it"
+  },
+  "b87": {
+    "at": [716, 192],
+    "colour": "green",
+    "description": "closed tickets untouched for 14 days; the free plan caps at 250\nclio:halt phase 3.5 · clio:pm",
+    "in": "s17",
+    "size": [152, 52],
+    "text": "⚙️ x linear archive"
+  },
+  "b88": {
+    "at": [964, 192],
+    "colour": "green",
+    "description": "halt-sweep.ts copies his template over; it refuses a line without ✅\nclio:halt phase 1.5",
+    "in": "s17",
+    "size": [152, 52],
+    "text": "⚙️ the inbox reset"
+  },
+  "b89": {
+    "at": [444, 56],
+    "colour": "blue",
+    "description": "the first milestone holds what he wants most, later ones the less wanted",
+    "in": "s19",
+    "size": [152, 72],
+    "text": "🎑 first milestone: most wanted"
+  },
+  "b90": {
+    "at": [36, 192],
+    "colour": "blue",
+    "description": "seven steps on the main road, the side tracks beside them; «now» names where we stand",
+    "in": "s19",
+    "size": [196, 72],
+    "text": "🧭 the roadmap initiative"
+  },
+  "b91": {
+    "at": [328, 192],
+    "description": "a close asks «open N+1?»; then its start date + first milestone, queued; status follows its queue: the main road (apps → cv) or the side tracks (ci, cli, mods)",
+    "in": "s19",
+    "look": "pill",
+    "size": [140, 72],
+    "text": "🙋‍♂️ a step opens on his tick"
+  },
+  "b92": {
+    "at": [564, 192],
+    "colour": "blue",
+    "description": "linear's project complete is never used; only milestones complete",
+    "in": "s19",
+    "size": [192, 72],
+    "text": "📄 projects are standing"
+  },
+  "b93": {
+    "at": [852, 192],
+    "colour": "blue",
+    "description": "create, move, close ask «which milestone?»; x-mod-guard refuses a bare one where the project has milestones (FRM-417)",
+    "in": "s19",
+    "size": [152, 72],
+    "text": "🎑 milestones first"
+  },
+  "b94": {
+    "at": [56, 328],
+    "colour": "blue",
+    "description": "later → linear, in its milestone; the pocket holds today + tomorrow",
+    "in": "s19",
+    "size": [188, 72],
+    "text": "🎫 → band 1, the tickets"
+  },
+  "b95": {
+    "at": [340, 328],
+    "description": "linear computes done, no close: a ⚠️ delete ask, per milestone",
+    "in": "s19",
+    "look": "pill",
+    "size": [140, 72],
+    "text": "🙋‍♂️ an empty milestone"
+  },
+  "b96": {
+    "at": [576, 328],
+    "description": "flags an empty one, an unplaced ticket, a number-name, more than 5 open",
+    "in": "s19",
+    "size": [140, 72],
+    "text": "⚙️ the boot's milestone health"
+  },
+  "b97": {
+    "at": [812, 328],
+    "description": "one flow's related tickets, named by the outcome dima notices, never a number",
+    "in": "s19",
+    "look": "pill",
+    "size": [168, 72],
+    "text": "🎑 born at 2+ tickets"
+  },
+  "b98": {
+    "at": [432, 56],
+    "colour": "blue",
+    "description": "inbox parsed only on his ask; step 3 then runs whole with wishkeeper's read",
+    "in": "s20",
+    "size": [144, 72],
+    "text": "🙋‍♂️ light boot: inbox on his ask"
+  },
+  "b99": {
+    "at": [36, 192],
+    "description": "inbox.md in the vault → always an item; mid-prompt → the birth test first",
+    "in": "s20",
+    "look": "pill",
+    "size": [124, 52],
+    "text": "🙋‍♂️ a drop"
+  },
+  "b100": {
+    "at": [256, 192],
+    "description": "every prompt and orbit steer of his; the prompt hook nudges on an ungroomed one; his raw words land in the notes at once",
+    "in": "s20",
+    "size": [156, 52],
+    "text": "🎀 helga grooms it"
+  },
+  "b101": {
+    "at": [508, 192],
+    "colour": "blue",
+    "description": "his words, one point a line, a question its own W … ❓ line; copied, never paraphrased; homed only where id and text share a line",
+    "in": "s20",
+    "size": [180, 52],
+    "text": "🦉 folded into W-lines"
+  },
+  "b102": {
+    "at": [784, 192],
+    "colour": "blue",
+    "description": "Backlog.md · pocket-add.ts · size + now/next/later",
+    "in": "s20",
+    "size": [192, 52],
+    "text": "🌠 a pocket item is born"
+  },
+  "b103": {
+    "at": [84, 308],
+    "colour": "green",
+    "description": "later → linear in its milestone; nothing comes back from linear",
+    "in": "s20",
+    "size": [148, 72],
+    "text": "✅ the pocket is today + tomorrow"
+  },
+  "b104": {
+    "at": [328, 308],
+    "colour": "blue",
+    "description": "linear owns it → a body line of its ticket · freebie (1–5 calls) solved now · today/tomorrow stays · later → linear",
+    "in": "s20",
+    "size": [128, 72],
+    "text": "❓ its home, at the halt's sort"
+  },
+  "b105": {
+    "at": [552, 308],
+    "description": "every drop landed, kept in meaning",
+    "in": "s20",
+    "size": [132, 72],
+    "text": "🐬 wishkeeper, boot mode"
+  },
+  "b106": {
+    "at": [780, 308],
+    "colour": "green",
+    "description": "reds a breach: now ≤ 3, open uncapped, a stale state, a W-line unaccounted, an open item behind a ticket",
+    "in": "s20",
+    "size": [144, 72],
+    "text": "⚙️ pocket-check"
+  },
+  "b107": {
+    "at": [36, 56],
+    "description": "any wish we grill goes through shape-idea; no pick",
+    "in": "s21",
+    "size": [184, 52],
+    "text": "🔔 shape-idea, no pick"
+  },
+  "b108": {
+    "at": [316, 56],
+    "colour": "blue",
+    "description": "the want, a grill, prior art, the cut, the done test",
+    "in": "s21",
+    "size": [160, 52],
+    "text": "🦉 clio:shape-idea"
+  },
+  "b109": {
+    "at": [572, 56],
+    "description": "matt's grilling: a proposal file, crow reviews it, the refined round prints once",
+    "in": "s21",
+    "look": "pill",
+    "size": [128, 52],
+    "text": "🔁 grill rounds"
+  },
+  "b110": {
+    "at": [52, 172],
+    "colour": "yellow",
+    "description": "a wish reaching to-spec with an open ? is the failure",
+    "in": "s21",
+    "size": [160, 72],
+    "text": "📄 ? lines answered"
+  },
+  "b111": {
+    "at": [308, 172],
+    "colour": "green",
+    "description": "was 9.4 % lost at the grill (10-21); the hook fires on every spec and proposal",
+    "in": "s21",
+    "size": [128, 72],
+    "text": "✅ first use is word-checked"
+  },
+  "b112": {
+    "at": [532, 172],
+    "colour": "green",
+    "description": "a first use copies its W-lines word for word, from the pocket or the ticket; reds a missing one",
+    "in": "s21",
+    "size": [140, 72],
+    "text": "⚙️ wish-cover.ts + its hook"
+  },
+  "b113": {
+    "at": [768, 172],
+    "description": "designer-interview → boards → his pick",
+    "in": "s21",
+    "size": [132, 72],
+    "text": "🎨 design, when it earns it"
+  },
+  "b114": {
+    "at": [40, 56],
+    "colour": "blue",
+    "description": "the dupe, the parent, the relations up front",
+    "in": "s22",
+    "size": [200, 72],
+    "text": "🦉 search before a create"
+  },
+  "b115": {
+    "at": [336, 56],
+    "colour": "blue",
+    "description": "x as clio, never --state; promotion is dima's",
+    "in": "s22",
+    "size": [144, 72],
+    "text": "🎫 born in Triage"
+  },
+  "b116": {
+    "at": [576, 56],
+    "colour": "yellow",
+    "description": "lane · wish block of W-lines · why · stories · decided · 🎯 done test · out · refs · ## signed",
+    "in": "s22",
+    "size": [196, 72],
+    "text": "📄 the body, a spec seed"
+  },
+  "b117": {
+    "at": [868, 56],
+    "colour": "blue",
+    "description": "role, kind, p3, size, project, parent, 🎑 milestone",
+    "in": "s22",
+    "size": [128, 72],
+    "text": "🦉 every field, every touch"
+  },
+  "b118": {
+    "at": [36, 192],
+    "colour": "green",
+    "description": "pocket item → ticket: «ticket: FRM-N», dies the turn the ticket is born",
+    "in": "s22",
+    "size": [176, 52],
+    "text": "✅ one home at a time"
+  },
+  "b119": {
+    "at": [308, 192],
+    "description": "clio proposes the order, dima corrects it",
+    "in": "s22",
+    "look": "pill",
+    "size": [192, 52],
+    "text": "🙋‍♂️ the sorting phase"
+  },
+  "b120": {
+    "at": [596, 192],
+    "colour": "green",
+    "description": "at his pick: --apply writes the four marks: signed off, In Progress, codie delegate, 🚀 line; a drifted hash is refused",
+    "in": "s22",
+    "size": [152, 52],
+    "text": "⚙️ x lane dispatch"
+  },
+  "b121": {
+    "at": [844, 192],
+    "colour": "blue",
+    "description": "grill the chunk, then ✍️ sign it: done test, milestone, lane, repo, the order regrouped (blocks); a new cli or mods chunk merges into a fitting signed one, else shaped at birth, fixes first; the hash covers the raw body, sortOrder rewritten at the sign",
+    "in": "s22",
+    "size": [160, 52],
+    "text": "🦉 clio:shape-lane"
+  },
+  "b122": {
+    "at": [304, 56],
+    "colour": "yellow",
+    "description": "wholly clio's, no wait on dima: .scratch/<feature>/spec.md; wish: FRM-N, its W-lines cited, wish-cover exit 0",
+    "in": "s23",
+    "size": [120, 52],
+    "text": "📄 to-spec"
+  },
+  "b123": {
+    "at": [520, 56],
+    "colour": "green",
+    "description": "🦭 the seal: x brief preflight, exit lines gradable; its one home: crew-lead → the crew column, 3 Brief",
+    "in": "s23",
+    "size": [140, 52],
+    "text": "📋 x brief check"
+  },
+  "b124": {
+    "at": [756, 56],
+    "description": "slices in ~/.local/state/x/lanes/<feature>/issues/, never linear",
+    "in": "s23",
+    "size": [192, 52],
+    "text": "🔧 codie runs to-tickets"
+  },
+  "b125": {
+    "at": [36, 172],
+    "colour": "green",
+    "description": "main lane ours · side lane (pr) · quick lane (no pr) · shift on afk",
+    "in": "s23",
+    "size": [172, 72],
+    "text": "✅ one word per lane"
+  },
+  "b126": {
+    "at": [304, 172],
+    "colour": "green",
+    "description": "dima's, clio's and proxied steers, asks, wisps → ## not greenlit the same turn; clio greenlights again",
+    "in": "s23",
+    "size": [188, 72],
+    "text": "✅ steers land in the file"
+  },
+  "b127": {
+    "at": [588, 172],
+    "colour": "green",
+    "description": "codie drafts lane-plan.md, clio reorders against what comes next",
+    "in": "s23",
+    "size": [168, 72],
+    "text": "✅ clio 🟢 greenlights the order"
+  },
+  "b128": {
+    "at": [852, 172],
+    "colour": "blue",
+    "description": "~/.local/state/x/lanes/<feature>/, outside every checkout; a tick there moves the glide card",
+    "in": "s23",
+    "size": [140, 72],
+    "text": "📄 the lane plan → the glide card"
+  },
+  "b129": {
+    "at": [52, 56],
+    "colour": "blue",
+    "description": "sixth sense clean (≤3 rounds), one of each review per chunk, the ci review last; wishkeeper before the merge; the merge turn runs x lane landed --apply; a self-edit or the brake waits for dima",
+    "in": "s25",
+    "size": [156, 72],
+    "text": "🔀 land — clio approves + merges"
+  },
+  "b130": {
+    "at": [304, 56],
+    "colour": "blue",
+    "description": "each ask of his printed with its home before a close",
+    "in": "s25",
+    "size": [172, 72],
+    "text": "🙋‍♂️ the ask-guard"
+  },
+  "b131": {
+    "at": [572, 56],
+    "description": "proposed, except 4 auto-closes; the 4th «landed»: wired, habits landed, test live, closed at its land; his test → an orbit ask that turn; open ❓ or unmet W-line → Todo, ↩️ line",
+    "in": "s25",
+    "look": "pill",
+    "size": [128, 72],
+    "text": "🎫 close, with a closing word"
+  },
+  "b132": {
+    "at": [796, 56],
+    "description": "what, where, try, proven, not checked + a shot; risky paths named; a failed look → Todo, ↩️ line",
+    "in": "s25",
+    "look": "pill",
+    "size": [140, 72],
+    "text": "👀 the look card"
+  },
+  "b133": {
+    "at": [36, 192],
+    "colour": "green",
+    "description": "M1 + M2 in pocket-check, the word hook; M3 weekly audit: every Monday boot prints it",
+    "in": "s25",
+    "size": [168, 72],
+    "text": "🛡️ wish-loss guards"
+  },
+  "b134": {
+    "at": [300, 192],
+    "colour": "green",
+    "description": "the done test: #dima-caught, #brief, pr median down",
+    "in": "s25",
+    "size": [192, 72],
+    "text": "⚙️ x fleet flow --days 14"
+  },
+  "b135": {
+    "at": [588, 192],
+    "colour": "blue",
+    "description": "a guard, a verb, a check, a ticket; the 🗺️ board redrawn once the steers land",
+    "in": "s25",
+    "size": [148, 72],
+    "text": "📝 fold the lesson"
+  },
+  "b136": {
+    "at": [832, 192],
+    "colour": "blue",
+    "description": "dead the turn its ticket was born: ticket: FRM-N + a close: line",
+    "in": "s25",
+    "size": [120, 72],
+    "text": "🌠 its pocket item → done"
+  },
+  "b137": {
+    "at": [36, 56],
+    "colour": "green",
+    "description": "each siesta and halt: In Progress closes, or stands on a glide step, needs human or a blocker, or back in Todo with a ⏰ due:; an open ask → Todo, a ↩️ line",
+    "in": "s26",
+    "size": [132, 72],
+    "text": "⚙️ the halt's lingering sweep"
+  },
+  "b138": {
+    "at": [264, 56],
+    "colour": "blue",
+    "description": "siesta-checks.ts, wishkeeper over the batch, due reminders, In Progress tickets, then the card; a filed retro waits for the boot's weekly card",
+    "in": "s26",
+    "size": [120, 72],
+    "text": "🌤️ the siesta"
+  },
+  "b139": {
+    "at": [480, 56],
+    "colour": "blue",
+    "description": "the mapped boards, a missed sweep, the flawlog, milestones, the gazette, then the CST for the next boot",
+    "in": "s26",
+    "size": [120, 72],
+    "text": "🏁 the halt"
+  },
+  "b140": {
+    "at": [136, 192],
+    "colour": "blue",
+    "description": "siesta-checks dispatch queue green before the CST; each red chunk re-signed or marked ✏️",
+    "in": "s26",
+    "size": [128, 72],
+    "text": "✅ halt: lanes dispatch clean"
+  },
+  "b141": {
+    "at": [360, 192],
+    "colour": "blue",
+    "description": "check-tails.ts exits 0 before the CST: each open tail solved now, or one orbit ask",
+    "in": "s26",
+    "size": [140, 72],
+    "text": "⚙️ halt tails gate"
+  },
+  "b142": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "clio has a job for someone",
+    "in": "s29",
+    "size": [160, 72],
+    "text": "🦉 work to hand off"
+  },
+  "b143": {
+    "at": [512, 56],
+    "colour": "green",
+    "description": "a subagent, fork or worktree agent → band 7",
+    "in": "s29",
+    "size": [124, 72],
+    "text": "🐝 disposable"
+  },
+  "b144": {
+    "at": [36, 56],
+    "description": "the default door for coding; every codie runs Opus 5.5, no --bg thread of any role on Sonnet yet",
+    "in": "s30",
+    "size": [128, 72],
+    "text": "⌨️ claude --bg"
+  },
+  "b145": {
+    "at": [260, 56],
+    "description": "clio starts it with start_session, archives it at the lane's end",
+    "in": "s30",
+    "look": "pill",
+    "size": [132, 72],
+    "text": "🙋‍♂️ the desktop thread"
+  },
+  "b146": {
+    "at": [488, 56],
+    "description": "a quick lane on main by default, one codie for the area's chunks; a stacked trial runs as a side lane; a desktop thread clio opens with start_session and closes with archive_session, in a shift too",
+    "in": "s30",
+    "look": "pill",
+    "size": [164, 72],
+    "text": "🙋‍♂️ a mods codie"
+  },
+  "b147": {
+    "at": [748, 56],
+    "description": "an anthropic vm; cannot message back",
+    "in": "s30",
+    "size": [152, 72],
+    "text": "☁️ claude --cloud"
+  },
+  "b148": {
+    "at": [996, 56],
+    "description": "clio:wing opens a numbered 🦉🪽 clio: wing <N>; edits only in its own worktree; clio-wing-<N> on its items and tickets until handed back; the boot lists a closed wing's for main",
+    "in": "s30",
+    "look": "pill",
+    "size": [120, 72],
+    "text": "🪽 a wing"
+  },
+  "b149": {
+    "at": [360, 192],
+    "colour": "yellow",
+    "description": "crow + helga start in clio:boot; helga takes chores only from «🦉 clio» exactly",
+    "in": "s30",
+    "size": [132, 52],
+    "text": "🎀 the sidecars"
+  },
+  "b150": {
+    "at": [588, 192],
+    "colour": "blue",
+    "description": "its first message inits the role",
+    "in": "s30",
+    "size": [200, 52],
+    "text": "♻️ a pick-up is a summon"
+  },
+  "b151": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "the grid in models.md",
+    "in": "s32",
+    "size": [196, 52],
+    "text": "♻️ 1 · reuse or summon?"
+  },
+  "b152": {
+    "at": [328, 56],
+    "colour": "green",
+    "description": "the exact folder in ~/.claude.json",
+    "in": "s32",
+    "size": [132, 52],
+    "text": "🔑 2 · trust key"
+  },
+  "b153": {
+    "at": [556, 56],
+    "colour": "green",
+    "description": "a bg-spare over a day old → daemon stop",
+    "in": "s32",
+    "size": [140, 52],
+    "text": "🧊 3 · spare age"
+  },
+  "b154": {
+    "at": [792, 56],
+    "colour": "green",
+    "description": "apps-essentials.ts passes",
+    "in": "s32",
+    "size": [168, 52],
+    "text": "🩺 4 · app essentials"
+  },
+  "b155": {
+    "at": [40, 172],
+    "colour": "green",
+    "description": "x brief check + wish-cover pass",
+    "in": "s32",
+    "size": [128, 52],
+    "text": "📋 7 · brief file"
+  },
+  "b156": {
+    "at": [524, 172],
+    "description": "his pick of signed chunks (a quick lane's too) is the summon; a quick lane's pick says sixth sense yes or no",
+    "in": "s32",
+    "look": "pill",
+    "size": [192, 52],
+    "text": "🪐 6 · the summon word"
+  },
+  "b157": {
+    "at": [812, 172],
+    "colour": "blue",
+    "description": "cd <repo> && claude --bg, one command",
+    "in": "s32",
+    "size": [140, 52],
+    "text": "📂 5 · tier + cwd"
+  },
+  "b158": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "a side-lane or shift brief says plain or stacked (a trial, 2+ dependent parts)",
+    "in": "s33",
+    "size": [128, 52],
+    "text": "🔀 8 · pr mode"
+  },
+  "b159": {
+    "at": [260, 56],
+    "colour": "blue",
+    "description": "-n, the prompt, then --remote-control",
+    "in": "s33",
+    "size": [128, 52],
+    "text": "⌨️ 9 · the argv"
+  },
+  "b160": {
+    "at": [484, 56],
+    "colour": "blue",
+    "description": "<mode> <role> <ticket> <role>: <what>",
+    "in": "s33",
+    "size": [148, 52],
+    "text": "🏷️ 10 · the name"
+  },
+  "b161": {
+    "at": [728, 56],
+    "colour": "blue",
+    "description": "rides the branch and the pr body",
+    "in": "s33",
+    "size": [136, 52],
+    "text": "🎫 11 · ticket id"
+  },
+  "b162": {
+    "at": [276, 172],
+    "colour": "blue",
+    "description": "link the member to its lane card",
+    "in": "s33",
+    "size": [120, 52],
+    "text": "🛼 13 · glide"
+  },
+  "b163": {
+    "at": [492, 172],
+    "colour": "blue",
+    "description": "codie token, done-comment cap",
+    "in": "s33",
+    "size": [132, 52],
+    "text": "🪪 12 · identity"
+  },
+  "b164": {
+    "at": [36, 56],
+    "colour": "yellow",
+    "description": "/x:crew-codie … — only the first slash expands",
+    "in": "s34",
+    "size": [168, 52],
+    "text": "📋 role contract first"
+  },
+  "b165": {
+    "at": [300, 56],
+    "colour": "yellow",
+    "description": "named in plain words",
+    "in": "s34",
+    "size": [160, 52],
+    "text": "📄 every other skill"
+  },
+  "b166": {
+    "at": [556, 56],
+    "colour": "yellow",
+    "description": "on a sixth sense yes; one a lane, on the first chunk only; a joiner chunk's gets a next: message at its pr or codie's final, never at the steer",
+    "in": "s34",
+    "size": [192, 52],
+    "text": "🔎 names its sixth sense"
+  },
+  "b167": {
+    "at": [844, 56],
+    "colour": "yellow",
+    "description": "what another member owns",
+    "in": "s34",
+    "size": [184, 52],
+    "text": "🛑 a «not yours» fence"
+  },
+  "b168": {
+    "at": [228, 172],
+    "description": "one line per summon → a test drive",
+    "in": "s34",
+    "size": [124, 72],
+    "text": "📝 first reply: skills loaded"
+  },
+  "b169": {
+    "at": [448, 172],
+    "colour": "blue",
+    "description": "every verb --help, fetch main first …",
+    "in": "s34",
+    "size": [128, 72],
+    "text": "🧪 15 checks before sending"
+  },
+  "b170": {
+    "at": [672, 172],
+    "colour": "yellow",
+    "description": "never a restated ticket",
+    "in": "s34",
+    "size": [160, 72],
+    "text": "📄 context pointers"
+  },
+  "b171": {
+    "at": [172, 56],
+    "description": "a side lane in its worktree (pr); a quick lane on main, committing as it goes, pushing its own head; a heavy run takes the gate queue",
+    "in": "s35",
+    "size": [132, 72],
+    "text": "🔧 codie works"
+  },
+  "b172": {
+    "at": [568, 56],
+    "description": "[done] [escalate] [ask]; the rest slipstream; a decision clio may hold goes to her, not to dima",
+    "in": "s35",
+    "size": [120, 72],
+    "text": "🔔 it pings"
+  },
+  "b173": {
+    "at": [36, 192],
+    "description": "notify_when_idle, one-shot; at his keyboard it waits as a held line, no turn",
+    "in": "s35",
+    "size": [140, 52],
+    "text": "🔔 an idle notice"
+  },
+  "b174": {
+    "at": [448, 192],
+    "colour": "blue",
+    "description": "the next step, the same turn",
+    "in": "s35",
+    "size": [120, 52],
+    "text": "🦉 nudge it"
+  },
+  "b175": {
+    "at": [632, 192],
+    "description": "dima, or re-brief / respawn",
+    "in": "s35",
+    "look": "pill",
+    "size": [192, 52],
+    "text": "🙋‍♂️ still silent ~5 min"
+  },
+  "b176": {
+    "at": [36, 56],
+    "description": "once, the whole chunk: matt's code-review (his wishes, the spec), the built-in /code-review (the code); a big change adds a wisphunter card; coderabbit while its quota lasts",
+    "in": "s37",
+    "size": [148, 72],
+    "text": "🔧 one of each review, per chunk"
+  },
+  "b177": {
+    "at": [280, 56],
+    "colour": "green",
+    "description": "x lane review <pr>: one round, at «final», never per push; on a bytes pr, merge-auto reads it on the head",
+    "in": "s37",
+    "size": [196, 72],
+    "text": "⚙️ the ci review runs last"
+  },
+  "b178": {
+    "at": [572, 56],
+    "description": "from «final», on a named sha, the break pass first; rounds 2–3 re-run the exits, read the fix diff, probe callers; cap 3 with a P0 or P1, scope growth resets, no counter yet (FRM-504)",
+    "in": "s37",
+    "size": [176, 72],
+    "text": "🔎 sixth sense rounds"
+  },
+  "b179": {
+    "at": [844, 56],
+    "description": "codie fixes, reruns the covering tests; one scoped wisphunter read a chunk, only past 50 lines or 20%, a new file, concurrency, stored state or a fail-open path",
+    "in": "s37",
+    "size": [136, 72],
+    "text": "🔁 a refute: fix, no review rerun"
+  },
+  "b180": {
+    "at": [292, 192],
+    "colour": "blue",
+    "description": "for 2+ dependent parts; one ci review per layer, last; with sixth sense or without; a layer merges on his pre-approval, else it is held for his word",
+    "in": "s37",
+    "size": [192, 72],
+    "text": "🔀 stacked prs (on trial)"
+  },
+  "b181": {
+    "at": [580, 192],
+    "colour": "blue",
+    "description": "his call per lane, on trial: a second built-in for codie; clio runs the tests and a wisphunter read; wishkeeper's finds go back to codie",
+    "in": "s37",
+    "size": [140, 72],
+    "text": "🔎 no sixth sense: clio reads"
+  },
+  "b182": {
+    "at": [264, 56],
+    "description": "its clean binds to the head sha and names what it did not exercise; any push reopens the round; unclean at the cap: no seal, clio decides",
+    "in": "s38",
+    "size": [128, 72],
+    "text": "✅ sixth sense seals the head"
+  },
+  "b183": {
+    "at": [488, 56],
+    "colour": "red",
+    "description": "no code holds a stack; raw gh merges are unguarded; any session can write --verified; my reading, a chunk for clio",
+    "in": "s38",
+    "size": [200, 72],
+    "text": "⚠️ gates only prose holds"
+  },
+  "b184": {
+    "at": [36, 192],
+    "colour": "blue",
+    "description": "clean on its head, wishkeeper's read, checks green for that head, no open thread; dima is never added; a self-edit, the brake or a held stack waits for him",
+    "in": "s38",
+    "size": [120, 72],
+    "text": "🔀 the gate"
+  },
+  "b185": {
+    "at": [252, 192],
+    "description": "a siesta over the chunk, before its merge; clio's by hand, merge-auto does not check it; what it finds, codie fixes",
+    "in": "s38",
+    "size": [148, 72],
+    "text": "🐬 wishkeeper reads base..head"
+  },
+  "b186": {
+    "at": [496, 192],
+    "description": "watch-pr --verified on a pr; its exit line on a quick lane",
+    "in": "s38",
+    "size": [196, 72],
+    "text": "🔔 the clean reaches clio"
+  },
+  "b187": {
+    "at": [788, 192],
+    "colour": "red",
+    "description": "it binds to no sha, and a quick lane closes at its clean, before it: his «you keep forgetting it»; my reading, until FRM-491",
+    "in": "s38",
+    "size": [132, 72],
+    "text": "⚠️ merge-auto skips the read"
+  },
+  "b188": {
+    "at": [160, 56],
+    "description": "a pr merges by the gate, risky paths named in the look card; x lane landed; the chunk closes in the merge turn, a quick lane's at its clean",
+    "in": "s39",
+    "look": "pill",
+    "size": [120, 52],
+    "text": "🔀 land"
+  },
+  "b189": {
+    "at": [376, 56],
+    "colour": "green",
+    "description": "then ls: the registry file is gone",
+    "in": "s39",
+    "size": [184, 52],
+    "text": "🛑 claude stop <jobId>"
+  },
+  "b190": {
+    "at": [36, 172],
+    "colour": "blue",
+    "description": "«final», head pushed by codie → ⚡ 🔎 sixth sense: main:<base> final:<sha>; each round's head pushed first, clean a Linear comment",
+    "in": "s39",
+    "size": [172, 72],
+    "text": "⚡ a quick lane, no pr"
+  },
+  "b191": {
+    "at": [304, 172],
+    "description": "per-lane retro paused, a weekly card at boot; the glide ends at siesta (hook: 🌤️ siesta due; step 0 prints the old stamp, writes the new)",
+    "in": "s39",
+    "size": [140, 72],
+    "text": "📝 retro paused + glide end"
+  },
+  "b192": {
+    "at": [540, 172],
+    "description": "the two counts in the opening message, each poor number with a proposed fix; the crow grade: 5 notes with their fix status, dima grades one word each",
+    "in": "s39",
+    "size": [144, 72],
+    "text": "🔔 Monday boot: the weeklies"
+  },
+  "b193": {
+    "at": [36, 56],
+    "colour": "blue",
+    "description": "a big read, a bounded question",
+    "in": "s40",
+    "size": [168, 52],
+    "text": "🦉 a chore or a read"
+  },
+  "b194": {
+    "at": [536, 56],
+    "colour": "green",
+    "description": "omitClaudeMd, effort medium",
+    "in": "s40",
+    "size": [128, 52],
+    "text": "⚙️ a lean start"
+  },
+  "b195": {
+    "at": [760, 56],
+    "colour": "green",
+    "description": "only with why-fork:, or refused",
+    "in": "s40",
+    "size": [120, 52],
+    "text": "🍴 a fork?"
+  },
+  "b196": {
+    "at": [288, 172],
+    "colour": "blue",
+    "description": "answer read, checked, folded",
+    "in": "s40",
+    "size": [120, 52],
+    "text": "✅ done"
+  },
+  "b197": {
+    "at": [504, 172],
+    "colour": "yellow",
+    "description": "x10 ≈ 4× tokens, 5× faster; x25+ → Workflow",
+    "in": "s40",
+    "size": [120, 52],
+    "text": "📄 fan-out"
+  },
+  "b198": {
+    "at": [52, 56],
+    "description": "decides or acts",
+    "in": "s41",
+    "look": "pill",
+    "size": [120, 52],
+    "text": "🙋‍♂️ dima"
+  },
+  "b199": {
+    "at": [52, 172],
+    "colour": "blue",
+    "description": "does it",
+    "in": "s41",
+    "size": [120, 52],
+    "text": "🦉 clio"
+  },
+  "b200": {
+    "at": [52, 288],
+    "colour": "green",
+    "description": "a hook or a check",
+    "in": "s41",
+    "size": [120, 52],
+    "text": "⚙️ a script"
+  },
+  "b201": {
+    "at": [36, 404],
+    "description": "codie, sixth sense, …",
+    "in": "s41",
+    "size": [156, 52],
+    "text": "🔧 a crew member"
+  },
+  "b202": {
+    "at": [52, 520],
+    "colour": "yellow",
+    "description": "a rule or a reference",
+    "in": "s41",
+    "size": [120, 52],
+    "text": "📄 a file"
+  },
+  "b203": {
+    "at": [52, 636],
+    "description": "a trigger",
+    "in": "s41",
+    "size": [120, 52],
+    "text": "🔔 an event"
+  },
+  "b204": {
+    "at": [48, 752],
+    "colour": "red",
+    "description": "my reading, not in the files",
+    "in": "s41",
+    "size": [132, 52],
+    "text": "⚠️ a weak spot"
+  },
+  "b205": {
+    "at": [728, 144],
+    "colour": "yellow",
+    "description": "none open",
+    "size": [140, 52],
+    "text": "📝 dima's notes"
+  },
+  "b206": {
+    "at": [36, 56],
+    "in": "s42",
+    "size": [176, 52],
+    "text": "06:00, the week refills"
+  },
+  "b207": {
+    "at": [276, 56],
+    "colour": "green",
+    "in": "s42",
+    "size": [200, 52],
+    "text": "06:02, launchd opens clio"
+  },
+  "b208": {
+    "at": [540, 56],
+    "colour": "blue",
+    "in": "s42",
+    "size": [164, 52],
+    "text": "clio boots, all-hands"
+  },
+  "b209": {
+    "at": [316, 172],
+    "colour": "blue",
+    "in": "s42",
+    "size": [120, 92],
+    "text": "start the lane from the plan"
+  },
+  "b210": {
+    "at": [500, 172],
+    "in": "s42",
+    "look": "pill",
+    "size": [156, 92],
+    "text": "dima writes around noon: the news, one topic at a time"
+  },
+  "b211": {
+    "at": [284, 328],
+    "colour": "blue",
+    "in": "s42",
+    "size": [168, 72],
+    "text": "set it aside with its reason, take the next"
+  },
+  "b212": {
+    "at": [368, 56],
+    "colour": "yellow",
+    "in": "s35",
+    "size": [136, 72],
+    "text": "pace: stop at 90 % of the week"
+  },
+  "c1": {
+    "at": [796, 56],
+    "description": "his word is the gate",
+    "in": "s21",
+    "size": [120, 52],
+    "text": "❓ «shaped»"
+  },
+  "c2": {
+    "at": [76, 56],
+    "colour": "blue",
+    "description": "freebie · quick lane side lane",
+    "in": "s23",
+    "size": [132, 52],
+    "text": "❓ which kind?"
+  },
+  "c3": {
+    "at": [292, 56],
+    "colour": "blue",
+    "description": "the one split that picks a door",
+    "in": "s29",
+    "size": [124, 72],
+    "text": "❓ disposable or watchable?"
+  },
+  "c4": {
+    "at": [264, 172],
+    "colour": "blue",
+    "description": "no exit lines → no summon",
+    "in": "s32",
+    "size": [164, 52],
+    "text": "❓ exit lines sealed?"
+  },
+  "c5": {
+    "at": [240, 192],
+    "colour": "green",
+    "description": "stall or fine?",
+    "in": "s35",
+    "size": [144, 52],
+    "text": "🩺 check-idle.ts"
+  },
+  "c6": {
+    "at": [300, 56],
+    "colour": "blue",
+    "description": "helper-lite · helper · researcher · retro · scout",
+    "in": "s40",
+    "size": [140, 52],
+    "text": "❓ pick the card"
+  },
+  "c7": {
+    "at": [84, 172],
+    "colour": "blue",
+    "in": "s42",
+    "size": [168, 92],
+    "text": "is every step signed?"
+  },
+  "s1": {
+    "at": [0, 0],
+    "description": "🗺️ tickets flow — how a ticket lives today, across the pocket and linear\nthe files as they read on 2026-11-05, the pocket ↔ linear contract landed · ⚠️ red tiles are my reading, every other tile names its file",
+    "level": true,
+    "size": [344, 72],
+    "text": "🗺️ tickets flow — how a ticket lives today"
+  },
+  "s2": {
+    "at": [36, 56],
+    "description": "habit-shared-files § the obsidian channel · clio:boot step 3 · craft-pm § wishes · craft-fleet-flow stage 1",
+    "in": "s1",
+    "level": true,
+    "size": [384, 72],
+    "text": "🚪 1 — a drop is born: how does his want enter?"
+  },
+  "s3": {
+    "at": [516, 56],
+    "description": "habit-shared-files § the pocket · script/pocket-add.ts · pocket-move.ts · pocket-check.ts · backlog.config.yml",
+    "in": "s1",
+    "level": true,
+    "size": [380, 72],
+    "text": "📋 2 — the pocket item: what holds it in shape?"
+  },
+  "s4": {
+    "at": [992, 56],
+    "description": "❓ 3 — the birth test: does linear already own this outcome?\nhabit-shared-files § the pocket · craft-pm § the freebie rule · pocket-check.ts · clio:halt phase 1.5",
+    "in": "s1",
+    "level": true,
+    "size": [240, 72],
+    "text": "❓ 3 — the birth test"
+  },
+  "s5": {
+    "at": [120, 192],
+    "description": "🎫 4 — the linear ticket: what does a ticket carry?\nclio:pm SKILL.md + references/body.md · craft-pm § fold or drop, § milestones first · habit-shared-files § the pocket",
+    "in": "s1",
+    "level": true,
+    "size": [240, 72],
+    "text": "🎫 4 — the linear ticket"
+  },
+  "s6": {
+    "at": [456, 192],
+    "description": "🧭 5 — lane init: which states does a chunk walk?\ncraft-fleet-flow § lane init · rules/fleet-vibe.md lane-init words · pm references/body.md",
+    "in": "s1",
+    "level": true,
+    "size": [240, 72],
+    "text": "🧭 5 — lane init"
+  },
+  "s7": {
+    "at": [36, 56],
+    "in": "s6",
+    "size": [1096, 376],
+    "text": "the states"
+  },
+  "s8": {
+    "at": [212, 496],
+    "in": "s6",
+    "size": [744, 144],
+    "text": "what each file holds"
+  },
+  "s9": {
+    "at": [792, 192],
+    "description": "clio:shape-idea · clio:shape-lane · craft-pm § wishes · craft-fleet-flow stages 2–4",
+    "in": "s1",
+    "level": true,
+    "size": [356, 72],
+    "text": "✍️ 6 — shaping and the sign: who says yes?"
+  },
+  "s10": {
+    "at": [272, 56],
+    "in": "s9",
+    "size": [776, 164],
+    "text": "the ways in"
+  },
+  "s11": {
+    "at": [40, 284],
+    "in": "s9",
+    "size": [1240, 260],
+    "text": "the grill"
+  },
+  "s12": {
+    "at": [36, 608],
+    "in": "s9",
+    "size": [1252, 164],
+    "text": "the sign"
+  },
+  "s13": {
+    "at": [112, 328],
+    "description": "🚀 7 — dispatch: how does a signed chunk become a running lane?\nclio:shape-lane-dispatch (+ exit-lines.md) · x:crew-lead · craft-fleet-flow § lane init, stage 5",
+    "in": "s1",
+    "level": true,
+    "size": [240, 72],
+    "text": "🚀 7 — dispatch"
+  },
+  "s14": {
+    "at": [36, 56],
+    "in": "s13",
+    "size": [1168, 280],
+    "text": "before the summon"
+  },
+  "s15": {
+    "at": [56, 400],
+    "in": "s13",
+    "size": [1124, 280],
+    "text": "the summon and after"
+  },
+  "s16": {
+    "at": [448, 328],
+    "description": "x:crew-codie how-you-work.md · craft-fleet-flow stages 6–9, three kinds of work · docs/knowledge/pr-flow.md",
+    "in": "s1",
+    "level": true,
+    "size": [372, 72],
+    "text": "🏃 8 — the lane: how does the ticket get built?"
+  },
+  "s17": {
+    "at": [916, 328],
+    "description": "🏁 9 — the end: how does a ticket close and leave?\npm references/closing.md · craft-pm § the ask-guard · clio:halt phases 0, 1.5, 3.5, 4.5 · pocket-check.ts",
+    "in": "s1",
+    "level": true,
+    "size": [240, 72],
+    "text": "🏁 9 — the end"
+  },
+  "s18": {
+    "at": [440, 0],
+    "description": "🗺️ pm — how a wish travels to dima's hands\ncraft-pm · clio:pm · craft-fleet-flow · drawn one to one, 2026-10-22 · synced 2026-11-01 · ⚠️ = my reading, not in the files",
+    "level": true,
+    "size": [360, 72],
+    "text": "🗺️ pm — how a wish travels to dima's hands"
+  },
+  "s19": {
+    "at": [72, 56],
+    "description": "🧭 0 — Roadmap → milestone: what we work on, in what order\ndima-strategy § the roadmap · craft-pm § milestones first · clio:pm (milestone fields) · boot's milestone-health block",
+    "in": "s18",
+    "level": true,
+    "size": [268, 72],
+    "text": "🧭 0 — Roadmap → milestone"
+  },
+  "s20": {
+    "at": [436, 56],
+    "description": "craft-fleet-flow stage 1 · craft-pm § wishes · habit-shared-files § the pocket · clio:boot step 3",
+    "in": "s18",
+    "level": true,
+    "size": [368, 72],
+    "text": "📬 1 — Intake: a drop becomes a pocket item"
+  },
+  "s21": {
+    "at": [900, 56],
+    "description": "craft-fleet-flow stages 2–3 · root invariant 3 · clio:shape-idea · grilling · craft-pm § wishes",
+    "in": "s18",
+    "level": true,
+    "size": [336, 72],
+    "text": "🥊 2 — Shape: a wish becomes buildable"
+  },
+  "s22": {
+    "at": [36, 192],
+    "description": "craft-fleet-flow stage 4 · clio:pm § the fields · pm/references/body.md · the sorting phase",
+    "in": "s18",
+    "level": true,
+    "size": [356, 72],
+    "text": "🎫 3 — Ticket: the want gets its linear home"
+  },
+  "s23": {
+    "at": [488, 192],
+    "description": "craft-fleet-flow § freebie, quick lane, side lane, stage 5 · pm/references/body.md § ticket ↔ spec · x:crew-lead",
+    "in": "s18",
+    "level": true,
+    "size": [316, 72],
+    "text": "🛼 4 — Hand-off: a lane picks its path"
+  },
+  "s24": {
+    "at": [900, 192],
+    "description": "craft-fleet-flow stages 8–10 · pm/references/closing.md · habit-shared-files · clio:halt",
+    "in": "s18",
+    "level": true,
+    "size": [372, 72],
+    "text": "🏁 5 — Land, look, fold: the wish reaches dima"
+  },
+  "s25": {
+    "at": [36, 56],
+    "in": "s24",
+    "size": [988, 300],
+    "text": "land and close"
+  },
+  "s26": {
+    "at": [212, 420],
+    "in": "s24",
+    "size": [636, 300],
+    "text": "siesta and halt"
+  },
+  "s27": {
+    "at": [896, 0],
+    "description": "🛼 the coordinator — how clio summons and runs the crew\nv20 · 2026-11-18\nx:crew-lead · x:crew-subagent · crew-dna · drawn one to one, 2026-10-21, synced 2026-11-01",
+    "level": true,
+    "size": [364, 72],
+    "text": "🛼 the coordinator — how clio runs the crew"
+  },
+  "s28": {
+    "at": [36, 56],
+    "description": "x:crew-lead § the doors · disposable or watchable, never research vs code · one codie by default, two with a reason, never three",
+    "in": "s27",
+    "level": true,
+    "size": [240, 72],
+    "text": "🚪 1 — Which door?"
+  },
+  "s29": {
+    "at": [276, 56],
+    "in": "s28",
+    "size": [672, 164],
+    "text": "the one split"
+  },
+  "s30": {
+    "at": [36, 284],
+    "in": "s28",
+    "size": [1152, 280],
+    "text": "the watchable doors"
+  },
+  "s31": {
+    "at": [372, 56],
+    "description": "x:crew-lead § preflight · a summon first reads models.md, briefing.md, watching.md, shared-tree.md",
+    "in": "s27",
+    "level": true,
+    "size": [340, 72],
+    "text": "✈️ 2 — Preflight, every summon, in order"
+  },
+  "s32": {
+    "at": [36, 56],
+    "in": "s31",
+    "size": [996, 260],
+    "text": "ready to summon?"
+  },
+  "s33": {
+    "at": [84, 380],
+    "in": "s31",
+    "size": [900, 260],
+    "text": "the summon line"
+  },
+  "s34": {
+    "at": [808, 56],
+    "description": "x:crew-lead briefing.md · what goes in, then every word checked before it is sent",
+    "in": "s27",
+    "level": true,
+    "size": [240, 72],
+    "text": "📋 3 — The brief"
+  },
+  "s35": {
+    "at": [420, 192],
+    "description": "briefing § watching · watching.md · crew-dna · subscribe, never poll; three round trips, more means the brief was wrong",
+    "in": "s27",
+    "level": true,
+    "size": [240, 72],
+    "text": "🏃 4 — Running the lane"
+  },
+  "s36": {
+    "at": [76, 328],
+    "description": "🔎 5 — Reviews and the seal: who reads a chunk, who says last\ncrew-codie § «final» — the review chain · crew-sixth-sense · pr-flow.md § core · docs/research/review-model.md · adopted 2026-11-05",
+    "in": "s27",
+    "level": true,
+    "size": [260, 72],
+    "text": "🔎 5 — Reviews and the seal"
+  },
+  "s37": {
+    "at": [36, 56],
+    "in": "s36",
+    "size": [1016, 300],
+    "text": "the reviews"
+  },
+  "s38": {
+    "at": [64, 420],
+    "in": "s36",
+    "size": [956, 300],
+    "text": "the seal and the gate"
+  },
+  "s39": {
+    "at": [432, 328],
+    "description": "crew-dna · briefing § the pr · watching § stopping · a watch lives until its pr merges, never until its codie stops",
+    "in": "s27",
+    "level": true,
+    "size": [240, 72],
+    "text": "🏁 6 — Ending"
+  },
+  "s40": {
+    "at": [768, 328],
+    "description": "x:crew-subagent · open to every member · disposable: runs inside your session, dies with it",
+    "in": "s27",
+    "level": true,
+    "size": [240, 72],
+    "text": "🐝 7 — Subagents"
+  },
+  "s41": {
+    "at": [392, 136],
+    "level": true,
+    "size": [240, 72],
+    "text": "🧭 Legend"
+  },
+  "s42": {
+    "at": [932, 144],
+    "level": true,
+    "size": [296, 72],
+    "text": "🌅 the Monday start, without dima"
+  },
+  "version": 4
+}
