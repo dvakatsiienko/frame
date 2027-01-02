@@ -30,6 +30,7 @@ a trap is a trophy that costs him a replay or a long cleanup when nobody warned 
 - when: every seed, before its `status: queued` or `playing`; any new or in-progress game, on his ask
 - the whole list is read, trophy by trophy, until the number read equals the tracker's total (never launched → the psnprofiles list); then the guide's missable tags, its comments and one newer guide, since patches change what a trophy needs
 - each trophy is held against every kind:
+  - **extra run** — the platinum wants more than one playthrough; the biggest trap, named first
   - **no count** — the game never shows what is done or left (visit all, talk to all, cook all); signals: a guide says «note down» or «keep track», a rarity far below the story trophies
   - **missable** — a choice, a character or a place that closes
   - **one save** — all of it in one playthrough, or only in a mode picked at the start (difficulty, duo, order): that mode is run 1
@@ -41,6 +42,7 @@ a trap is a trophy that costs him a replay or a long cleanup when nobody warned 
   - **late grind** — cheap along the way, long at the end
 - per trap: name, kind, when it closes, what he does from day one; two sources, else 🔎; no story spoilers; a no-count trap gets a tick list in his doc the same day
 - 📌 the scan ends on how many playthroughs the platinum needs and the setup that makes them the fewest, one if it can be; he hears it before run 1, a chill story run included [dima 2 Jan 2027: «i definitely don’t want to replay game 4 times if i can get platinum in 1. so at least warn me about such stuff»]
+- an extra run is cut before it is planned: its mode, choice or order moves into run 1, a chapter replay takes the rest; what can't be cut is told with its hours. «trophies as sidecar activity… the game itself is main one» [dima 2 Jan 2027]: a step that would break the immersion of the first run waits for the cleanup
 - in a game in progress the closed traps come first, each with the way back, earned ones read from the tracker
 - where it lands: `trophies.md` § traps; 🚀 main, above the missables; the reply names every trap or says «no traps»; the game's `index.md` header gets `traps: <date>, <read> of <total>, <n> runs`, and `session.py check` names a seeded game without it; an older file's «🕵️ track from day one», «🕵️ track from the start» or «none found» line is the no-count kind alone, so its list is scanned again
 
