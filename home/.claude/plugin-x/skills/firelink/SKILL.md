@@ -21,6 +21,7 @@ the game he plays: `rg -l '^status: playing' <kb>/games/*/index.md`; a switch ed
 3. **fold every answer, unasked**, the same turn, so a thread closed at any moment loses nothing; no fold word, no handoff:
    - facts → the file of their subject (`trophies.md`, `trade.md`, `villagers.md`, …), a mark first; the shape and its limits: `<kb>/README.md` § a game folder
    - his words and what he sees, on any game, even in passing or years later → its `observations.md` (no folder → a new one), dated, newest first, 👁; his report wins: the line it beats is struck through with the date
+   - a game from before firelink: «i played» → `status: finished`, `paused` or `dropped`, his words there and in `taste.md`; only curious → `researched`, no taste line; unclear → ask «did you play it?» in one line. the tracker helps, but a missing or tiny playtime proves nothing: old copies were never tracked
    - where he is, the next step → `index.md` `## ▶ next` rewritten, 3 lines at most and only today's state, a step waiting on him reads «waiting on you: …»; what it replaces goes to the log as one dated line; a quirk paid for → `## 🔧 gotchas`
    - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
    - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
@@ -99,7 +100,7 @@ facts about a game go to its home below, never into this skill.
 
 - 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files, `rigs/`, `research/`
 - 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
-- 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
+- 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; `gear/console.md`; his old `sv/`, `z_rim/`, `z_cotl/` notes live in `<kb>/games/<slug>/notes/`
 - 🔥 `<kb>/rigs/` — `runs/<game>.md` (tuning), `vm-routes.md`; a lag, a test → `game-toolkit/README.md` first
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
