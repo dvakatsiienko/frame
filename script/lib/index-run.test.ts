@@ -175,21 +175,8 @@ test('a replayed test step still writes its test-commit.log row, marked replayed
   expect(modes).toEqual([ 'none', 'replayed' ]);
 });
 
-test('the index copy leaves nothing behind', () => {
-  const scratch = mkdtempSync(join(tmpdir(), 'index-run-tmp-'));
-
-  const run = spawnSync('bash', [ join(root, 'script/index-run.sh'), 'true' ], {
-    cwd:      root,
-    encoding: 'utf8',
-    env:      { ...env, TMPDIR: scratch },
-    timeout:  10_000,
-  });
-
-  expect(run.status, run.stderr).toBe(0);
-  expect(readdirSync(scratch)).toEqual([]);
-});
-
-test('the index copy registers no worktree', () => {
+// this repo whole takes over 10 s to copy on a cold github runner
+const smallRepo = () => {
   const repo = mkdtempSync(join(tmpdir(), 'index-run-list-'));
   mkdirSync(join(repo, 'script'));
   copyFileSync(
@@ -204,6 +191,27 @@ test('the index copy registers no worktree', () => {
     env,
     timeout: 10_000,
   });
+
+  return repo;
+};
+
+test('the index copy leaves nothing behind', () => {
+  const repo = smallRepo();
+  const scratch = mkdtempSync(join(tmpdir(), 'index-run-tmp-'));
+
+  const run = spawnSync('bash', [ 'script/index-run.sh', 'true' ], {
+    cwd:      repo,
+    encoding: 'utf8',
+    env:      { ...env, TMPDIR: scratch },
+    timeout:  10_000,
+  });
+
+  expect(run.status, run.stderr).toBe(0);
+  expect(readdirSync(scratch)).toEqual([]);
+});
+
+test('the index copy registers no worktree', () => {
+  const repo = smallRepo();
   const listed = () =>
     execFileSync('git', [ 'worktree', 'list', '--porcelain' ], {
       cwd:      repo,
