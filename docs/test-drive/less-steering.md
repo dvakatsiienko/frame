@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2027-01-06
-kill-read: 2027-01-02
+kill-read: '2027-01-02 not fired: one look changed without his word (the asker line on orbit cards shrunk to a badge, put back the same hour), no day with three of clio’s choices undone found in the 2 Jan thread; 31 Dec and 1 Jan not searched'
 dies-when: the verdict line below is written
 ---
 
