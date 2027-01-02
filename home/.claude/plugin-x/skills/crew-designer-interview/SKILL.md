@@ -44,8 +44,7 @@ Print this block atop the questions message, every job:
   - [siteInspire](https://www.siteinspire.com/)
 - ✨ sparks, not evidence of a working flow
   - [Dribbble](https://dribbble.com/)
-- 🎨 the design languages, one sample each → `~/projects/studio/directions/design-languages.html` (and its
-  artifact link when one is published)
+- 📖 Dima's design handbook, where he picks the direction → `~/projects/studio/directions/design-handbook.html`
 
 ## 4. the questions — one message, ≤10, two options each
 
@@ -71,7 +70,7 @@ The questions, drop any the prep settled:
 3. character — the leans every take shares, one question per lean: quiet or expressive, tool or
    toy, cool or warm, sharp or soft, airy or dense. ask only the ones the app does not already
    settle
-4. the language — his top pick or his top two, from his gallery order when he has one
+4. the language, before the axes — his top one or two, by eye in the handbook; a look not in it comes with a picture
 5. axis 1 — two candidate pairs, built from his picks above (the language often makes one:
    «glass ↔ swiss»)
 6. axis 2 — two candidate pairs, different in kind from axis 1 (one about material or feel, one

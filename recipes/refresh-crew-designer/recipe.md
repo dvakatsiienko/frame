@@ -83,7 +83,7 @@ dima, 2026-11-19 (PK-457:W46–W52):
 - `home/.claude/plugin-x/skills/crew-designer/SKILL.md` — the designer's execution rules
 - `home/.claude/plugin-x/skills/crew-lead/references/model-cards.md` — the designer's model and effort line; vector 1 lands here, under its byte cap
 - `~/projects/studio/AGENTS.md` — the designer's home rules
-- `~/projects/studio/directions/` — the gallery source
+- `~/projects/studio/directions/` — the source of Dima's design handbook
 - vellum (`~/projects/bytes/apps/vellum`) — the designer → dima channel for decisions, kept or retired by vector 2
 
 ## findings
